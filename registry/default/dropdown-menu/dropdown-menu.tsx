@@ -400,9 +400,11 @@ function DropdownMenuCheckboxItem({
   );
 }
 
-function DropdownMenuRadioGroup({
+// Generic like Base UI's, so `onValueChange` receives the type of `value`.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- matches Base UI's default
+function DropdownMenuRadioGroup<Value = any>({
   ...props
-}: React.ComponentProps<typeof BaseMenu.RadioGroup>) {
+}: BaseMenu.RadioGroup.Props<Value>) {
   return (
     <BaseMenu.RadioGroup data-slot="dropdown-menu-radio-group" {...props} />
   );

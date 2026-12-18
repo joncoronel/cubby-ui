@@ -88,9 +88,11 @@ function ContextMenuPositioner({
   );
 }
 
-function ContextMenuRadioGroup({
+// Generic like Base UI's, so `onValueChange` receives the type of `value`.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- matches Base UI's default
+function ContextMenuRadioGroup<Value = any>({
   ...props
-}: React.ComponentProps<typeof BaseContextMenu.RadioGroup>) {
+}: BaseContextMenu.RadioGroup.Props<Value>) {
   return (
     <BaseContextMenu.RadioGroup
       data-slot="context-menu-radio-group"

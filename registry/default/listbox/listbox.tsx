@@ -129,9 +129,12 @@ function ListboxItem({
         // The pointer and the keyboard each get their own state: hover fills
         // the row under the pointer, and the row the arrow keys reached gets a
         // ring, so it still shows among several selected rows.
-        "hover:bg-surface-hover",
         "focus-visible:outline-ring -outline-offset-2 outline-transparent outline-solid focus-visible:outline-2",
-        "data-selected:bg-surface-selected data-selected:text-foreground",
+        // Selection shows one way: the check, like Select's rows, or a fill
+        // when there's no check, as in a file manager's opt-in selection.
+        indicator
+          ? "hover:bg-surface-hover"
+          : "hover:not-data-selected:bg-surface-hover data-selected:bg-surface-selected data-selected:text-foreground",
         // Disabled
         "data-disabled:pointer-events-none data-disabled:opacity-60",
         className,

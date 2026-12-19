@@ -40,7 +40,7 @@ export default function SearchableListboxMultiple() {
       value={value}
       onValueChange={setValue}
       className="w-72"
-      listClassName="h-80"
+      panelClassName="h-80"
       renderItem={(item, query) => (
         <>
           <span

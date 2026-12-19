@@ -108,8 +108,11 @@ function ListboxList({
 }
 
 interface ListboxItemProps extends BaseListbox.Item.Props {
-  /** Show a check at the end of the row while it's selected. Defaults to `true`. */
-  indicator?: boolean;
+  /**
+   * What marks the row while it's selected, at the end of the row: a check by
+   * default, or your own icon. With `false` the selected row is filled instead.
+   */
+  indicator?: boolean | React.ReactNode;
 }
 
 function ListboxItem({
@@ -118,6 +121,7 @@ function ListboxItem({
   indicator = true,
   ...props
 }: ListboxItemProps) {
+  const marked = indicator !== false && indicator != null;
   return (
     <BaseListbox.Item
       data-slot="listbox-item"
@@ -130,9 +134,9 @@ function ListboxItem({
         // the row under the pointer, and the row the arrow keys reached gets a
         // ring, so it still shows among several selected rows.
         "focus-visible:outline-ring -outline-offset-2 outline-transparent outline-solid focus-visible:outline-2",
-        // Selection shows one way: the check, like Select's rows, or a fill
-        // when there's no check, as in a file manager's opt-in selection.
-        indicator
+        // Selection shows one way: the indicator, like Select's check, or a
+        // fill when there's none, as in a file manager's opt-in selection.
+        marked
           ? "hover:bg-surface-hover"
           : "hover:not-data-selected:bg-surface-hover data-selected:bg-surface-selected data-selected:text-foreground",
         // Disabled
@@ -142,23 +146,10 @@ function ListboxItem({
       {...props}
     >
       <span className="flex min-w-0 items-center gap-2">{children}</span>
-      {indicator && (
-        <BaseListbox.ItemIndicator
-          data-slot="listbox-item-indicator"
-          className={cn(
-            "flex",
-            // The check pops in from the row, and leaves without the pop.
-            "ease-out-expo transition-[scale,opacity] duration-150 motion-reduce:transition-none",
-            "data-starting-style:scale-50 data-starting-style:opacity-0",
-            "data-ending-style:scale-75 data-ending-style:opacity-0 data-ending-style:duration-100",
-          )}
-        >
-          <HugeiconsIcon
-            strokeWidth={2}
-            icon={CheckIcon}
-            className="text-foreground"
-          />
-        </BaseListbox.ItemIndicator>
+      {marked && (
+        <ListboxItemIndicator>
+          {indicator === true ? undefined : indicator}
+        </ListboxItemIndicator>
       )}
     </BaseListbox.Item>
   );
@@ -166,14 +157,32 @@ function ListboxItem({
 
 function ListboxItemIndicator({
   className,
+  children,
   ...props
 }: BaseListbox.ItemIndicator.Props) {
   return (
     <BaseListbox.ItemIndicator
       data-slot="listbox-item-indicator"
-      className={cn("flex", className)}
+      className={cn(
+        "flex",
+        // Pops in from the row, and leaves without the pop. Reduced motion
+        // keeps the fade and drops the scale.
+        "ease-out-expo transition-[scale,opacity] duration-150",
+        "data-starting-style:scale-50 data-starting-style:opacity-0",
+        "data-ending-style:scale-75 data-ending-style:opacity-0 data-ending-style:duration-100",
+        "motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100",
+        className,
+      )}
       {...props}
-    />
+    >
+      {children ?? (
+        <HugeiconsIcon
+          strokeWidth={2}
+          icon={CheckIcon}
+          className="text-foreground"
+        />
+      )}
+    </BaseListbox.ItemIndicator>
   );
 }
 

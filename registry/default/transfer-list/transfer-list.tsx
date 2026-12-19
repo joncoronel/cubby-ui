@@ -47,7 +47,7 @@ export interface TransferListProps<
   /** Shown in a list with no items. */
   emptyText?: React.ReactNode;
   /** Classes for both lists' panels, e.g. a different height. */
-  listClassName?: string;
+  panelClassName?: string;
   disabled?: boolean;
 }
 
@@ -62,7 +62,7 @@ function TransferList<Item extends TransferListItem = TransferListItem>({
   targetLabel = "Selected",
   renderItem,
   emptyText = "No items",
-  listClassName,
+  panelClassName,
   disabled = false,
   className,
   ...props
@@ -95,6 +95,7 @@ function TransferList<Item extends TransferListItem = TransferListItem>({
     picked[side].filter((v) => lists[side].some((item) => item.value === v));
 
   function move(from: Side, values: string[]): void {
+    if (disabled) return;
     const moving = new Set(
       movable(from)
         .filter((item) => values.includes(item.value))
@@ -103,19 +104,29 @@ function TransferList<Item extends TransferListItem = TransferListItem>({
     if (moving.size === 0) return;
     const to: Side = from === "source" ? "target" : "source";
     // Keep `items` order in the target list, whatever order things moved in.
-    const next = items
+    const ordered = items
       .filter((item) =>
         from === "source"
           ? inTarget.has(item.value) || moving.has(item.value)
           : inTarget.has(item.value) && !moving.has(item.value),
       )
       .map((item) => item.value);
-    setValue(next);
+    // Values `items` doesn't hold right now (another page, say) stay put.
+    const unknown = value.filter(
+      (v) => !items.some((item) => item.value === v),
+    );
+    setValue([...ordered, ...unknown]);
     // The moved items stay picked where they land, so they're easy to find
-    // and to send back.
-    setPicked({ [from]: [], [to]: [...moving] } as Record<Side, string[]>);
-    setAnnouncement(
-      `Moved ${moving.size} ${moving.size === 1 ? "item" : "items"} to ${labels[to]}.`,
+    // and to send back. Picks that didn't move stay picked too.
+    setPicked({
+      [from]: pickedIn(from).filter((v) => !moving.has(v)),
+      [to]: [...moving],
+    } as Record<Side, string[]>);
+    // A trailing space on every other message, so the same move twice in a
+    // row still changes the live region's text and is read again.
+    const message = `Moved ${moving.size} ${moving.size === 1 ? "item" : "items"} to ${labels[to]}.`;
+    setAnnouncement((previous) =>
+      previous.endsWith("\u00a0") ? message : `${message}\u00a0`,
     );
   }
 
@@ -143,24 +154,20 @@ function TransferList<Item extends TransferListItem = TransferListItem>({
             </span>
           </div>
           <div className="relative flex">
-            <ListboxList
-              className={cn("h-64 flex-1", listClassName)}
-              // Double-click moves a row straight across, as in a desktop app.
-              onDoubleClick={(event) => {
-                const row = (event.target as HTMLElement).closest(
-                  "[data-slot=listbox-item]",
-                );
-                const index = row?.getAttribute("data-index");
-                if (index != null) move(side, [list[Number(index)].value]);
-              }}
-            >
-              {list.map((item, index) => (
+            <ListboxList className={cn("h-64 flex-1", panelClassName)}>
+              {list.map((item) => (
                 <ListboxItem
                   key={item.value}
                   value={item.value}
                   label={item.label}
                   disabled={item.disabled}
-                  data-index={index}
+                  // The second click of a double-click doesn't toggle the row
+                  // back off; the double-click then moves it straight across,
+                  // as in a desktop app.
+                  onClick={(event) => {
+                    if (event.detail > 1) event.preventBaseUIHandler();
+                  }}
+                  onDoubleClick={() => move(side, [item.value])}
                 >
                   {renderItem ? renderItem(item) : item.label}
                 </ListboxItem>
@@ -246,6 +253,9 @@ function TransferList<Item extends TransferListItem = TransferListItem>({
             size="icon_sm"
             aria-label={control.label}
             disabled={disabled || !control.enabled}
+            // A button that just moved the last item disables itself, and
+            // would otherwise drop keyboard focus to the page.
+            focusableWhenDisabled
             onClick={control.onClick}
           >
             <HugeiconsIcon

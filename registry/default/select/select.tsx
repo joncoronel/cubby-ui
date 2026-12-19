@@ -383,6 +383,7 @@ function SelectInput({
         icon={Search01Icon}
         strokeWidth={2}
         className={POPUP_SEARCH_ICON}
+        aria-hidden
       />
       <BaseSelect.Input
         data-slot="select-input"

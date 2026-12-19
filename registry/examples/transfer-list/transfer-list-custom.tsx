@@ -30,7 +30,7 @@ export default function TransferListCustom() {
         sourceLabel="People"
         targetLabel="Team"
         emptyText="Nobody yet"
-        listClassName="h-72"
+        panelClassName="h-72"
         renderItem={(person) => (
           <span className="flex min-w-0 items-center gap-2.5">
             <span

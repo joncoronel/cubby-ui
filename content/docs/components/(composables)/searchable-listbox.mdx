@@ -23,7 +23,7 @@ Pass every item in `items` as `{ value, label, keywords?, disabled? }`. The sear
 
 ## Interaction
 
-- Type in the field to narrow the rows. The part of each label that matches is in bold, and screen readers hear how many results there are.
+- Type in the field to narrow the rows. Where a label contains the query, that part is in bold. Fuzzy and keyword matches still show, just without bold. Screen readers hear how many results there are.
 - <kbd>Arrow Down</kbd> moves from the field to the best match, and <kbd>Arrow Up</kbd> on the first row goes back to the field.
 - <kbd>Escape</kbd> clears the search.
 - A selection survives a search: items that are hidden while you search stay selected.
@@ -92,14 +92,14 @@ Renders a `<div>`; other props go to it.
   name="renderItem"
   fullType="(item: Item, query: string) => ReactNode"
 >
-  Row content. Defaults to the label with the match in bold.
+  Row content. Defaults to the label, with the query in bold where the label contains it.
 </ApiProp>
 
 <ApiProp name="emptyText" fullType="ReactNode" defaultValue='"No results"'>
   Shown under the search field when nothing matches.
 </ApiProp>
 
-<ApiProp name="listClassName" fullType="string">
+<ApiProp name="panelClassName" fullType="string">
   Classes for the panel. It's `h-72` by default.
 </ApiProp>
 

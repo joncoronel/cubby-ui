@@ -607,6 +607,7 @@ function DropdownMenuInput({
         icon={Search01Icon}
         strokeWidth={2}
         className={POPUP_SEARCH_ICON}
+        aria-hidden
       />
       <BaseMenu.Input
         data-slot="dropdown-menu-input"

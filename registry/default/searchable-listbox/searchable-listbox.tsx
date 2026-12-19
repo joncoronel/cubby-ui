@@ -66,7 +66,7 @@ export type SearchableListboxProps<
     /** Shown under the search field when nothing matches. */
     emptyText?: React.ReactNode;
     /** Classes for the panel, e.g. a different height. */
-    listClassName?: string;
+    panelClassName?: string;
     disabled?: boolean;
   };
 
@@ -80,7 +80,7 @@ function SearchableListbox<
   placeholder = "Search…",
   renderItem,
   emptyText = "No results",
-  listClassName,
+  panelClassName,
   disabled = false,
   multiple = false,
   value: valueProp,
@@ -181,7 +181,7 @@ function SearchableListbox<
             <HugeiconsIcon
               icon={Cancel01Icon}
               strokeWidth={2}
-              className="size-3.5"
+              className="size-4"
             />
           </button>
         )}
@@ -222,7 +222,7 @@ function SearchableListbox<
           ref={listRef}
           id={listId}
           header={header}
-          className={cn("h-72", listClassName)}
+          className={cn("h-72", panelClassName)}
           onKeyDown={handleListKeyDown}
         >
           {results.map((item) => (
@@ -240,7 +240,10 @@ function SearchableListbox<
         </ListboxList>
         <span aria-live="polite" className="sr-only">
           {searching
-            ? `${results.length} ${results.length === 1 ? "result" : "results"}`
+            ? `${results.length} ${results.length === 1 ? "result" : "results"}` +
+              // Alternates with each keystroke, so a query with the same
+              // count as the last one still changes the text and is read.
+              (query.length % 2 ? "" : "\u00a0")
             : ""}
         </span>
       </div>

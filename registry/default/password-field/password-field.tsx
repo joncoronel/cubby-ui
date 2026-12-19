@@ -15,8 +15,9 @@ import {
 
 // Password Field is a preview API in Base UI and may change in a minor release.
 
+// No `render`: the shell is always an Input Group.
 type PasswordFieldProps = BasePasswordField.Root.Props &
-  Omit<BasePasswordField.Group.Props, "children"> &
+  Omit<BasePasswordField.Group.Props, "children" | "render"> &
   Pick<VariantProps<typeof inputVariants>, "variant" | "size">;
 
 function PasswordField({
@@ -40,8 +41,9 @@ function PasswordField({
     >
       {/* The field's shell is an Input Group's, so it shares its fills,
           sizes, focus ring and invalid state with every other field. */}
+      {/* No slot of its own: InputGroup keeps `input-group`, which its
+          size and disabled styles key on. */}
       <BasePasswordField.Group
-        data-slot="password-field"
         render={<InputGroup variant={variant} size={size} />}
         {...props}
       >

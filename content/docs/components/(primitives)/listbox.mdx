@@ -66,9 +66,15 @@ For the complete Base UI API, see the [Base UI Listbox documentation](https://ba
 
 #### ListboxList
 
-The panel and its scrolling list. Wraps Base UI's `Listbox.List` in a `ScrollArea` inside a surface panel. `className` styles the panel, for example `w-64` or a `max-h-72` cap that the rows scroll under. Other props go to `Listbox.List`.
+The panel and its scrolling list. Wraps Base UI's `Listbox.List` in a `ScrollArea` inside a surface panel. `className` styles the panel, for example `w-64` or a `max-h-72` cap that the rows scroll under. Other props, including `style`, `ref` and event handlers, go to `Listbox.List`.
 
 <ApiPropsList>
+
+<ApiProp name="header" fullType="ReactNode">
+  Content pinned in the panel above the rows, which scroll under it, such as a
+  search field. Keep it to controls that act on the rows; a label belongs
+  outside the panel. Custom prop not available in Base UI.
+</ApiProp>
 
 <ApiProp name="listClassName" fullType="string">
   Class applied to the list inside the scroll area. Custom prop not available
@@ -103,17 +109,18 @@ The panel and its scrolling list. Wraps Base UI's `Listbox.List` in a `ScrollAre
 
 #### ListboxItem
 
-A row. Wraps Base UI's `Listbox.Item` and adds a check that pops in when the row is selected.
+A row. Wraps Base UI's `Listbox.Item` and adds an indicator at its end that pops in when the row is selected.
 
 <ApiPropsList>
 
-<ApiProp name="indicator" fullType="boolean" defaultValue="true">
-  Show the check at the end of the row while it's selected. With `false`, a
-  selected row is filled instead. Custom prop not available in Base UI.
+<ApiProp name="indicator" fullType="boolean | ReactNode" defaultValue="true">
+  What marks the row while it's selected: `true` shows a check, and an icon
+  shows that icon in the check's place. With `false`, a selected row is filled
+  instead. Custom prop not available in Base UI.
 </ApiProp>
 
 </ApiPropsList>
 
 #### ListboxItemIndicator
 
-Base UI's `Listbox.ItemIndicator`, for building a row with `indicator={false}` and an indicator of your own.
+Wraps Base UI's `Listbox.ItemIndicator` with the pop-in animation, and shows a check when it has no children. `ListboxItem` renders one for you; pass an icon to its `indicator` prop to change what it shows.

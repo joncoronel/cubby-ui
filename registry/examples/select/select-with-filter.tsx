@@ -34,7 +34,7 @@ export default function SelectWithFilter() {
           <SelectValue placeholder="Select a country" />
         </SelectTrigger>
         <SelectContent>
-          <SelectInput aria-label="Search countries" placeholder="Search..." />
+          <SelectInput aria-label="Search countries" placeholder="Search…" />
           <SelectEmpty>No countries found.</SelectEmpty>
           <SelectList>
             {countries.map((country) => (

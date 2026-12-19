@@ -38,7 +38,7 @@ export default function InputGroupClearButton() {
               inputRef.current?.focus();
             }}
           >
-            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} aria-hidden />
           </InputGroupButton>
         </InputGroupAddon>
       )}

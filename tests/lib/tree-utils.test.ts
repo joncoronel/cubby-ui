@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  buildNameMap,
+  collectVisibleIds,
   findTypeaheadMatch,
 } from "@/registry/default/tree/lib/tree-utils";
 import type { TreeNode } from "@/registry/default/tree/tree";
@@ -22,29 +22,36 @@ const tree: TreeNode[] = [
   { id: "public", name: "public" },
 ];
 
-const visible = [
-  "src",
-  "components",
-  "hooks",
-  "lib",
-  "package",
-  "readme",
-  "readme-old",
-  "public",
-];
-const names = buildNameMap(tree);
-const disabled = new Map([["readme-old", true]]);
+const {
+  visibleNodeIds: visible,
+  disabledNodesMap: disabled,
+  visibleNames: names,
+} = collectVisibleIds(tree, new Set(["src"]));
 
 function match(currentId: string, query: string): string | undefined {
   return findTypeaheadMatch(visible, names, disabled, currentId, query);
 }
 
-describe("buildNameMap", () => {
-  it("maps every node, nested ones included, to its name", () => {
-    expect(names.get("src")).toBe("src");
-    expect(names.get("hooks")).toBe("hooks");
+describe("collectVisibleIds", () => {
+  it("lists visible nodes in order, with their names", () => {
+    expect(visible).toEqual([
+      "src",
+      "components",
+      "hooks",
+      "lib",
+      "package",
+      "readme",
+      "readme-old",
+      "public",
+    ]);
     expect(names.get("readme")).toBe("README.md");
-    expect(names.size).toBe(8);
+    expect(disabled.has("readme-old")).toBe(true);
+  });
+
+  it("leaves out nodes inside collapsed folders", () => {
+    const collapsed = collectVisibleIds(tree, new Set());
+    expect(collapsed.visibleNodeIds).not.toContain("hooks");
+    expect(collapsed.visibleNames.has("hooks")).toBe(false);
   });
 });
 

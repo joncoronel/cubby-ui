@@ -79,17 +79,28 @@ export function collectVisibleIds<
   expandedNodes: Set<string>,
   ids: string[] = [],
   disabledMap = new Map<string, boolean>(),
-): { visibleNodeIds: string[]; disabledNodesMap: Map<string, boolean> } {
+  names = new Map<string, string>(),
+): {
+  visibleNodeIds: string[];
+  disabledNodesMap: Map<string, boolean>;
+  /** Visible nodes' names, for type-to-jump. */
+  visibleNames: Map<string, string>;
+} {
   for (const node of nodes) {
     ids.push(node.id);
+    names.set(node.id, node.name);
     if (node.disabled) {
       disabledMap.set(node.id, true);
     }
     if (node.children && expandedNodes.has(node.id)) {
-      collectVisibleIds(node.children, expandedNodes, ids, disabledMap);
+      collectVisibleIds(node.children, expandedNodes, ids, disabledMap, names);
     }
   }
-  return { visibleNodeIds: ids, disabledNodesMap: disabledMap };
+  return {
+    visibleNodeIds: ids,
+    disabledNodesMap: disabledMap,
+    visibleNames: names,
+  };
 }
 
 /**
@@ -313,18 +324,4 @@ export function findTypeaheadMatch(
     if (name?.toLocaleLowerCase().startsWith(search)) return id;
   }
   return undefined;
-}
-
-/** Map every node's id to its name, for type-to-jump. */
-export function buildNameMap<
-  TData extends Record<string, unknown> = Record<string, unknown>,
->(
-  nodes: TreeNode<TData>[],
-  map = new Map<string, string>(),
-): Map<string, string> {
-  for (const node of nodes) {
-    map.set(node.id, node.name);
-    if (node.children) buildNameMap(node.children, map);
-  }
-  return map;
 }

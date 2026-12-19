@@ -314,6 +314,10 @@ import kbd_kbd_size_variants from "@/registry/examples/kbd/kbd-size-variants";
 import kbd_kbd_special_keys_with_auto_conversion from "@/registry/examples/kbd/kbd-special-keys-with-auto-conversion";
 import kbd_kbd_variants from "@/registry/examples/kbd/kbd-variants";
 import label_label_demo from "@/registry/examples/label/label-demo";
+import listbox_listbox_basic from "@/registry/examples/listbox/listbox-basic";
+import listbox_listbox_grouped from "@/registry/examples/listbox/listbox-grouped";
+import listbox_listbox_multiple from "@/registry/examples/listbox/listbox-multiple";
+import listbox_listbox_opt_in from "@/registry/examples/listbox/listbox-opt-in";
 import marching_border_marching_border_basic from "@/registry/examples/marching-border/marching-border-basic";
 import marching_border_marching_border_explicit_radius from "@/registry/examples/marching-border/marching-border-explicit-radius";
 import marching_border_marching_border_variants from "@/registry/examples/marching-border/marching-border-variants";
@@ -358,6 +362,9 @@ import pagination_pagination_demo from "@/registry/examples/pagination/paginatio
 import pagination_pagination_compact from "@/registry/examples/pagination/pagination-compact";
 import pagination_pagination_size from "@/registry/examples/pagination/pagination-size";
 import pagination_pagination_variants from "@/registry/examples/pagination/pagination-variants";
+import password_field_password_field_basic from "@/registry/examples/password-field/password-field-basic";
+import password_field_password_field_form from "@/registry/examples/password-field/password-field-form";
+import password_field_password_field_outline from "@/registry/examples/password-field/password-field-outline";
 import popover_popover_demo from "@/registry/examples/popover/popover-demo";
 import popover_popover_animated from "@/registry/examples/popover/popover-animated";
 import popover_popover_controlled from "@/registry/examples/popover/popover-controlled";
@@ -409,6 +416,8 @@ import scroll_area_scroll_area_scroll_fade from "@/registry/examples/scroll-area
 import scroll_area_scroll_area_scrollbar_gutter from "@/registry/examples/scroll-area/scroll-area-scrollbar-gutter";
 import scroll_area_scroll_area_vertical_scroll from "@/registry/examples/scroll-area/scroll-area-vertical-scroll";
 import scroll_fade_scroll_fade_demo from "@/registry/examples/scroll-fade/scroll-fade-demo";
+import searchable_listbox_searchable_listbox_basic from "@/registry/examples/searchable-listbox/searchable-listbox-basic";
+import searchable_listbox_searchable_listbox_multiple from "@/registry/examples/searchable-listbox/searchable-listbox-multiple";
 import select_select_basic from "@/registry/examples/select/select-basic";
 import select_select_align_item_with_trigger from "@/registry/examples/select/select-align-item-with-trigger";
 import select_select_controlled from "@/registry/examples/select/select-controlled";
@@ -417,6 +426,7 @@ import select_select_ghost from "@/registry/examples/select/select-ghost";
 import select_select_multiple from "@/registry/examples/select/select-multiple";
 import select_select_object_values from "@/registry/examples/select/select-object-values";
 import select_select_outline from "@/registry/examples/select/select-outline";
+import select_select_with_filter from "@/registry/examples/select/select-with-filter";
 import select_select_with_groups from "@/registry/examples/select/select-with-groups";
 import select_select_with_icons from "@/registry/examples/select/select-with-icons";
 import select_select_with_scroll from "@/registry/examples/select/select-with-scroll";
@@ -532,6 +542,8 @@ import tooltip_tooltip_animated from "@/registry/examples/tooltip/tooltip-animat
 import tooltip_tooltip_controlled from "@/registry/examples/tooltip/tooltip-controlled";
 import tooltip_tooltip_detached_trigger from "@/registry/examples/tooltip/tooltip-detached-trigger";
 import tooltip_tooltip_inverse from "@/registry/examples/tooltip/tooltip-inverse";
+import transfer_list_transfer_list_basic from "@/registry/examples/transfer-list/transfer-list-basic";
+import transfer_list_transfer_list_custom from "@/registry/examples/transfer-list/transfer-list-custom";
 import transition_panel_transition_panel_basic from "@/registry/examples/transition-panel/transition-panel-basic";
 import transition_panel_transition_panel_crossfade from "@/registry/examples/transition-panel/transition-panel-crossfade";
 import transition_panel_transition_panel_dialog from "@/registry/examples/transition-panel/transition-panel-dialog";
@@ -1123,6 +1135,23 @@ export const componentMetadata = {
     "examples": {},
     "reference": []
   },
+  "listbox": {
+    "name": "listbox",
+    "title": "Listbox",
+    "description": "A listbox component.",
+    "category": "UI",
+    "registryDependencies": [
+      "@cubby-ui/scroll-area",
+      "@cubby-ui/popup-search",
+      "@cubby-ui/elevated"
+    ],
+    "dependencies": [
+      "@hugeicons/react",
+      "@hugeicons/core-free-icons"
+    ],
+    "examples": {},
+    "reference": []
+  },
   "marching-border": {
     "name": "marching-border",
     "title": "Marching Border",
@@ -1208,6 +1237,23 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [
       "@cubby-ui/button"
+    ],
+    "dependencies": [
+      "class-variance-authority",
+      "@hugeicons/react",
+      "@hugeicons/core-free-icons"
+    ],
+    "examples": {},
+    "reference": []
+  },
+  "password-field": {
+    "name": "password-field",
+    "title": "Password Field",
+    "description": "A password-field component.",
+    "category": "UI",
+    "registryDependencies": [
+      "@cubby-ui/input",
+      "@cubby-ui/input-group"
     ],
     "dependencies": [
       "class-variance-authority",
@@ -1303,6 +1349,25 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [],
+    "examples": {},
+    "reference": []
+  },
+  "searchable-listbox": {
+    "name": "searchable-listbox",
+    "title": "Searchable Listbox",
+    "description": "A searchable-listbox component.",
+    "category": "UI",
+    "registryDependencies": [
+      "@cubby-ui/listbox",
+      "@cubby-ui/use-controllable-state",
+      "@cubby-ui/use-fuzzy-filter",
+      "@cubby-ui/highlight-text",
+      "@cubby-ui/popup-search"
+    ],
+    "dependencies": [
+      "@hugeicons/react",
+      "@hugeicons/core-free-icons"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1530,6 +1595,23 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [],
+    "examples": {},
+    "reference": []
+  },
+  "transfer-list": {
+    "name": "transfer-list",
+    "title": "Transfer List",
+    "description": "A transfer-list component.",
+    "category": "UI",
+    "registryDependencies": [
+      "@cubby-ui/button",
+      "@cubby-ui/listbox",
+      "@cubby-ui/use-controllable-state"
+    ],
+    "dependencies": [
+      "@hugeicons/react",
+      "@hugeicons/core-free-icons"
+    ],
     "examples": {},
     "reference": []
   },
@@ -3292,6 +3374,28 @@ export const exampleRegistry = {
       "source": "import { Input } from \"@/components/ui/cubby-ui/input\";\nimport { Label } from \"@/components/ui/cubby-ui/label\";\n\nexport default function LabelDemo() {\n  return (\n    <Label>\n      Email address\n      <Input type=\"email\" placeholder=\"you@example.com\" />\n    </Label>\n  );\n}\n"
     }
   ],
+  "listbox": [
+    {
+      "title": "Basic",
+      "importPath": "listbox-basic",
+      "source": "import {\n  Listbox,\n  ListboxItem,\n  ListboxLabel,\n  ListboxList,\n} from \"@/components/ui/cubby-ui/listbox\";\n\nconst fonts = [\n  { label: \"Inter\", value: \"inter\" },\n  { label: \"Geist\", value: \"geist\" },\n  { label: \"IBM Plex Sans\", value: \"ibm-plex-sans\" },\n  { label: \"Source Serif\", value: \"source-serif\" },\n  { label: \"JetBrains Mono\", value: \"jetbrains-mono\" },\n  { label: \"Space Grotesk\", value: \"space-grotesk\" },\n];\n\nexport default function ListboxBasic() {\n  return (\n    <Listbox defaultValue=\"geist\">\n      <div className=\"grid w-64 gap-2\">\n        <ListboxLabel>Font</ListboxLabel>\n        <ListboxList>\n          {fonts.map((font) => (\n            <ListboxItem key={font.value} value={font.value}>\n              {font.label}\n            </ListboxItem>\n          ))}\n        </ListboxList>\n      </div>\n    </Listbox>\n  );\n}\n"
+    },
+    {
+      "title": "Grouped",
+      "importPath": "listbox-grouped",
+      "source": "import {\n  Listbox,\n  ListboxGroup,\n  ListboxGroupLabel,\n  ListboxItem,\n  ListboxLabel,\n  ListboxList,\n} from \"@/components/ui/cubby-ui/listbox\";\n\nconst teams = [\n  {\n    name: \"Engineering\",\n    members: [\n      { id: \"user-1\", name: \"Alex Morgan\" },\n      { id: \"user-2\", name: \"Sam Taylor\" },\n      { id: \"user-3\", name: \"Jamie Wilson\" },\n    ],\n  },\n  {\n    name: \"Design\",\n    members: [\n      { id: \"user-4\", name: \"Robin Chen\" },\n      { id: \"user-5\", name: \"Casey Brown\" },\n      { id: \"user-6\", name: \"Charlie Davis\" },\n    ],\n  },\n];\n\nexport default function ListboxGrouped() {\n  return (\n    <Listbox defaultValue=\"user-2\">\n      <div className=\"grid w-64 gap-2\">\n        <ListboxLabel>Assign to</ListboxLabel>\n        <ListboxList className=\"max-h-72\">\n          {teams.map((team) => (\n            <ListboxGroup key={team.name}>\n              <ListboxGroupLabel>{team.name}</ListboxGroupLabel>\n              {team.members.map((member) => (\n                <ListboxItem key={member.id} value={member.id}>\n                  {member.name}\n                </ListboxItem>\n              ))}\n            </ListboxGroup>\n          ))}\n        </ListboxList>\n      </div>\n    </Listbox>\n  );\n}\n"
+    },
+    {
+      "title": "Multiple",
+      "importPath": "listbox-multiple",
+      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  Listbox,\n  ListboxItem,\n  ListboxLabel,\n  ListboxList,\n} from \"@/components/ui/cubby-ui/listbox\";\n\nconst labels = [\n  { label: \"Bug\", value: \"bug\", color: \"bg-red-500\" },\n  { label: \"Design\", value: \"design\", color: \"bg-violet-500\" },\n  { label: \"Docs\", value: \"docs\", color: \"bg-sky-500\" },\n  { label: \"Feature\", value: \"feature\", color: \"bg-emerald-500\" },\n  { label: \"Good first issue\", value: \"good-first-issue\", color: \"bg-teal-500\" },\n  { label: \"Performance\", value: \"performance\", color: \"bg-amber-500\" },\n  { label: \"Question\", value: \"question\", color: \"bg-pink-500\" },\n  { label: \"Security\", value: \"security\", color: \"bg-orange-500\" },\n  { label: \"Tests\", value: \"tests\", color: \"bg-lime-500\" },\n];\n\nexport default function ListboxMultiple() {\n  const [value, setValue] = React.useState<string[]>([\"bug\", \"performance\"]);\n\n  return (\n    <Listbox multiple value={value} onValueChange={setValue}>\n      <div className=\"grid w-64 gap-2\">\n        <div className=\"flex items-baseline justify-between\">\n          <ListboxLabel>Labels</ListboxLabel>\n          <span className=\"text-muted-foreground text-sm tabular-nums\">\n            {value.length} of {labels.length}\n          </span>\n        </div>\n        <ListboxList className=\"max-h-64\">\n          {labels.map((item) => (\n            <ListboxItem key={item.value} value={item.value}>\n              <span\n                aria-hidden\n                className={`size-2 shrink-0 rounded-full ${item.color}`}\n              />\n              {item.label}\n            </ListboxItem>\n          ))}\n        </ListboxList>\n      </div>\n    </Listbox>\n  );\n}\n"
+    },
+    {
+      "title": "Opt In",
+      "importPath": "listbox-opt-in",
+      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport { HugeiconsIcon } from \"@hugeicons/react\";\nimport {\n  File01Icon,\n  Folder01Icon,\n  Image01Icon,\n} from \"@hugeicons/core-free-icons\";\nimport {\n  Listbox,\n  ListboxItem,\n  ListboxList,\n} from \"@/components/ui/cubby-ui/listbox\";\n\nconst files = [\n  { name: \"Brand\", value: \"brand\", icon: Folder01Icon },\n  { name: \"Invoices\", value: \"invoices\", icon: Folder01Icon },\n  { name: \"cover.png\", value: \"cover\", icon: Image01Icon },\n  { name: \"hero-dark.png\", value: \"hero-dark\", icon: Image01Icon },\n  { name: \"notes.md\", value: \"notes\", icon: File01Icon },\n  { name: \"proposal.pdf\", value: \"proposal\", icon: File01Icon },\n  { name: \"roadmap.md\", value: \"roadmap\", icon: File01Icon },\n];\n\nexport default function ListboxOptIn() {\n  const [value, setValue] = React.useState<string[]>([\"cover\"]);\n\n  return (\n    <Listbox\n      multiple=\"opt-in\"\n      activateOnFocus\n      value={value}\n      onValueChange={setValue}\n    >\n      <div className=\"grid w-64 gap-2\">\n        <ListboxList aria-label=\"Files\">\n          {files.map((file) => (\n            <ListboxItem key={file.value} value={file.value} indicator={false}>\n              <HugeiconsIcon icon={file.icon} strokeWidth={2} />\n              {file.name}\n            </ListboxItem>\n          ))}\n        </ListboxList>\n        <p className=\"text-muted-foreground text-sm tabular-nums\">\n          {value.length === 1 ? \"1 item\" : `${value.length} items`} selected\n        </p>\n      </div>\n    </Listbox>\n  );\n}\n"
+    }
+  ],
   "marching-border": [
     {
       "title": "Basic",
@@ -3524,6 +3628,23 @@ export const exampleRegistry = {
       "title": "Variants",
       "importPath": "pagination-variants",
       "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  Pagination,\n  PaginationContent,\n  PaginationEllipsis,\n  PaginationItem,\n  PaginationLink,\n  PaginationNext,\n  PaginationPrevious,\n  getPaginationRange,\n} from \"@/components/ui/cubby-ui/pagination/pagination\";\n\nfunction Pager({\n  pageCount,\n  ...props\n}: { pageCount: number } & Omit<\n  React.ComponentProps<typeof PaginationContent>,\n  \"children\"\n>) {\n  const [page, setPage] = React.useState(1);\n\n  function go(next: number) {\n    return (event: React.MouseEvent) => {\n      event.preventDefault();\n      setPage(Math.min(Math.max(1, next), pageCount));\n    };\n  }\n\n  return (\n    <Pagination>\n      <PaginationContent {...props}>\n        <PaginationItem>\n          <PaginationPrevious\n            href={`?page=${page - 1}`}\n            isDisabled={page <= 1}\n            onClick={go(page - 1)}\n          />\n        </PaginationItem>\n        {getPaginationRange({ page, pageCount }).map((item) =>\n          typeof item === \"number\" ? (\n            <PaginationItem key={item}>\n              <PaginationLink\n                href={`?page=${item}`}\n                isActive={item === page}\n                onClick={go(item)}\n              >\n                {item}\n              </PaginationLink>\n            </PaginationItem>\n          ) : (\n            <PaginationItem key={item}>\n              <PaginationEllipsis />\n            </PaginationItem>\n          ),\n        )}\n        <PaginationItem>\n          <PaginationNext\n            href={`?page=${page + 1}`}\n            isDisabled={page >= pageCount}\n            onClick={go(page + 1)}\n          />\n        </PaginationItem>\n      </PaginationContent>\n    </Pagination>\n  );\n}\n\nconst VARIANTS = [\"outline\", \"soft\", \"ghost\"] as const;\n\nexport default function PaginationVariants() {\n  return (\n    <div className=\"flex flex-col items-center gap-6\">\n      {VARIANTS.map((variant) => (\n        <Pager key={variant} variant={variant} pageCount={5} />\n      ))}\n    </div>\n  );\n}\n"
+    }
+  ],
+  "password-field": [
+    {
+      "title": "Basic",
+      "importPath": "password-field-basic",
+      "source": "import { Field, FieldLabel } from \"@/components/ui/cubby-ui/field\";\nimport {\n  PasswordField,\n  PasswordFieldInput,\n  PasswordFieldToggle,\n} from \"@/components/ui/cubby-ui/password-field\";\n\nexport default function PasswordFieldBasic() {\n  return (\n    <Field className=\"w-full max-w-sm\">\n      <FieldLabel>Password</FieldLabel>\n      <PasswordField>\n        <PasswordFieldInput placeholder=\"Enter your password\" />\n        <PasswordFieldToggle />\n      </PasswordField>\n    </Field>\n  );\n}\n"
+    },
+    {
+      "title": "Form",
+      "importPath": "password-field-form",
+      "source": "\"use client\";\n\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport {\n  Field,\n  FieldDescription,\n  FieldError,\n  FieldLabel,\n} from \"@/components/ui/cubby-ui/field\";\nimport { Form } from \"@/components/ui/cubby-ui/form\";\nimport {\n  PasswordField,\n  PasswordFieldInput,\n  PasswordFieldToggle,\n} from \"@/components/ui/cubby-ui/password-field\";\n\nexport default function PasswordFieldForm() {\n  return (\n    <Form\n      className=\"w-full max-w-sm space-y-4\"\n      onFormSubmit={() => {\n        alert(\"Password saved.\");\n      }}\n    >\n      <Field name=\"password\">\n        <FieldLabel>New password</FieldLabel>\n        <PasswordField>\n          <PasswordFieldInput\n            required\n            minLength={8}\n            autoComplete=\"new-password\"\n            placeholder=\"Create a password\"\n          />\n          <PasswordFieldToggle />\n        </PasswordField>\n        <FieldDescription>At least 8 characters.</FieldDescription>\n        <FieldError />\n      </Field>\n      <Button type=\"submit\" variant=\"neutral\">\n        Save password\n      </Button>\n    </Form>\n  );\n}\n"
+    },
+    {
+      "title": "Outline",
+      "importPath": "password-field-outline",
+      "source": "import { Field, FieldLabel } from \"@/components/ui/cubby-ui/field\";\nimport {\n  PasswordField,\n  PasswordFieldInput,\n  PasswordFieldToggle,\n} from \"@/components/ui/cubby-ui/password-field\";\n\nexport default function PasswordFieldOutline() {\n  return (\n    <div className=\"grid w-full max-w-sm gap-4\">\n      <Field>\n        <FieldLabel>Outline</FieldLabel>\n        <PasswordField variant=\"outline\">\n          <PasswordFieldInput placeholder=\"Enter your password\" />\n          <PasswordFieldToggle />\n        </PasswordField>\n      </Field>\n      <Field>\n        <FieldLabel>Small</FieldLabel>\n        <PasswordField size=\"sm\">\n          <PasswordFieldInput placeholder=\"Enter your password\" />\n          <PasswordFieldToggle />\n        </PasswordField>\n      </Field>\n    </div>\n  );\n}\n"
     }
   ],
   "popover": [
@@ -3797,6 +3918,18 @@ export const exampleRegistry = {
       "source": "export default function ScrollFadeDemo() {\n  return (\n    <div className=\"bg-muted/30 h-48 w-80 rounded-md border\">\n      <div className=\"scroll-fade h-full overflow-y-auto\">\n        <div className=\"space-y-4 p-4 text-sm leading-relaxed\">\n          <p>\n            The <code>scroll-fade</code> utility works on any scroll container —\n            no component required. Add it to the element that has{\" \"}\n            <code>overflow-y-auto</code> and the edges dissolve as you scroll.\n          </p>\n          <p>\n            It is driven by CSS scroll-driven animations, so the fade tracks the\n            scroll position with no JavaScript. At the top only the bottom edge\n            fades; mid-scroll both edges soften; at the end the bottom sharpens.\n          </p>\n          <p>\n            Because it masks the content itself, it adapts to any background\n            without configuration. Use <code>scroll-fade-x</code> for horizontal\n            scrollers and <code>scroll-fade-none</code> to switch it off\n            responsively.\n          </p>\n          <p>\n            In browsers without scroll-driven animation support, it falls back\n            to a static fade on both edges.\n          </p>\n        </div>\n      </div>\n    </div>\n  );\n}\n"
     }
   ],
+  "searchable-listbox": [
+    {
+      "title": "Basic",
+      "importPath": "searchable-listbox-basic",
+      "source": "import { SearchableListbox } from \"@/components/ui/cubby-ui/searchable-listbox\";\n\n// `keywords` let a city or an abbreviation find its zone.\nconst timeZones = [\n  {\n    value: \"Pacific/Honolulu\",\n    label: \"Hawaii Time\",\n    keywords: [\"Honolulu\", \"HST\"],\n  },\n  {\n    value: \"America/Anchorage\",\n    label: \"Alaska Time\",\n    keywords: [\"Anchorage\", \"AKST\"],\n  },\n  {\n    value: \"America/Los_Angeles\",\n    label: \"Pacific Time\",\n    keywords: [\"Los Angeles\", \"Vancouver\", \"PST\"],\n  },\n  {\n    value: \"America/Denver\",\n    label: \"Mountain Time\",\n    keywords: [\"Denver\", \"Calgary\", \"MST\"],\n  },\n  {\n    value: \"America/Chicago\",\n    label: \"Central Time\",\n    keywords: [\"Chicago\", \"Mexico City\", \"CST\"],\n  },\n  {\n    value: \"America/New_York\",\n    label: \"Eastern Time\",\n    keywords: [\"New York\", \"Toronto\", \"EST\"],\n  },\n  {\n    value: \"America/Sao_Paulo\",\n    label: \"Brasília Time\",\n    keywords: [\"São Paulo\", \"Rio de Janeiro\", \"BRT\"],\n  },\n  {\n    value: \"Europe/London\",\n    label: \"Greenwich Mean Time\",\n    keywords: [\"London\", \"Dublin\", \"GMT\"],\n  },\n  {\n    value: \"Europe/Paris\",\n    label: \"Central European Time\",\n    keywords: [\"Paris\", \"Berlin\", \"Madrid\", \"CET\"],\n  },\n  {\n    value: \"Europe/Athens\",\n    label: \"Eastern European Time\",\n    keywords: [\"Athens\", \"Helsinki\", \"EET\"],\n  },\n  {\n    value: \"Asia/Dubai\",\n    label: \"Gulf Standard Time\",\n    keywords: [\"Dubai\", \"Abu Dhabi\", \"GST\"],\n  },\n  {\n    value: \"Asia/Kolkata\",\n    label: \"India Standard Time\",\n    keywords: [\"Mumbai\", \"Delhi\", \"IST\"],\n  },\n  {\n    value: \"Asia/Shanghai\",\n    label: \"China Standard Time\",\n    keywords: [\"Shanghai\", \"Beijing\", \"CST\"],\n  },\n  {\n    value: \"Asia/Tokyo\",\n    label: \"Japan Standard Time\",\n    keywords: [\"Tokyo\", \"Osaka\", \"JST\"],\n  },\n  {\n    value: \"Australia/Sydney\",\n    label: \"Australian Eastern Time\",\n    keywords: [\"Sydney\", \"Melbourne\", \"AEST\"],\n  },\n  {\n    value: \"Pacific/Auckland\",\n    label: \"New Zealand Time\",\n    keywords: [\"Auckland\", \"Wellington\", \"NZST\"],\n  },\n];\n\nexport default function SearchableListboxBasic() {\n  return (\n    <SearchableListbox\n      label=\"Time zone\"\n      placeholder=\"Search zones or cities…\"\n      items={timeZones}\n      defaultValue=\"America/New_York\"\n      className=\"w-72\"\n    />\n  );\n}\n"
+    },
+    {
+      "title": "Multiple",
+      "importPath": "searchable-listbox-multiple",
+      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport { highlightText } from \"@/registry/default/lib/highlight-text\";\nimport { SearchableListbox } from \"@/components/ui/cubby-ui/searchable-listbox\";\n\nconst labels = [\n  { value: \"bug\", label: \"Bug\", color: \"bg-red-500\" },\n  { value: \"design\", label: \"Design\", color: \"bg-violet-500\" },\n  { value: \"docs\", label: \"Docs\", color: \"bg-sky-500\" },\n  { value: \"feature\", label: \"Feature\", color: \"bg-emerald-500\" },\n  {\n    value: \"good-first-issue\",\n    label: \"Good first issue\",\n    color: \"bg-teal-500\",\n  },\n  { value: \"help-wanted\", label: \"Help wanted\", color: \"bg-cyan-500\" },\n  { value: \"performance\", label: \"Performance\", color: \"bg-amber-500\" },\n  { value: \"question\", label: \"Question\", color: \"bg-pink-500\" },\n  { value: \"refactor\", label: \"Refactor\", color: \"bg-indigo-500\" },\n  { value: \"security\", label: \"Security\", color: \"bg-orange-500\" },\n  { value: \"tests\", label: \"Tests\", color: \"bg-lime-500\" },\n  {\n    value: \"wontfix\",\n    label: \"Won't fix\",\n    color: \"bg-zinc-500\",\n    disabled: true,\n  },\n];\n\nexport default function SearchableListboxMultiple() {\n  const [value, setValue] = React.useState<string[]>([\"bug\", \"performance\"]);\n\n  return (\n    <SearchableListbox\n      multiple\n      label=\"Labels\"\n      placeholder=\"Filter labels…\"\n      items={labels}\n      value={value}\n      onValueChange={setValue}\n      className=\"w-72\"\n      listClassName=\"h-80\"\n      renderItem={(item, query) => (\n        <>\n          <span\n            aria-hidden\n            className={`size-2 shrink-0 rounded-full ${item.color}`}\n          />\n          <span className=\"truncate\">{highlightText(item.label, query)}</span>\n        </>\n      )}\n    />\n  );\n}\n"
+    }
+  ],
   "select": [
     {
       "title": "Basic",
@@ -3837,6 +3970,11 @@ export const exampleRegistry = {
       "title": "Outline",
       "importPath": "select-outline",
       "source": "import {\n  Select,\n  SelectContent,\n  SelectItem,\n  SelectLabel,\n  SelectTrigger,\n  SelectValue,\n} from \"@/components/ui/cubby-ui/select\";\n\nconst items = [\n  { label: \"Apple\", value: \"apple\" },\n  { label: \"Banana\", value: \"banana\" },\n  { label: \"Orange\", value: \"orange\" },\n];\n\nexport default function SelectOutline() {\n  return (\n    <Select items={items}>\n      <div className=\"flex flex-col gap-1\">\n        <SelectLabel>Fruit</SelectLabel>\n        <SelectTrigger variant=\"outline\" className=\"w-[220px]\">\n          <SelectValue placeholder=\"Select a fruit\" />\n        </SelectTrigger>\n      </div>\n      <SelectContent>\n        {items.map((item) => (\n          <SelectItem key={item.value} value={item.value}>\n            {item.label}\n          </SelectItem>\n        ))}\n      </SelectContent>\n    </Select>\n  );\n}\n"
+    },
+    {
+      "title": "With Filter",
+      "importPath": "select-with-filter",
+      "source": "import {\n  Select,\n  SelectTrigger,\n  SelectContent,\n  SelectItem,\n  SelectValue,\n  SelectFilter,\n  SelectInput,\n  SelectEmpty,\n  SelectList,\n} from \"@/components/ui/cubby-ui/select\";\n\nconst countries = [\n  { label: \"Argentina\", value: \"ar\" },\n  { label: \"Australia\", value: \"au\" },\n  { label: \"Brazil\", value: \"br\" },\n  { label: \"Canada\", value: \"ca\" },\n  { label: \"France\", value: \"fr\" },\n  { label: \"Germany\", value: \"de\" },\n  { label: \"India\", value: \"in\" },\n  { label: \"Japan\", value: \"jp\" },\n  { label: \"Mexico\", value: \"mx\" },\n  { label: \"Netherlands\", value: \"nl\" },\n  { label: \"Spain\", value: \"es\" },\n  { label: \"United Kingdom\", value: \"gb\" },\n  { label: \"United States\", value: \"us\" },\n];\n\nexport default function SelectWithFilter() {\n  return (\n    <SelectFilter>\n      <Select items={countries}>\n        <SelectTrigger className=\"w-56\">\n          <SelectValue placeholder=\"Select a country\" />\n        </SelectTrigger>\n        <SelectContent>\n          <SelectInput aria-label=\"Search countries\" placeholder=\"Search...\" />\n          <SelectEmpty>No countries found.</SelectEmpty>\n          <SelectList>\n            {countries.map((country) => (\n              <SelectItem key={country.value} value={country.value}>\n                {country.label}\n              </SelectItem>\n            ))}\n          </SelectList>\n        </SelectContent>\n      </Select>\n    </SelectFilter>\n  );\n}\n"
     },
     {
       "title": "With Groups",
@@ -4446,6 +4584,18 @@ export const exampleRegistry = {
       "source": "import {\n  Tooltip,\n  TooltipContent,\n  TooltipProvider,\n  TooltipTrigger,\n} from \"@/components/ui/cubby-ui/tooltip\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport { HugeiconsIcon } from \"@hugeicons/react\";\nimport { Notification01Icon } from \"@hugeicons/core-free-icons\";\n\nexport default function TooltipInverse() {\n  return (\n    <TooltipProvider>\n      <Tooltip>\n        <TooltipTrigger render={<Button variant=\"outline\" size=\"icon\" />}>\n          <HugeiconsIcon icon={Notification01Icon} size={16} strokeWidth={2} />\n          <span className=\"sr-only\">Notifications</span>\n        </TooltipTrigger>\n        <TooltipContent variant=\"inverse\">\n          <p>Notifications</p>\n        </TooltipContent>\n      </Tooltip>\n    </TooltipProvider>\n  );\n}\n"
     }
   ],
+  "transfer-list": [
+    {
+      "title": "Basic",
+      "importPath": "transfer-list-basic",
+      "source": "import { TransferList } from \"@/components/ui/cubby-ui/transfer-list\";\n\nconst permissions = [\n  { value: \"read\", label: \"Read files\" },\n  { value: \"write\", label: \"Write files\" },\n  { value: \"delete\", label: \"Delete files\" },\n  { value: \"share\", label: \"Share links\" },\n  { value: \"invite\", label: \"Invite members\" },\n  { value: \"billing\", label: \"Manage billing\" },\n  { value: \"settings\", label: \"Edit settings\" },\n  { value: \"export\", label: \"Export data\" },\n];\n\nexport default function TransferListBasic() {\n  return (\n    <TransferList\n      className=\"max-w-xl\"\n      items={permissions}\n      defaultValue={[\"read\", \"share\"]}\n      sourceLabel=\"Available\"\n      targetLabel=\"Granted\"\n    />\n  );\n}\n"
+    },
+    {
+      "title": "Custom",
+      "importPath": "transfer-list-custom",
+      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport { TransferList } from \"@/components/ui/cubby-ui/transfer-list\";\n\nconst people = [\n  { value: \"ada\", label: \"Ada Lovelace\", email: \"ada@example.com\" },\n  { value: \"grace\", label: \"Grace Hopper\", email: \"grace@example.com\" },\n  {\n    value: \"linus\",\n    label: \"Linus Torvalds\",\n    email: \"linus@example.com\",\n    disabled: true,\n  },\n  { value: \"margaret\", label: \"Margaret Hamilton\", email: \"mh@example.com\" },\n  { value: \"alan\", label: \"Alan Turing\", email: \"alan@example.com\" },\n  { value: \"katherine\", label: \"Katherine Johnson\", email: \"kj@example.com\" },\n  { value: \"tim\", label: \"Tim Berners-Lee\", email: \"tim@example.com\" },\n];\n\nexport default function TransferListCustom() {\n  const [members, setMembers] = React.useState<string[]>([\"linus\", \"grace\"]);\n\n  return (\n    <div className=\"grid w-full max-w-xl gap-3\">\n      <TransferList\n        items={people}\n        value={members}\n        onValueChange={setMembers}\n        sourceLabel=\"People\"\n        targetLabel=\"Team\"\n        emptyText=\"Nobody yet\"\n        listClassName=\"h-72\"\n        renderItem={(person) => (\n          <span className=\"flex min-w-0 items-center gap-2.5\">\n            <span\n              aria-hidden\n              className=\"bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-medium\"\n            >\n              {person.label\n                .split(\" \")\n                .map((part) => part[0])\n                .join(\"\")}\n            </span>\n            <span className=\"flex min-w-0 flex-col\">\n              <span className=\"truncate\">{person.label}</span>\n              <span className=\"text-muted-foreground truncate text-xs\">\n                {person.email}\n              </span>\n            </span>\n          </span>\n        )}\n      />\n      <p className=\"text-muted-foreground text-sm\">\n        Linus owns the team, so he can&apos;t be removed.\n      </p>\n    </div>\n  );\n}\n"
+    }
+  ],
   "transition-panel": [
     {
       "title": "Basic",
@@ -4826,6 +4976,10 @@ export const componentMap = {
   "kbd-special-keys-with-auto-conversion": kbd_kbd_special_keys_with_auto_conversion,
   "kbd-variants": kbd_kbd_variants,
   "label-demo": label_label_demo,
+  "listbox-basic": listbox_listbox_basic,
+  "listbox-grouped": listbox_listbox_grouped,
+  "listbox-multiple": listbox_listbox_multiple,
+  "listbox-opt-in": listbox_listbox_opt_in,
   "marching-border-basic": marching_border_marching_border_basic,
   "marching-border-explicit-radius": marching_border_marching_border_explicit_radius,
   "marching-border-variants": marching_border_marching_border_variants,
@@ -4870,6 +5024,9 @@ export const componentMap = {
   "pagination-compact": pagination_pagination_compact,
   "pagination-size": pagination_pagination_size,
   "pagination-variants": pagination_pagination_variants,
+  "password-field-basic": password_field_password_field_basic,
+  "password-field-form": password_field_password_field_form,
+  "password-field-outline": password_field_password_field_outline,
   "popover-demo": popover_popover_demo,
   "popover-animated": popover_popover_animated,
   "popover-controlled": popover_popover_controlled,
@@ -4921,6 +5078,8 @@ export const componentMap = {
   "scroll-area-scrollbar-gutter": scroll_area_scroll_area_scrollbar_gutter,
   "scroll-area-vertical-scroll": scroll_area_scroll_area_vertical_scroll,
   "scroll-fade-demo": scroll_fade_scroll_fade_demo,
+  "searchable-listbox-basic": searchable_listbox_searchable_listbox_basic,
+  "searchable-listbox-multiple": searchable_listbox_searchable_listbox_multiple,
   "select-basic": select_select_basic,
   "select-align-item-with-trigger": select_select_align_item_with_trigger,
   "select-controlled": select_select_controlled,
@@ -4929,6 +5088,7 @@ export const componentMap = {
   "select-multiple": select_select_multiple,
   "select-object-values": select_select_object_values,
   "select-outline": select_select_outline,
+  "select-with-filter": select_select_with_filter,
   "select-with-groups": select_select_with_groups,
   "select-with-icons": select_select_with_icons,
   "select-with-scroll": select_select_with_scroll,
@@ -5044,6 +5204,8 @@ export const componentMap = {
   "tooltip-controlled": tooltip_tooltip_controlled,
   "tooltip-detached-trigger": tooltip_tooltip_detached_trigger,
   "tooltip-inverse": tooltip_tooltip_inverse,
+  "transfer-list-basic": transfer_list_transfer_list_basic,
+  "transfer-list-custom": transfer_list_transfer_list_custom,
   "transition-panel-basic": transition_panel_transition_panel_basic,
   "transition-panel-crossfade": transition_panel_transition_panel_crossfade,
   "transition-panel-dialog": transition_panel_transition_panel_dialog,
@@ -5211,6 +5373,10 @@ export const componentAnatomy = {
     "imports": "import { Label } from \"@/components/ui/cubby-ui/label\";",
     "anatomy": "<Label />"
   },
+  "listbox": {
+    "imports": "import {\n  Listbox,\n  ListboxItem,\n  ListboxLabel,\n  ListboxList,\n} from \"@/components/ui/cubby-ui/listbox\";",
+    "anatomy": "<Listbox>\n  <ListboxLabel />\n  <ListboxList />\n</Listbox>"
+  },
   "marching-border": {
     "imports": "import { MarchingBorder } from \"@/components/ui/cubby-ui/marching-border/marching-border\"",
     "anatomy": "<MarchingBorder />"
@@ -5239,6 +5405,10 @@ export const componentAnatomy = {
     "imports": "import {\n  PaginationRangeItem,\n  PaginationRangeOptions,\n  Pagination,\n  PaginationContent,\n  PaginationEllipsis,\n  PaginationItem,\n  PaginationLink,\n  PaginationNext,\n  PaginationPrevious,\n  PaginationStatus,\n  PaginationContentProps,\n  PaginationLinkProps\n} from \"@/components/ui/cubby-ui/pagination/pagination\"",
     "anatomy": "<Pagination>\n  {/* Your content */}\n</Pagination>"
   },
+  "password-field": {
+    "imports": "import {\n  PasswordField,\n  PasswordFieldInput,\n  PasswordFieldToggle,\n} from \"@/components/ui/cubby-ui/password-field\";",
+    "anatomy": "<PasswordField>\n  <PasswordFieldInput />\n  <PasswordFieldToggle />\n</PasswordField>"
+  },
   "popover": {
     "imports": "import {\n  Popover,\n  PopoverContent,\n  PopoverTrigger,\n  PopoverTitle,\n  PopoverDescription,\n} from \"@/components/ui/cubby-ui/popover\";",
     "anatomy": "<Popover>\n  <PopoverTrigger />\n  <PopoverContent>\n    <PopoverTitle />\n    <PopoverDescription />\n  </PopoverContent>\n</Popover>"
@@ -5266,6 +5436,10 @@ export const componentAnatomy = {
   "scroll-area": {
     "imports": "import { ScrollArea } from \"@/components/ui/cubby-ui/scroll-area/scroll-area\";",
     "anatomy": "<ScrollArea />"
+  },
+  "searchable-listbox": {
+    "imports": "import { SearchableListbox } from \"@/components/ui/cubby-ui/searchable-listbox\";",
+    "anatomy": "<SearchableListbox />"
   },
   "select": {
     "imports": "import {\n  Select,\n  SelectLabel,\n  SelectTrigger,\n  SelectContent,\n  SelectItem,\n  SelectValue,\n} from \"@/components/ui/cubby-ui/select\";",
@@ -5330,6 +5504,10 @@ export const componentAnatomy = {
   "tooltip": {
     "imports": "import {\n  Tooltip,\n  TooltipContent,\n  TooltipProvider,\n  TooltipTrigger,\n} from \"@/components/ui/cubby-ui/tooltip\";",
     "anatomy": "<TooltipProvider>\n  <Tooltip>\n    <TooltipTrigger />\n    <TooltipContent />\n  </Tooltip>\n</TooltipProvider>"
+  },
+  "transfer-list": {
+    "imports": "import { TransferList } from \"@/components/ui/cubby-ui/transfer-list\";",
+    "anatomy": "<TransferList />"
   },
   "transition-panel": {
     "imports": "import {\n  TransitionPanel,\n  TransitionPanelView,\n} from \"@/components/ui/cubby-ui/transition-panel\";",

@@ -104,6 +104,7 @@
         "@cubby-ui/input-group",
         "@cubby-ui/kbd",
         "@cubby-ui/label",
+        "@cubby-ui/listbox",
         "@cubby-ui/marching-border",
         "@cubby-ui/menubar",
         "@cubby-ui/meter",
@@ -111,6 +112,7 @@
         "@cubby-ui/number-field",
         "@cubby-ui/otp-field",
         "@cubby-ui/pagination",
+        "@cubby-ui/password-field",
         "@cubby-ui/popover",
         "@cubby-ui/preview-card",
         "@cubby-ui/progress",
@@ -119,6 +121,7 @@
         "@cubby-ui/resizable",
         "@cubby-ui/scroll-area",
         "@cubby-ui/scroll-fade",
+        "@cubby-ui/searchable-listbox",
         "@cubby-ui/select",
         "@cubby-ui/separator",
         "@cubby-ui/sheet",
@@ -136,6 +139,7 @@
         "@cubby-ui/toggle-group",
         "@cubby-ui/toolbar",
         "@cubby-ui/tooltip",
+        "@cubby-ui/transfer-list",
         "@cubby-ui/transition-panel",
         "@cubby-ui/tree"
       ]
@@ -1006,6 +1010,28 @@
       ]
     },
     {
+      "name": "listbox",
+      "type": "registry:ui",
+      "title": "Listbox",
+      "description": "A listbox component.",
+      "files": [
+        {
+          "path": "registry/default/listbox/listbox.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cubby-ui/listbox.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "@cubby-ui/scroll-area",
+        "@cubby-ui/popup-search",
+        "@cubby-ui/elevated"
+      ],
+      "dependencies": [
+        "@hugeicons/react",
+        "@hugeicons/core-free-icons"
+      ]
+    },
+    {
       "name": "marching-border",
       "type": "registry:ui",
       "title": "Marching Border",
@@ -1178,6 +1204,28 @@
       ],
       "registryDependencies": [
         "@cubby-ui/date-utils"
+      ]
+    },
+    {
+      "name": "password-field",
+      "type": "registry:ui",
+      "title": "Password Field",
+      "description": "A password-field component.",
+      "files": [
+        {
+          "path": "registry/default/password-field/password-field.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cubby-ui/password-field.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "@cubby-ui/input",
+        "@cubby-ui/input-group"
+      ],
+      "dependencies": [
+        "class-variance-authority",
+        "@hugeicons/react",
+        "@hugeicons/core-free-icons"
       ]
     },
     {
@@ -1388,6 +1436,30 @@
           "type": "registry:file",
           "target": "components/ui/cubby-ui/scroll-fade.css"
         }
+      ]
+    },
+    {
+      "name": "searchable-listbox",
+      "type": "registry:ui",
+      "title": "Searchable Listbox",
+      "description": "A searchable-listbox component.",
+      "files": [
+        {
+          "path": "registry/default/searchable-listbox/searchable-listbox.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cubby-ui/searchable-listbox.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "@cubby-ui/listbox",
+        "@cubby-ui/use-controllable-state",
+        "@cubby-ui/use-fuzzy-filter",
+        "@cubby-ui/highlight-text",
+        "@cubby-ui/popup-search"
+      ],
+      "dependencies": [
+        "@hugeicons/react",
+        "@hugeicons/core-free-icons"
       ]
     },
     {
@@ -2096,6 +2168,28 @@
       ],
       "registryDependencies": [
         "@cubby-ui/elevated"
+      ]
+    },
+    {
+      "name": "transfer-list",
+      "type": "registry:ui",
+      "title": "Transfer List",
+      "description": "A transfer-list component.",
+      "files": [
+        {
+          "path": "registry/default/transfer-list/transfer-list.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cubby-ui/transfer-list.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "@cubby-ui/button",
+        "@cubby-ui/listbox",
+        "@cubby-ui/use-controllable-state"
+      ],
+      "dependencies": [
+        "@hugeicons/react",
+        "@hugeicons/core-free-icons"
       ]
     },
     {

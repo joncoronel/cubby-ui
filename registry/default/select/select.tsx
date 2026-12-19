@@ -5,14 +5,23 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Cancel01Icon,
   CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  Search01Icon,
   UnfoldMoreIcon,
 } from "@hugeicons/core-free-icons";
 
 import { cn } from "@/lib/utils";
-import { POPUP_ITEM } from "@/registry/default/lib/popup-search";
+import {
+  POPUP_ITEM,
+  POPUP_SEARCH_CLEAR,
+  POPUP_SEARCH_FIELD,
+  POPUP_SEARCH_ICON,
+  POPUP_SEARCH_INPUT,
+  POPUP_SEARCH_MENU_FIELD,
+} from "@/registry/default/lib/popup-search";
 import {
   elevatedSurface,
   type SurfaceLevel,
@@ -23,6 +32,10 @@ import {
 } from "@/registry/default/scroll-area/scroll-area";
 
 const Select = BaseSelect.Root;
+
+// Set by SelectFilter. A filterable popup lays out its own field and list, so
+// SelectContent stops wrapping its children in one.
+const SelectFilterContext = React.createContext(false);
 
 function SelectGroup({ ...props }: BaseSelect.Group.Props) {
   return <BaseSelect.Group data-slot="select-group" {...props} />;
@@ -145,7 +158,7 @@ interface SelectContentProps
 function SelectContent({
   className,
   sideOffset = 4,
-  alignItemWithTrigger = false,
+  alignItemWithTrigger: alignItemWithTriggerProp = false,
   nativeScroll = false,
   fadeEdges = true,
   scrollbarGutter = false,
@@ -157,6 +170,10 @@ function SelectContent({
   children,
   ...props
 }: SelectContentProps) {
+  const filterable = React.useContext(SelectFilterContext);
+  // Base UI ignores it in a filterable select, so don't draw its arrows either.
+  const alignItemWithTrigger = alignItemWithTriggerProp && !filterable;
+
   return (
     <SelectPortal>
       <SelectBackdrop />
@@ -184,6 +201,9 @@ function SelectContent({
             // Animation (disabled for alignItemWithTrigger via data-[side=none] to prevent Firefox jiggle)
             "ease-out-expo origin-(--transform-origin) transition-[transform,scale,opacity] duration-100 data-[side=none]:duration-50",
             "data-ending-style:scale-97 data-ending-style:opacity-0 data-starting-style:scale-97 data-starting-style:opacity-0",
+            // A filterable popup has no scroll area of its own (SelectList
+            // carries it), so the class styles the popup, e.g. its width.
+            filterable && className,
           )}
         >
           {alignItemWithTrigger && (
@@ -198,30 +218,38 @@ function SelectContent({
               />
             </BaseSelect.ScrollUpArrow>
           )}
-          <ScrollArea
-            fadeEdges={fadeEdges}
-            scrollbarGutter={scrollbarGutter}
-            persistScrollbar={persistScrollbar}
-            hideScrollbar={hideScrollbar}
-            nativeScroll={nativeScroll}
-            className={cn("max-h-80 in-data-[side=none]:max-h-full", className)}
-            // With alignItemWithTrigger (data-side="none") Base UI makes the
-            // List the scroller via an inline `max-height: 100%`, which only
-            // resolves against a definite parent height — pin the content
-            // wrapper to the viewport so the List clips and scrolls itself.
-            // Withheld under nativeScroll, which has no content wrapper to pin
-            // and warns about the prop it cannot honour.
-            contentClassName={
-              nativeScroll ? undefined : "in-data-[side=none]:h-full"
-            }
-          >
-            <BaseSelect.List
-              data-slot="select-list"
-              className={cn("rounded-xl")}
+          {filterable ? (
+            // SelectInput, SelectEmpty and SelectList, laid out by the caller.
+            children
+          ) : (
+            <ScrollArea
+              fadeEdges={fadeEdges}
+              scrollbarGutter={scrollbarGutter}
+              persistScrollbar={persistScrollbar}
+              hideScrollbar={hideScrollbar}
+              nativeScroll={nativeScroll}
+              className={cn(
+                "max-h-80 in-data-[side=none]:max-h-full",
+                className,
+              )}
+              // With alignItemWithTrigger (data-side="none") Base UI makes the
+              // List the scroller via an inline `max-height: 100%`, which only
+              // resolves against a definite parent height — pin the content
+              // wrapper to the viewport so the List clips and scrolls itself.
+              // Withheld under nativeScroll, which has no content wrapper to pin
+              // and warns about the prop it cannot honour.
+              contentClassName={
+                nativeScroll ? undefined : "in-data-[side=none]:h-full"
+              }
             >
-              {children}
-            </BaseSelect.List>
-          </ScrollArea>
+              <BaseSelect.List
+                data-slot="select-list"
+                className={cn("rounded-xl")}
+              >
+                {children}
+              </BaseSelect.List>
+            </ScrollArea>
+          )}
           {alignItemWithTrigger && (
             <BaseSelect.ScrollDownArrow
               data-slot="select-scroll-down-arrow"
@@ -315,15 +343,130 @@ function SelectLabel({ className, ...props }: BaseSelect.Label.Props) {
   );
 }
 
-function SelectList({ className, ...props }: BaseSelect.List.Props) {
+// Filtering (Base UI preview API). Wrap `Select` in the provider, then put a
+// `SelectInput` and `SelectEmpty` above a `SelectList` inside `SelectContent`.
+function SelectFilter({
+  autoHighlight = true,
+  ...props
+}: BaseSelect.FilterProvider.Props) {
   return (
-    <BaseSelect.List
-      data-slot="select-list"
-      className={cn("", className)}
+    <SelectFilterContext.Provider value>
+      {/* Highlight the top match while typing, so Enter picks it. */}
+      <BaseSelect.FilterProvider autoHighlight={autoHighlight} {...props} />
+    </SelectFilterContext.Provider>
+  );
+}
+
+function SelectInput({
+  className,
+  inputClassName,
+  showClear = true,
+  clearLabel,
+  "aria-label": ariaLabel = "Search",
+  ...props
+}: BaseSelect.Input.Props & {
+  /** Class applied to the inner `<input>`. `className` styles the field. */
+  inputClassName?: string;
+  /** Show a clear button while the query has text. */
+  showClear?: boolean;
+  /** Accessible name of the clear button. Defaults to "Clear search". */
+  clearLabel?: string;
+}) {
+  return (
+    <div
+      data-slot="select-input-group"
+      // Outside the list's scroll, so it stays put. The first row's top
+      // margin is the gap below it.
+      className={cn(POPUP_SEARCH_FIELD, POPUP_SEARCH_MENU_FIELD, className)}
+    >
+      <HugeiconsIcon
+        icon={Search01Icon}
+        strokeWidth={2}
+        className={POPUP_SEARCH_ICON}
+      />
+      <BaseSelect.Input
+        data-slot="select-input"
+        className={cn(POPUP_SEARCH_INPUT, inputClassName)}
+        // The placeholder isn't a name; pass a specific label when you can.
+        aria-label={ariaLabel}
+        {...props}
+      />
+      {showClear && <SelectClear aria-label={clearLabel} />}
+    </div>
+  );
+}
+
+function SelectClear({
+  className,
+  children,
+  "aria-label": ariaLabel = "Clear search",
+  ...props
+}: BaseSelect.Clear.Props) {
+  return (
+    <BaseSelect.Clear
+      data-slot="select-clear"
+      aria-label={ariaLabel}
+      className={cn(POPUP_SEARCH_CLEAR, className)}
+      {...props}
+    >
+      {children ?? (
+        <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" />
+      )}
+    </BaseSelect.Clear>
+  );
+}
+
+function SelectEmpty({ className, ...props }: BaseSelect.Empty.Props) {
+  return (
+    <BaseSelect.Empty
+      data-slot="select-empty"
+      // Lines up with the item labels.
+      className={cn(
+        "text-muted-foreground shrink-0 px-3.5 py-2.5 text-sm",
+        className,
+      )}
       {...props}
     />
   );
 }
+
+function SelectList({
+  className,
+  fadeEdges = true,
+  scrollbarGutter = false,
+  persistScrollbar,
+  hideScrollbar,
+  nativeScroll = false,
+  ...props
+}: Omit<BaseSelect.List.Props, "className"> &
+  Pick<
+    ScrollAreaProps,
+    | "fadeEdges"
+    | "scrollbarGutter"
+    | "persistScrollbar"
+    | "hideScrollbar"
+    | "nativeScroll"
+  > & {
+    /** Styles the scroll area around the list, e.g. to change its height cap. */
+    className?: string;
+  }) {
+  return (
+    // The list of a filterable select. Scrolls on its own so the field stays
+    // put; capped at 20rem and shrinks to fit a short screen.
+    <ScrollArea
+      fadeEdges={fadeEdges}
+      scrollbarGutter={scrollbarGutter}
+      persistScrollbar={persistScrollbar}
+      hideScrollbar={hideScrollbar}
+      nativeScroll={nativeScroll}
+      className={cn("max-h-80 min-h-0", className)}
+    >
+      <BaseSelect.List data-slot="select-list" {...props} />
+    </ScrollArea>
+  );
+}
+
+const useSelectFilter = BaseSelect.useFilter;
 
 export {
   Select,
@@ -338,4 +481,9 @@ export {
   SelectBackdrop,
   SelectLabel,
   SelectList,
+  SelectFilter,
+  SelectInput,
+  SelectClear,
+  SelectEmpty,
+  useSelectFilter,
 };

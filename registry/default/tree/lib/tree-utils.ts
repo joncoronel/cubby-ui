@@ -281,3 +281,50 @@ export function handleTreeKeyboardNavigation<
     }
   }
 }
+
+/**
+ * Find the visible node that type-to-jump should focus, or `undefined`.
+ *
+ * Matching is by the start of each node's name, ignoring case. A query of
+ * one repeated letter ("r", "rr") cycles through the names starting with it,
+ * beginning after the current node. A longer query ("rea") stays on the
+ * current node while it still matches, so typing a word doesn't skip past it.
+ * Disabled nodes are never matched, and the search wraps to the top.
+ */
+export function findTypeaheadMatch(
+  visibleNodeIds: readonly string[],
+  names: ReadonlyMap<string, string>,
+  disabledNodesMap: ReadonlyMap<string, boolean>,
+  currentId: string,
+  query: string,
+): string | undefined {
+  if (!query || visibleNodeIds.length === 0) return undefined;
+  const lower = query.toLocaleLowerCase();
+  const repeated = [...lower].every((char) => char === lower[0]);
+  // "rr" cycles like "r"; "rea" searches for the word.
+  const search = repeated ? lower[0] : lower;
+  const currentIndex = Math.max(visibleNodeIds.indexOf(currentId), 0);
+  const start = repeated ? currentIndex + 1 : currentIndex;
+
+  for (let offset = 0; offset < visibleNodeIds.length; offset++) {
+    const id = visibleNodeIds[(start + offset) % visibleNodeIds.length];
+    if (disabledNodesMap.has(id)) continue;
+    const name = names.get(id);
+    if (name?.toLocaleLowerCase().startsWith(search)) return id;
+  }
+  return undefined;
+}
+
+/** Map every node's id to its name, for type-to-jump. */
+export function buildNameMap<
+  TData extends Record<string, unknown> = Record<string, unknown>,
+>(
+  nodes: TreeNode<TData>[],
+  map = new Map<string, string>(),
+): Map<string, string> {
+  for (const node of nodes) {
+    map.set(node.id, node.name);
+    if (node.children) buildNameMap(node.children, map);
+  }
+  return map;
+}

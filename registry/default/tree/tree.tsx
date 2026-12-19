@@ -16,6 +16,8 @@ import {
   buildParentMap,
   collectVisibleIds,
   handleTreeKeyboardNavigation,
+  buildNameMap,
+  findTypeaheadMatch,
 } from "./lib/tree-utils";
 import * as TreeUtils from "./lib/tree-utils";
 
@@ -91,6 +93,8 @@ interface TreeContextValue<
   parentNodeMap: Map<string, string>;
   lastFocusedNodeId: string | null;
   setLastFocusedNodeId: (nodeId: string | null) => void;
+  /** Type-to-jump: returns true when the key went to the search. */
+  onTypeahead: (key: string, nodeId: string) => boolean;
   data: TreeNode<TData>[];
   // Item-level state
   item?: TreeNode<TData>;
@@ -156,6 +160,9 @@ export interface TreeProps<
   showLines?: boolean;
   mode?: TreeMode;
 }
+
+/** How long typed letters keep building one type-to-jump query. */
+const TYPEAHEAD_TIMEOUT = 500;
 
 function Tree<TData extends Record<string, unknown> = Record<string, unknown>>({
   data,
@@ -311,6 +318,45 @@ function Tree<TData extends Record<string, unknown> = Record<string, unknown>>({
     [mergedData, expandedNodes],
   );
 
+  // Type-to-jump: letters typed within TYPEAHEAD_TIMEOUT build one query,
+  // and focus moves to the next visible node whose name starts with it.
+  const nameMap = React.useMemo(() => buildNameMap(mergedData), [mergedData]);
+  const typeahead = React.useRef<{
+    query: string;
+    timer?: ReturnType<typeof setTimeout>;
+  }>({ query: "" });
+
+  const handleTypeahead = React.useCallback(
+    (key: string, nodeId: string): boolean => {
+      const buffer = typeahead.current;
+      // Space selects, unless it continues a search in progress.
+      if (key === " " && !buffer.query) return false;
+      clearTimeout(buffer.timer);
+      buffer.query += key;
+      buffer.timer = setTimeout(() => {
+        buffer.query = "";
+      }, TYPEAHEAD_TIMEOUT);
+      const match = findTypeaheadMatch(
+        visibleNodeIds,
+        nameMap,
+        disabledNodesMap,
+        nodeId,
+        buffer.query,
+      );
+      if (match) {
+        focusableNodes.current.get(match)?.focus();
+        setLastFocusedNodeId(match);
+      }
+      return true;
+    },
+    [visibleNodeIds, nameMap, disabledNodesMap],
+  );
+
+  React.useEffect(() => {
+    const buffer = typeahead.current;
+    return () => clearTimeout(buffer.timer);
+  }, []);
+
   // Leaves at any level sit beside folders or under one, so one parent
   // anywhere means a top-level one.
   const hasParents = React.useMemo(
@@ -367,6 +413,7 @@ function Tree<TData extends Record<string, unknown> = Record<string, unknown>>({
       parentNodeMap,
       lastFocusedNodeId,
       setLastFocusedNodeId,
+      onTypeahead: handleTypeahead,
       data: mergedData,
     }),
     [
@@ -388,6 +435,7 @@ function Tree<TData extends Record<string, unknown> = Record<string, unknown>>({
       parentNodeMap,
       lastFocusedNodeId,
       setLastFocusedNodeId,
+      handleTypeahead,
       mergedData,
     ],
   );
@@ -617,8 +665,22 @@ function TreeItemInternal<
     [context, node.id, isDisabled, handleToggleChecked],
   );
 
+  const { onTypeahead } = context;
   const handleKeyDown = React.useCallback(
     (e: React.KeyboardEvent) => {
+      // A printable key without a modifier jumps to a matching node.
+      if (
+        e.key.length === 1 &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !isDisabled &&
+        onTypeahead(e.key, node.id)
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       handleTreeKeyboardNavigation(e, {
         nodeId: node.id,
         hasChildren,
@@ -642,6 +704,7 @@ function TreeItemInternal<
       hasChildren,
       isExpanded,
       isDisabled,
+      onTypeahead,
       context.visibleNodeIds,
       context.disabledNodesMap,
       context.parentNodeMap,

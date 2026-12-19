@@ -88,7 +88,9 @@ Use `onLoadChildren` on a node to fetch children on first expand; the tree shows
 
 ## Accessibility
 
-The tree is operable from the keyboard: arrow keys move between and expand/collapse nodes, and `Enter` or `Space` selects. Selection and expansion state are reflected via `aria` attributes on each node, and disabled nodes are skipped during navigation.
+The tree is operable from the keyboard: arrow keys move between and expand/collapse nodes, `Home` and `End` jump to the first and last node, and `Enter` or `Space` selects. Selection and expansion state are reflected via `aria` attributes on each node, and disabled nodes are skipped during navigation.
+
+Type a node's name to jump to it. Letters typed within half a second build one search, so `pa` finds `package.json`, and pressing the same letter again moves to the next node that starts with it. Only nodes you can see are searched, and it matches the node's `name`, so keep `name` as the plain text of the row even when you render something richer.
 
 ## API Reference
 

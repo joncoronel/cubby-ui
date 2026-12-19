@@ -29,7 +29,7 @@ export default function ListboxMultiple() {
         <div className="flex items-baseline justify-between">
           <ListboxLabel>Labels</ListboxLabel>
           <span className="text-muted-foreground text-sm tabular-nums">
-            {value.length} of {labels.length}
+            {value.length} of {labels.length} selected
           </span>
         </div>
         <ListboxList className="max-h-64">

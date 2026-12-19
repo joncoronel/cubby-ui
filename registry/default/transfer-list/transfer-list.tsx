@@ -139,7 +139,7 @@ function TransferList<Item extends TransferListItem = TransferListItem>({
           <div className="flex items-baseline justify-between gap-3">
             <ListboxLabel>{labels[side]}</ListboxLabel>
             <span className="text-muted-foreground text-sm tabular-nums">
-              {count > 0 ? `${count} of ${list.length}` : list.length}
+              {count > 0 ? `${count} of ${list.length} selected` : list.length}
             </span>
           </div>
           <div className="relative flex">

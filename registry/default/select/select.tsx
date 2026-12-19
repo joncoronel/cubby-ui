@@ -386,9 +386,7 @@ function SelectInput({
       />
       <BaseSelect.Input
         data-slot="select-input"
-        // w-0: an input's default width (20 characters) would size the popup
-        // past the trigger. The field fills whatever width the popup has.
-        className={cn(POPUP_SEARCH_INPUT, "w-0", inputClassName)}
+        className={cn(POPUP_SEARCH_INPUT, inputClassName)}
         // The placeholder isn't a name; pass a specific label when you can.
         aria-label={ariaLabel}
         {...props}

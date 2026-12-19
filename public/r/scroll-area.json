@@ -3,6 +3,9 @@
   "name": "scroll-area",
   "title": "Scroll-area",
   "description": "A scroll-area component.",
+  "dependencies": [
+    "@base-ui/react@^1.10.0"
+  ],
   "files": [
     {
       "path": "registry/default/scroll-area/scroll-area.tsx",

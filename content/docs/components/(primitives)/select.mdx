@@ -74,6 +74,14 @@ Long lists scroll inside `SelectContent` with fading scroll edges.
 
 <ComponentPreview component="select" example="select-with-scroll" />
 
+### With Filter
+
+Wrap `Select` in `SelectFilter`, then put a `SelectInput` and `SelectEmpty` above a `SelectList` inside `SelectContent` to filter options as you type. The field stays put while the list scrolls under it.
+
+<ComponentPreview component="select" example="select-with-filter" />
+
+Items match on their text, ignoring case, accents, and punctuation. Give an item a `label` when its text isn't what people would type, or pass a `filter` function (such as `startsWith` from `useSelectFilter()`) to change how items match. Filtering out a selected item keeps it selected, and `SelectValue` still shows its label when `items` is set on `Select`. A filterable popup opens below the trigger, since `alignItemWithTrigger` has no effect there. Filtering is a preview API in Base UI and may change in a minor release.
+
 ### Align Item with Trigger
 
 Set `alignItemWithTrigger` on `SelectContent` to overlay the selected item on the trigger.
@@ -224,6 +232,66 @@ Dropdown container for the option list with positioning. Composes Base UI's `Sel
 </ApiProp>
 
 </ApiPropsList>
+
+In a filterable select, `className` styles the popup (for example its width), and the scroll props move to `SelectList`.
+
+#### SelectFilter
+
+Enables filtering for the `Select` it wraps. Wraps Base UI's `Select.FilterProvider` and renders no element.
+
+<ApiPropsList>
+
+<ApiProp
+  name="autoHighlight"
+  fullType="boolean | 'always'"
+  simpleType="boolean | string"
+  defaultValue="true"
+>
+  Highlight the first matching option while the query has text, so Enter picks
+  it. Base UI defaults to `false`.
+</ApiProp>
+
+</ApiPropsList>
+
+#### SelectInput
+
+Search field drawn like the popup's rows: an icon, Base UI's `Select.Input`, and a clear button. Props are forwarded to `Select.Input`.
+
+<ApiPropsList>
+
+<ApiProp name="aria-label" fullType="string" defaultValue='"Search"'>
+  Accessible name for the field, since the placeholder doesn't count as one.
+  Pass something specific, like `"Search countries"`.
+</ApiProp>
+
+<ApiProp name="showClear" fullType="boolean" defaultValue="true">
+  Show a `SelectClear` button while the query has text. Custom prop not
+  available in Base UI.
+</ApiProp>
+
+<ApiProp name="inputClassName" fullType="string">
+  Class applied to the inner `<input>`. `className` styles the field. Custom
+  prop not available in Base UI.
+</ApiProp>
+
+<ApiProp name="clearLabel" fullType="string" defaultValue='"Clear search"'>
+  Accessible name of the clear button, such as a translated label. Custom prop
+  not available in Base UI.
+</ApiProp>
+
+</ApiPropsList>
+
+#### SelectList
+
+Scrolling list of options in a filterable select. Wraps Base UI's `Select.List` in a `ScrollArea`, capped at 20rem and shrinking to fit a short screen. `className` and the scroll props (`fadeEdges`, `scrollbarGutter`, `persistScrollbar`, `hideScrollbar`, `nativeScroll`) go to the scroll area; other props go to `Select.List`. Outside `SelectFilter`, `SelectContent` renders its own list, so you don't need this.
+
+#### SelectEmpty
+
+Shows in place of the options when nothing matches, lined up with their labels. Wraps Base UI's `Select.Empty`.
+
+#### SelectClear
+
+Small icon button that empties the query. Wraps Base UI's `Select.Clear`. `SelectInput` renders it, so use it directly only with `showClear={false}`. Its `aria-label` defaults to `"Clear search"`.
 
 ## Upgrading
 

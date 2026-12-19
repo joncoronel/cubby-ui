@@ -1,0 +1,126 @@
+---
+title: Listbox
+description: An always-visible list for picking one or more options
+type: primitive
+---
+
+A listbox keeps its options on screen and lets people pick one or several, by pointer or keyboard. Use it when the choices should stay visible and there are too many for a radio group, like a font list or the labels on an issue. If the options can stay collapsed until needed, or the value has to submit with a form, use [`Select`](/docs/components/select) instead.
+
+## Preview
+
+<ComponentPreview component="listbox" example="listbox-basic" />
+
+## Installation
+
+<ComponentInstall component="listbox" />
+
+## Usage
+
+<ComponentUsage component="listbox" />
+
+## Composition
+
+```text
+Listbox
+├── ListboxLabel
+└── ListboxList
+    ├── ListboxItem
+    └── ListboxGroup
+        ├── ListboxGroupLabel
+        └── ListboxItem
+```
+
+`Listbox` owns the selection and renders no element. `ListboxList` draws the panel and scrolls the rows inside it, and each `ListboxItem` shows a check while it's selected.
+
+## Examples
+
+### Multiple Selection
+
+Set `multiple` on `Listbox` and each click toggles one item. Click an item, then <kbd>Shift</kbd>+click another to select the range between them, or hold <kbd>Shift</kbd> with the arrow keys.
+
+<ComponentPreview component="listbox" example="listbox-multiple" />
+
+### Grouped
+
+Put items in a `ListboxGroup` with a `ListboxGroupLabel` to add section headings.
+
+<ComponentPreview component="listbox" example="listbox-grouped" />
+
+### File Manager Selection
+
+Set `multiple="opt-in"` so a click replaces the selection and a modifier key adds to it, and `activateOnFocus` so the arrow keys move the selection too. Pass `indicator={false}` on items to show selection with a fill instead of a check, the way a file manager highlights files: here, selection marks what you're about to act on rather than an option that's switched on.
+
+<ComponentPreview component="listbox" example="listbox-opt-in" />
+
+## Accessibility
+
+Name the list with `ListboxLabel`, or with `aria-label` on `ListboxList` when there's no visible label. Keep item content to text and icons: screen readers read an item as plain text, so buttons and links inside one can't be reached. Listbox doesn't submit with a form or connect to `Field`.
+
+## API Reference
+
+The Listbox component is built on top of [Base UI's Listbox](https://base-ui.com/react/components/listbox). All Base UI props are supported. The documentation below only covers custom props and modified defaults specific to our implementation. Listbox is a preview API in Base UI and may change in a minor release.
+
+For the complete Base UI API, see the [Base UI Listbox documentation](https://base-ui.com/react/components/listbox).
+
+### Props
+
+#### ListboxList
+
+The panel and its scrolling list. Wraps Base UI's `Listbox.List` in a `ScrollArea` inside a surface panel. `className` styles the panel, for example `w-64` or a `max-h-72` cap that the rows scroll under. Other props, including `style`, `ref` and event handlers, go to `Listbox.List`.
+
+<ApiPropsList>
+
+<ApiProp name="header" fullType="ReactNode">
+  Content pinned in the panel above the rows, which scroll under it, such as a
+  search field. Keep it to controls that act on the rows; a label belongs
+  outside the panel. Custom prop not available in Base UI.
+</ApiProp>
+
+<ApiProp name="listClassName" fullType="string">
+  Class applied to the list inside the scroll area. Custom prop not available
+  in Base UI.
+</ApiProp>
+
+<ApiProp name="level" fullType="1 | 2 | 3 | 4 | 5 | 6 | 7 | 8" defaultValue="1">
+  Surface elevation level for the panel. See the
+  [Surfaces](/docs/getting-started/surfaces) docs. Bump it when the listbox sits
+  on a Card or in a Dialog.
+</ApiProp>
+
+<ApiProp name="shadowLevel" fullType="1 | 2 | 3 | 4 | 5 | 6 | 7 | 8">
+  Shadow weight. Defaults to `level`.
+</ApiProp>
+
+<ApiProp
+  name="fadeEdges"
+  fullType="boolean | 'top' | 'bottom' | 'left' | 'right' | 'x' | 'y' | FadeEdge[]"
+  defaultValue="true"
+>
+  Controls the fade effect on scroll edges. See
+  [ScrollArea](/docs/components/scroll-area#custom-props) for all options.
+</ApiProp>
+
+<ApiProp name="nativeScroll" fullType="boolean" defaultValue="false">
+  Use native browser scrolling with styled scrollbars. `scrollbarGutter`,
+  `persistScrollbar`, and `hideScrollbar` are passed to the scroll area too.
+</ApiProp>
+
+</ApiPropsList>
+
+#### ListboxItem
+
+A row. Wraps Base UI's `Listbox.Item` and adds an indicator at its end that pops in when the row is selected.
+
+<ApiPropsList>
+
+<ApiProp name="indicator" fullType="boolean | ReactNode" defaultValue="true">
+  What marks the row while it's selected: `true` shows a check, and an icon
+  shows that icon in the check's place. With `false`, a selected row is filled
+  instead. Custom prop not available in Base UI.
+</ApiProp>
+
+</ApiPropsList>
+
+#### ListboxItemIndicator
+
+Wraps Base UI's `Listbox.ItemIndicator` with the pop-in animation, and shows a check when it has no children. `ListboxItem` renders one for you; pass an icon to its `indicator` prop to change what it shows.

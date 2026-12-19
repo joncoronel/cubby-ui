@@ -4,6 +4,7 @@
   "title": "Drawer",
   "description": "A drawer component.",
   "dependencies": [
+    "@base-ui/react@^1.10.0",
     "class-variance-authority",
     "@hugeicons/react",
     "@hugeicons/core-free-icons"

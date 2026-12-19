@@ -17,9 +17,13 @@ export const POPUP_SEARCH_BAND = "bg-(--popup-surface) px-1 pt-1";
 export const POPUP_SEARCH_FIELD =
   "flex h-8 items-center gap-2 rounded-md bg-(--outline) px-2.5 inset-ring inset-ring-(--outline-border) pointer-coarse:h-10";
 
-/** The `<input>`. 16px on touch screens and below `sm`, so iOS Safari doesn't zoom on focus. */
+/**
+ * The `<input>`. 16px on touch screens and below `sm`, so iOS Safari doesn't zoom on focus.
+ * `w-0`: an input's default width (about 20 characters) would size the popup
+ * past its trigger or its rows. It fills whatever width the popup has.
+ */
 export const POPUP_SEARCH_INPUT =
-  "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground h-full min-w-0 flex-1 bg-transparent text-base outline-none sm:not-pointer-coarse:text-sm";
+  "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground h-full w-0 min-w-0 flex-1 bg-transparent text-base outline-none sm:not-pointer-coarse:text-sm";
 
 /**
  * A clear button inside the field: 24px to look at, with a 40px hit area that

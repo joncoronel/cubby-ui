@@ -1,0 +1,110 @@
+---
+title: Searchable Listbox
+description: A listbox with a search field that narrows its rows as you type
+type: composable
+builtOn: ["listbox"]
+---
+
+A searchable listbox keeps a long list of options on the page, with a search field pinned above the rows. Use it when people pick from dozens of items and the list should stay in view, like a time zone setting or a label picker in a sidebar. If the options should only show on demand, use a [`Select`](/docs/components/select#with-filter) with a filter or a [`Combobox`](/docs/components/combobox) instead.
+
+## Preview
+
+<ComponentPreview component="searchable-listbox" example="searchable-listbox-basic" />
+
+## Installation
+
+<ComponentInstall component="searchable-listbox" />
+
+## Usage
+
+<ComponentUsage component="searchable-listbox" />
+
+Pass every item in `items` as `{ value, label, keywords?, disabled? }`. The search matches each item's `label` and `keywords` with fuzzy matching and ranks the best match first. With no search, rows keep the order of `items`.
+
+## Interaction
+
+- Type in the field to narrow the rows. Where a label contains the query, that part is in bold. Fuzzy and keyword matches still show, just without bold. Screen readers hear how many results there are.
+- <kbd>Arrow Down</kbd> moves from the field to the best match, and <kbd>Arrow Up</kbd> on the first row goes back to the field.
+- <kbd>Escape</kbd> clears the search.
+- A selection survives a search: items that are hidden while you search stay selected.
+
+## Examples
+
+### Multiple Selection
+
+Set `multiple` to let several items be selected. The value becomes an array, and the count of selected items shows next to the label. A `disabled` item stays in the list but can't be selected.
+
+Use `renderItem` for richer rows. It gets the current query, so pass the label through `highlightText` to keep the match in bold.
+
+<ComponentPreview component="searchable-listbox" example="searchable-listbox-multiple" />
+
+## API Reference
+
+### Props
+
+#### SearchableListbox
+
+Renders a `<div>`; other props go to it.
+
+<ApiPropsList>
+
+<ApiProp
+  name="items"
+  fullType="SearchableListboxItem[]"
+  simpleType="array"
+  required
+>
+  Every item, as `{ value, label, keywords?, disabled? }`. Extra fields are
+  passed through to `renderItem`.
+</ApiProp>
+
+<ApiProp name="label" fullType="string" required>
+  Names the list. The search field is named after it, for example "Search Time
+  zone".
+</ApiProp>
+
+<ApiProp name="multiple" fullType="boolean" defaultValue="false">
+  Lets several items be selected. The value becomes a `string[]`.
+</ApiProp>
+
+<ApiProp name="value" fullType="string | null | string[]">
+  The selected value, or values with `multiple`. Use when controlled.
+</ApiProp>
+
+<ApiProp name="defaultValue" fullType="string | null | string[]">
+  The initially selected value, or values with `multiple`. Use when
+  uncontrolled.
+</ApiProp>
+
+<ApiProp
+  name="onValueChange"
+  fullType="(value: string | null) => void | (value: string[]) => void"
+  simpleType="function"
+>
+  Called when the selection changes.
+</ApiProp>
+
+<ApiProp name="placeholder" fullType="string" defaultValue='"Search…"'>
+  Placeholder for the search field.
+</ApiProp>
+
+<ApiProp
+  name="renderItem"
+  fullType="(item: Item, query: string) => ReactNode"
+>
+  Row content. Defaults to the label, with the query in bold where the label contains it.
+</ApiProp>
+
+<ApiProp name="emptyText" fullType="ReactNode" defaultValue='"No results"'>
+  Shown under the search field when nothing matches.
+</ApiProp>
+
+<ApiProp name="panelClassName" fullType="string">
+  Classes for the panel. It's `h-72` by default.
+</ApiProp>
+
+<ApiProp name="disabled" fullType="boolean" defaultValue="false">
+  Disables the search field and the list.
+</ApiProp>
+
+</ApiPropsList>

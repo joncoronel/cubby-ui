@@ -16,6 +16,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -33,7 +34,8 @@
         }
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -54,6 +56,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -104,6 +107,7 @@
         "@cubby-ui/input-group",
         "@cubby-ui/kbd",
         "@cubby-ui/label",
+        "@cubby-ui/listbox",
         "@cubby-ui/marching-border",
         "@cubby-ui/menubar",
         "@cubby-ui/meter",
@@ -111,6 +115,7 @@
         "@cubby-ui/number-field",
         "@cubby-ui/otp-field",
         "@cubby-ui/pagination",
+        "@cubby-ui/password-field",
         "@cubby-ui/popover",
         "@cubby-ui/preview-card",
         "@cubby-ui/progress",
@@ -119,6 +124,7 @@
         "@cubby-ui/resizable",
         "@cubby-ui/scroll-area",
         "@cubby-ui/scroll-fade",
+        "@cubby-ui/searchable-listbox",
         "@cubby-ui/select",
         "@cubby-ui/separator",
         "@cubby-ui/sheet",
@@ -136,6 +142,7 @@
         "@cubby-ui/toggle-group",
         "@cubby-ui/toolbar",
         "@cubby-ui/tooltip",
+        "@cubby-ui/transfer-list",
         "@cubby-ui/transition-panel",
         "@cubby-ui/tree"
       ]
@@ -171,6 +178,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -188,6 +196,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -226,6 +235,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -243,6 +253,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -261,6 +272,7 @@
       ],
       "dependencies": [
         "class-variance-authority",
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -287,7 +299,8 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -379,6 +392,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -394,6 +408,9 @@
           "type": "registry:ui",
           "target": "components/ui/cubby-ui/checkbox-group.tsx"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -415,6 +432,9 @@
       ],
       "registryDependencies": [
         "@cubby-ui/use-controllable-state"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -460,6 +480,7 @@
         "@cubby-ui/scroll-area"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@icons-pack/react-simple-icons",
         "shiki",
         "@hugeicons/react",
@@ -478,6 +499,9 @@
           "type": "registry:ui",
           "target": "components/ui/cubby-ui/collapsible.tsx"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -509,6 +533,7 @@
         "@cubby-ui/popup-search"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -531,6 +556,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -554,6 +580,7 @@
         "@cubby-ui/popup-search"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -628,7 +655,8 @@
       "dependencies": [
         "@tanstack/react-table@^9",
         "@hugeicons/react",
-        "@hugeicons/core-free-icons"
+        "@hugeicons/core-free-icons",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -721,6 +749,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -768,6 +797,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
@@ -792,6 +822,7 @@
         "@cubby-ui/popup-search"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -822,7 +853,8 @@
         }
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -839,6 +871,9 @@
       ],
       "registryDependencies": [
         "@cubby-ui/input"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -852,6 +887,9 @@
           "type": "registry:ui",
           "target": "components/ui/cubby-ui/fieldset.tsx"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -910,7 +948,8 @@
       ],
       "dependencies": [
         "@hugeicons/react",
-        "@hugeicons/core-free-icons"
+        "@hugeicons/core-free-icons",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -924,6 +963,9 @@
           "type": "registry:ui",
           "target": "components/ui/cubby-ui/form.tsx"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -952,7 +994,8 @@
         }
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1006,6 +1049,29 @@
       ]
     },
     {
+      "name": "listbox",
+      "type": "registry:ui",
+      "title": "Listbox",
+      "description": "A listbox component.",
+      "files": [
+        {
+          "path": "registry/default/listbox/listbox.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cubby-ui/listbox.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "@cubby-ui/scroll-area",
+        "@cubby-ui/popup-search",
+        "@cubby-ui/elevated"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0",
+        "@hugeicons/react",
+        "@hugeicons/core-free-icons"
+      ]
+    },
+    {
       "name": "marching-border",
       "type": "registry:ui",
       "title": "Marching Border",
@@ -1046,7 +1112,8 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1065,6 +1132,9 @@
           "type": "registry:lib",
           "target": "components/ui/cubby-ui/meter/lib/meter-thresholds.ts"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1083,6 +1153,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -1103,6 +1174,7 @@
       ],
       "dependencies": [
         "class-variance-authority",
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -1131,6 +1203,9 @@
       ],
       "registryDependencies": [
         "@cubby-ui/text-morph"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1160,6 +1235,7 @@
       ],
       "dependencies": [
         "class-variance-authority",
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -1181,6 +1257,27 @@
       ]
     },
     {
+      "name": "password-field",
+      "type": "registry:ui",
+      "title": "Password Field",
+      "description": "A password-field component.",
+      "files": [
+        {
+          "path": "registry/default/password-field/password-field.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cubby-ui/password-field.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "@cubby-ui/input",
+        "@cubby-ui/input-group"
+      ],
+      "dependencies": [
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
+      ]
+    },
+    {
       "name": "popover",
       "type": "registry:ui",
       "title": "Popover",
@@ -1194,6 +1291,9 @@
       ],
       "registryDependencies": [
         "@cubby-ui/elevated"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1223,6 +1323,9 @@
       ],
       "registryDependencies": [
         "@cubby-ui/elevated"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1243,6 +1346,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -1340,6 +1444,9 @@
           "type": "registry:ui",
           "target": "components/ui/cubby-ui/radio-group.tsx"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1375,6 +1482,9 @@
           "type": "registry:file",
           "target": "components/ui/cubby-ui/scroll-area/scroll-area.css"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1388,6 +1498,30 @@
           "type": "registry:file",
           "target": "components/ui/cubby-ui/scroll-fade.css"
         }
+      ]
+    },
+    {
+      "name": "searchable-listbox",
+      "type": "registry:ui",
+      "title": "Searchable Listbox",
+      "description": "A searchable-listbox component.",
+      "files": [
+        {
+          "path": "registry/default/searchable-listbox/searchable-listbox.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cubby-ui/searchable-listbox.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "@cubby-ui/listbox",
+        "@cubby-ui/use-controllable-state",
+        "@cubby-ui/use-fuzzy-filter",
+        "@cubby-ui/highlight-text",
+        "@cubby-ui/popup-search"
+      ],
+      "dependencies": [
+        "@hugeicons/react",
+        "@hugeicons/core-free-icons"
       ]
     },
     {
@@ -1409,6 +1543,7 @@
       ],
       "dependencies": [
         "class-variance-authority",
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -1426,6 +1561,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -1447,6 +1583,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
@@ -1496,6 +1633,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -1857,7 +1995,8 @@
         }
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1875,6 +2014,9 @@
       "registryDependencies": [
         "@cubby-ui/scroll-area",
         "@cubby-ui/elevated"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1894,6 +2036,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -1958,6 +2101,9 @@
           "type": "registry:file",
           "target": "components/ui/cubby-ui/text-morph/text-morph.css"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1989,6 +2135,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -2015,6 +2162,7 @@
       ],
       "dependencies": [
         "class-variance-authority",
+        "@base-ui/react@^1.10.0",
         "motion",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
@@ -2033,7 +2181,8 @@
         }
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -2053,7 +2202,8 @@
         "@cubby-ui/toggle"
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -2079,7 +2229,8 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -2096,6 +2247,31 @@
       ],
       "registryDependencies": [
         "@cubby-ui/elevated"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
+      ]
+    },
+    {
+      "name": "transfer-list",
+      "type": "registry:ui",
+      "title": "Transfer List",
+      "description": "A transfer-list component.",
+      "files": [
+        {
+          "path": "registry/default/transfer-list/transfer-list.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cubby-ui/transfer-list.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "@cubby-ui/button",
+        "@cubby-ui/listbox",
+        "@cubby-ui/use-controllable-state"
+      ],
+      "dependencies": [
+        "@hugeicons/react",
+        "@hugeicons/core-free-icons"
       ]
     },
     {
@@ -2112,6 +2288,9 @@
       ],
       "registryDependencies": [
         "@cubby-ui/use-animated-height"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -2136,6 +2315,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]

@@ -249,18 +249,20 @@ function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
 
 export type InputGroupInputProps = InputProps;
 
+/** An input's classes once it sits in the group's shell, which draws the field. */
+const INPUT_GROUP_CONTROL = [
+  "h-auto flex-1 self-stretch rounded-none border-0 bg-transparent shadow-none focus-visible:outline-0 aria-invalid:outline-0 sm:not-pointer-coarse:h-auto dark:bg-transparent",
+  // Small padding in a small group, weak enough that addon-side
+  // padding still wins
+  "in-[[data-slot=input-group][data-size=sm]]:px-2.5 in-[[data-slot=input-group][data-size=sm]]:py-1.5",
+];
+
 function InputGroupInput({ className, size, ...props }: InputGroupInputProps) {
   return (
     <Input
       data-slot="input-group-control"
       size={size}
-      className={cn(
-        "h-auto flex-1 self-stretch rounded-none border-0 bg-transparent shadow-none focus-visible:outline-0 aria-invalid:outline-0 sm:not-pointer-coarse:h-auto dark:bg-transparent",
-        // Small padding in a small group, weak enough that addon-side
-        // padding still wins
-        "in-[[data-slot=input-group][data-size=sm]]:px-2.5 in-[[data-slot=input-group][data-size=sm]]:py-1.5",
-        className,
-      )}
+      className={cn(INPUT_GROUP_CONTROL, className)}
       {...props}
     />
   );
@@ -283,6 +285,7 @@ function InputGroupTextarea({
 }
 
 export {
+  INPUT_GROUP_CONTROL,
   InputGroup,
   InputGroupAddon,
   InputGroupButton,

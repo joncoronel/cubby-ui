@@ -112,6 +112,7 @@ function ComboboxInput({
         icon={Search01Icon}
         strokeWidth={2}
         className={POPUP_SEARCH_ICON}
+        aria-hidden
       />
     ) : (
       start

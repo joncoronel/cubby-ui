@@ -4,6 +4,7 @@
   "title": "Slider",
   "description": "A slider component.",
   "dependencies": [
+    "@base-ui/react@^1.10.0",
     "class-variance-authority"
   ],
   "files": [

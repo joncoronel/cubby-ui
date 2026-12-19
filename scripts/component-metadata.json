@@ -301,6 +301,12 @@
     "dependencies": [],
     "reference": []
   },
+  "listbox": {
+    "title": "Listbox",
+    "description": "A listbox component.",
+    "dependencies": [],
+    "reference": []
+  },
   "marching-border": {
     "title": "Marching Border",
     "description": "A marching-border component.",
@@ -349,6 +355,12 @@
   "pagination": {
     "title": "Pagination",
     "description": "A pagination component.",
+    "dependencies": [],
+    "reference": []
+  },
+  "password-field": {
+    "title": "Password Field",
+    "description": "A password-field component.",
     "dependencies": [],
     "reference": []
   },
@@ -408,6 +420,12 @@
   "scroll-fade": {
     "title": "Scroll Fade",
     "description": "A CSS utility that fades the edges of any scroll container as you scroll, with no component required.",
+    "dependencies": [],
+    "reference": []
+  },
+  "searchable-listbox": {
+    "title": "Searchable Listbox",
+    "description": "A searchable-listbox component.",
     "dependencies": [],
     "reference": []
   },
@@ -542,6 +560,12 @@
     "dependencies": [
       "@base-ui/react"
     ],
+    "reference": []
+  },
+  "transfer-list": {
+    "title": "Transfer List",
+    "description": "A transfer-list component.",
+    "dependencies": [],
     "reference": []
   },
   "transition-panel": {

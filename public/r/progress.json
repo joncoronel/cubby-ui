@@ -4,6 +4,7 @@
   "title": "Progress",
   "description": "A progress component.",
   "dependencies": [
+    "@base-ui/react@^1.10.0",
     "class-variance-authority"
   ],
   "files": [

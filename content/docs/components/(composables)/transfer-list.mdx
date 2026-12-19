@@ -1,0 +1,96 @@
+---
+title: Transfer List
+description: Two lists side by side for moving items from one set to another
+type: composable
+builtOn: ["listbox"]
+---
+
+A transfer list shows what's available on one side and what's chosen on the other, with buttons to move items between them. Use it to pick several things out of a long set while keeping both halves in view, like granting permissions or building a team. For a short set, a [`CheckboxGroup`](/docs/components/checkbox-group) is simpler.
+
+## Preview
+
+<ComponentPreview component="transfer-list" example="transfer-list-basic" />
+
+## Installation
+
+<ComponentInstall component="transfer-list" />
+
+## Usage
+
+<ComponentUsage component="transfer-list" />
+
+Pass every item in `items`. The value is the list of item values on the target side, and both sides keep the order of `items`, wherever things moved from.
+
+## Interaction
+
+- Click rows to select them, or <kbd>Shift</kbd>+click to select a range, then press a single arrow to move them across. The double arrows move everything that can move.
+- Double-click a row to move it on its own.
+- From the keyboard, arrow through a list, press <kbd>Space</kbd> to select, and <kbd>Tab</kbd> to the buttons.
+- Moved items stay selected in the list they land in, so they're easy to spot and to send back. Each move is announced to screen readers.
+- Below the `sm` breakpoint the lists stack and the arrows turn to point down and up.
+
+## Examples
+
+### Custom Rows
+
+Use `renderItem` for richer rows. Keep `label` as the item's plain text: it's what type-ahead matches. A `disabled` item can't be selected or moved, so it stays where it is.
+
+<ComponentPreview component="transfer-list" example="transfer-list-custom" />
+
+## API Reference
+
+### Props
+
+#### TransferList
+
+Renders a `<div>`; other props go to it.
+
+<ApiPropsList>
+
+<ApiProp
+  name="items"
+  fullType="TransferListItem[]"
+  simpleType="array"
+  required
+>
+  Every item, as `{ value, label, disabled? }`, in the order both lists show
+  them. Extra fields are passed through to `renderItem`.
+</ApiProp>
+
+<ApiProp name="value" fullType="string[]">
+  Values of the items in the target list. Use when controlled.
+</ApiProp>
+
+<ApiProp name="defaultValue" fullType="string[]" defaultValue="[]">
+  Values of the items initially in the target list. Use when uncontrolled.
+</ApiProp>
+
+<ApiProp name="onValueChange" fullType="(value: string[]) => void">
+  Called with the target list's values after a move.
+</ApiProp>
+
+<ApiProp name="sourceLabel" fullType="string" defaultValue='"Available"'>
+  Label of the list items start in. The move buttons' names use it too.
+</ApiProp>
+
+<ApiProp name="targetLabel" fullType="string" defaultValue='"Selected"'>
+  Label of the list items move to.
+</ApiProp>
+
+<ApiProp name="renderItem" fullType="(item: Item) => ReactNode">
+  Row content. Defaults to the item's `label`.
+</ApiProp>
+
+<ApiProp name="emptyText" fullType="ReactNode" defaultValue='"No items"'>
+  Shown in a list with no items.
+</ApiProp>
+
+<ApiProp name="panelClassName" fullType="string">
+  Classes for both lists' panels. They're `h-64` by default.
+</ApiProp>
+
+<ApiProp name="disabled" fullType="boolean" defaultValue="false">
+  Disables both lists and the buttons.
+</ApiProp>
+
+</ApiPropsList>

@@ -4,7 +4,8 @@
   "title": "Alert",
   "description": "A alert component.",
   "dependencies": [
-    "class-variance-authority"
+    "class-variance-authority",
+    "@base-ui/react@^1.10.0"
   ],
   "files": [
     {

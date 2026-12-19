@@ -4,7 +4,8 @@
   "title": "Fancy Button",
   "description": "A fancy-button component.",
   "dependencies": [
-    "class-variance-authority"
+    "class-variance-authority",
+    "@base-ui/react@^1.10.0"
   ],
   "files": [
     {

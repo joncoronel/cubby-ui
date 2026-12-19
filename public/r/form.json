@@ -3,6 +3,9 @@
   "name": "form",
   "title": "Form",
   "description": "A form component.",
+  "dependencies": [
+    "@base-ui/react@^1.10.0"
+  ],
   "files": [
     {
       "path": "registry/default/form/form.tsx",

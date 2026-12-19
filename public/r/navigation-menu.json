@@ -4,6 +4,7 @@
   "title": "Navigation-menu",
   "description": "A navigation-menu component.",
   "dependencies": [
+    "@base-ui/react@^1.10.0",
     "class-variance-authority"
   ],
   "registryDependencies": [

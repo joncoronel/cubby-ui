@@ -3,6 +3,9 @@
   "name": "otp-field",
   "title": "Otp Field",
   "description": "A otp-field component.",
+  "dependencies": [
+    "@base-ui/react@^1.10.0"
+  ],
   "registryDependencies": [
     "@cubby-ui/text-morph"
   ],

@@ -3,6 +3,9 @@
   "name": "fieldset",
   "title": "Fieldset",
   "description": "A fieldset component.",
+  "dependencies": [
+    "@base-ui/react@^1.10.0"
+  ],
   "files": [
     {
       "path": "registry/default/fieldset/fieldset.tsx",

@@ -3,6 +3,9 @@
   "name": "radio-group",
   "title": "Radio-group",
   "description": "A radio-group component.",
+  "dependencies": [
+    "@base-ui/react@^1.10.0"
+  ],
   "files": [
     {
       "path": "registry/default/radio-group/radio-group.tsx",

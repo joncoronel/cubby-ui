@@ -3,6 +3,9 @@
   "name": "meter",
   "title": "Meter",
   "description": "A meter component.",
+  "dependencies": [
+    "@base-ui/react@^1.10.0"
+  ],
   "files": [
     {
       "path": "registry/default/meter/meter.tsx",

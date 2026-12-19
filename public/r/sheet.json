@@ -4,6 +4,7 @@
   "title": "Sheet",
   "description": "A sheet component.",
   "dependencies": [
+    "@base-ui/react@^1.10.0",
     "class-variance-authority",
     "@hugeicons/react",
     "@hugeicons/core-free-icons"

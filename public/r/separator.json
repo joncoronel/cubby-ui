@@ -4,6 +4,7 @@
   "title": "Separator",
   "description": "A separator component.",
   "dependencies": [
+    "@base-ui/react@^1.10.0",
     "class-variance-authority"
   ],
   "files": [

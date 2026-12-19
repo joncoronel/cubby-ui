@@ -4,6 +4,7 @@
   "title": "Code-block",
   "description": "A code-block component.",
   "dependencies": [
+    "@base-ui/react@^1.10.0",
     "@icons-pack/react-simple-icons",
     "shiki",
     "@hugeicons/react",

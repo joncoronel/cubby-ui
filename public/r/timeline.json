@@ -4,6 +4,7 @@
   "title": "Timeline",
   "description": "A timeline component.",
   "dependencies": [
+    "@base-ui/react@^1.10.0",
     "class-variance-authority"
   ],
   "files": [

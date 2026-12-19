@@ -4,6 +4,7 @@
   "title": "Dialog",
   "description": "A dialog component.",
   "dependencies": [
+    "@base-ui/react@^1.10.0",
     "@hugeicons/react",
     "@hugeicons/core-free-icons"
   ],

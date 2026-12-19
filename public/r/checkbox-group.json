@@ -3,6 +3,9 @@
   "name": "checkbox-group",
   "title": "Checkbox-group",
   "description": "A checkbox-group component.",
+  "dependencies": [
+    "@base-ui/react@^1.10.0"
+  ],
   "files": [
     {
       "path": "registry/default/checkbox-group/checkbox-group.tsx",

@@ -16,6 +16,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -33,7 +34,8 @@
         }
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -54,6 +56,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -175,6 +178,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -192,6 +196,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -230,6 +235,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -247,6 +253,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -265,6 +272,7 @@
       ],
       "dependencies": [
         "class-variance-authority",
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -291,7 +299,8 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -383,6 +392,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -398,6 +408,9 @@
           "type": "registry:ui",
           "target": "components/ui/cubby-ui/checkbox-group.tsx"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -419,6 +432,9 @@
       ],
       "registryDependencies": [
         "@cubby-ui/use-controllable-state"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -464,6 +480,7 @@
         "@cubby-ui/scroll-area"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@icons-pack/react-simple-icons",
         "shiki",
         "@hugeicons/react",
@@ -482,6 +499,9 @@
           "type": "registry:ui",
           "target": "components/ui/cubby-ui/collapsible.tsx"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -513,6 +533,7 @@
         "@cubby-ui/popup-search"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -535,6 +556,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -558,6 +580,7 @@
         "@cubby-ui/popup-search"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -632,7 +655,8 @@
       "dependencies": [
         "@tanstack/react-table@^9",
         "@hugeicons/react",
-        "@hugeicons/core-free-icons"
+        "@hugeicons/core-free-icons",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -725,6 +749,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -772,6 +797,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
@@ -796,6 +822,7 @@
         "@cubby-ui/popup-search"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -826,7 +853,8 @@
         }
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -843,6 +871,9 @@
       ],
       "registryDependencies": [
         "@cubby-ui/input"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -856,6 +887,9 @@
           "type": "registry:ui",
           "target": "components/ui/cubby-ui/fieldset.tsx"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -914,7 +948,8 @@
       ],
       "dependencies": [
         "@hugeicons/react",
-        "@hugeicons/core-free-icons"
+        "@hugeicons/core-free-icons",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -928,6 +963,9 @@
           "type": "registry:ui",
           "target": "components/ui/cubby-ui/form.tsx"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -956,7 +994,8 @@
         }
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1027,6 +1066,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -1072,7 +1112,8 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1091,6 +1132,9 @@
           "type": "registry:lib",
           "target": "components/ui/cubby-ui/meter/lib/meter-thresholds.ts"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1109,6 +1153,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -1129,6 +1174,7 @@
       ],
       "dependencies": [
         "class-variance-authority",
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -1157,6 +1203,9 @@
       ],
       "registryDependencies": [
         "@cubby-ui/text-morph"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1186,6 +1235,7 @@
       ],
       "dependencies": [
         "class-variance-authority",
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -1223,7 +1273,8 @@
         "@cubby-ui/input-group"
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1240,6 +1291,9 @@
       ],
       "registryDependencies": [
         "@cubby-ui/elevated"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1269,6 +1323,9 @@
       ],
       "registryDependencies": [
         "@cubby-ui/elevated"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1289,6 +1346,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -1386,6 +1444,9 @@
           "type": "registry:ui",
           "target": "components/ui/cubby-ui/radio-group.tsx"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1421,6 +1482,9 @@
           "type": "registry:file",
           "target": "components/ui/cubby-ui/scroll-area/scroll-area.css"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1479,6 +1543,7 @@
       ],
       "dependencies": [
         "class-variance-authority",
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]
@@ -1496,6 +1561,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -1517,6 +1583,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
@@ -1566,6 +1633,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -1927,7 +1995,8 @@
         }
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1945,6 +2014,9 @@
       "registryDependencies": [
         "@cubby-ui/scroll-area",
         "@cubby-ui/elevated"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -1964,6 +2036,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -2028,6 +2101,9 @@
           "type": "registry:file",
           "target": "components/ui/cubby-ui/text-morph/text-morph.css"
         }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -2059,6 +2135,7 @@
         }
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "class-variance-authority"
       ]
     },
@@ -2085,6 +2162,7 @@
       ],
       "dependencies": [
         "class-variance-authority",
+        "@base-ui/react@^1.10.0",
         "motion",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
@@ -2103,7 +2181,8 @@
         }
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -2123,7 +2202,8 @@
         "@cubby-ui/toggle"
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -2149,7 +2229,8 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
-        "class-variance-authority"
+        "class-variance-authority",
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -2166,6 +2247,9 @@
       ],
       "registryDependencies": [
         "@cubby-ui/elevated"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -2204,6 +2288,9 @@
       ],
       "registryDependencies": [
         "@cubby-ui/use-animated-height"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {
@@ -2228,6 +2315,7 @@
         "@cubby-ui/elevated"
       ],
       "dependencies": [
+        "@base-ui/react@^1.10.0",
         "@hugeicons/react",
         "@hugeicons/core-free-icons"
       ]

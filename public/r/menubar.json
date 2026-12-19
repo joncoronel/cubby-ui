@@ -4,7 +4,8 @@
   "title": "Menubar",
   "description": "A menubar component.",
   "dependencies": [
-    "class-variance-authority"
+    "class-variance-authority",
+    "@base-ui/react@^1.10.0"
   ],
   "registryDependencies": [
     "@cubby-ui/button",

@@ -5,6 +5,7 @@
   "description": "A pagination component.",
   "dependencies": [
     "class-variance-authority",
+    "@base-ui/react@^1.10.0",
     "@hugeicons/react",
     "@hugeicons/core-free-icons"
   ],

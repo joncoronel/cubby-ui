@@ -4,6 +4,7 @@
   "title": "Base Drawer",
   "description": "A base-drawer component.",
   "dependencies": [
+    "@base-ui/react@^1.10.0",
     "@hugeicons/react",
     "@hugeicons/core-free-icons"
   ],

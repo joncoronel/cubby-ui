@@ -4,6 +4,7 @@
   "title": "Dropdown-menu",
   "description": "A dropdown-menu component.",
   "dependencies": [
+    "@base-ui/react@^1.10.0",
     "@hugeicons/react",
     "@hugeicons/core-free-icons"
   ],

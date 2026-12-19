@@ -5,6 +5,7 @@
   "description": "A toast component.",
   "dependencies": [
     "class-variance-authority",
+    "@base-ui/react@^1.10.0",
     "motion",
     "@hugeicons/react",
     "@hugeicons/core-free-icons"

@@ -189,6 +189,7 @@ function SearchableListbox<
             type="button"
             data-slot="searchable-listbox-clear"
             aria-label="Clear search"
+            disabled={disabled}
             className={POPUP_SEARCH_CLEAR}
             onClick={() => {
               changeQuery("");

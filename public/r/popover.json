@@ -3,6 +3,9 @@
   "name": "popover",
   "title": "Popover",
   "description": "A popover component.",
+  "dependencies": [
+    "@base-ui/react@^1.10.0"
+  ],
   "registryDependencies": [
     "@cubby-ui/elevated"
   ],

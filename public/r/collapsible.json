@@ -3,6 +3,9 @@
   "name": "collapsible",
   "title": "Collapsible",
   "description": "A collapsible component.",
+  "dependencies": [
+    "@base-ui/react@^1.10.0"
+  ],
   "files": [
     {
       "path": "registry/default/collapsible/collapsible.tsx",

@@ -21,19 +21,27 @@ const THEMING_DOC_PATH = path.join(
 );
 const DEFAULT_STYLE = "default";
 
-// Dependencies installed at the major this repo builds against (read from
-// package.json), so a new major on npm can't break a fresh install before the
-// component is migrated to it.
-const PINNED_DEPENDENCY_NAMES = ["@tanstack/react-table"];
+// Dependencies installed at the version this repo builds against (read from
+// package.json), so a fresh install can't pull a version the component
+// doesn't work with. "major" pins to the package's major version. "minimum" pins to the exact
+// range in package.json, for a package whose newer minors add the APIs the
+// components import (Base UI ships new parts, like Listbox, in minors).
+const PINNED_DEPENDENCY_NAMES: Record<string, "major" | "minimum"> = {
+  "@tanstack/react-table": "major",
+  "@base-ui/react": "minimum",
+};
 const PINNED_DEPENDENCIES: Record<string, string> = (() => {
   const { dependencies = {} } = JSON.parse(
     fsSync.readFileSync(path.join(process.cwd(), "package.json"), "utf-8"),
   ) as { dependencies?: Record<string, string> };
   const pinned: Record<string, string> = {};
-  for (const name of PINNED_DEPENDENCY_NAMES) {
-    const major = dependencies[name]?.match(/\d+/)?.[0];
-    if (!major) throw new Error(`${name} must be a dependency in package.json`);
-    pinned[name] = `^${major}`;
+  for (const [name, mode] of Object.entries(PINNED_DEPENDENCY_NAMES)) {
+    const range = dependencies[name];
+    const major = range?.match(/\d+/)?.[0];
+    if (!range || !major) {
+      throw new Error(`${name} must be a dependency in package.json`);
+    }
+    pinned[name] = mode === "major" ? `^${major}` : range;
   }
   return pinned;
 })();
@@ -288,6 +296,14 @@ function transformComponentImports(
     },
   );
 
+  // Shared lib and hooks files, which install outside any component:
+  // @/registry/default/lib/{file} → @/lib/cubby-ui/{file}
+  // @/registry/default/hooks/{file} → @/hooks/cubby-ui/{file}
+  transformed = transformed.replace(
+    /@\/registry\/default\/(lib|hooks)\/([^"']+)/g,
+    (_match, type, relativePath) => `@/${type}/cubby-ui/${relativePath}`,
+  );
+
   // Transform imports from other registry components
   // @/registry/default/button/button → @/components/ui/cubby-ui/button
   // Multi-file components install into a directory and keep both segments.
@@ -311,6 +327,14 @@ function transformExampleImports(content: string): string {
     (_match, _component, type, relativePath) => {
       return `@/${type}/cubby-ui/${relativePath}`;
     },
+  );
+
+  // Shared lib and hooks files, which install outside any component:
+  // @/registry/default/lib/{file} → @/lib/cubby-ui/{file}
+  // @/registry/default/hooks/{file} → @/hooks/cubby-ui/{file}
+  transformed = transformed.replace(
+    /@\/registry\/default\/(lib|hooks)\/([^"']+)/g,
+    (_match, type, relativePath) => `@/${type}/cubby-ui/${relativePath}`,
   );
 
   // Transform main component imports
@@ -1211,7 +1235,7 @@ function scanSharedDirectories(): Array<{
       // Extract dependencies from the file
       const imports = extractImports(filePath);
       const dependencies = imports.dependencies.filter(
-        (dep) => dep !== "react" && dep !== "@base-ui/react",
+        (dep) => dep !== "react",
       );
       // Other shared hooks/utils this one imports, installed alongside it
       const registryDependencies = imports.sharedLibFiles.map(
@@ -1340,9 +1364,9 @@ async function scanRegistry() {
       }
     }
 
-    // Filter out assumed base dependencies
+    // React is assumed; every other package, Base UI included, is listed
     const filteredDependencies = Array.from(allDependencies).filter(
-      (dep) => dep !== "react" && dep !== "@base-ui/react",
+      (dep) => dep !== "react",
     );
 
     // Filter out self-references from registry dependencies

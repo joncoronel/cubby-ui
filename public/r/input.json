@@ -4,7 +4,8 @@
   "title": "Input",
   "description": "A input component.",
   "dependencies": [
-    "class-variance-authority"
+    "class-variance-authority",
+    "@base-ui/react@^1.10.0"
   ],
   "files": [
     {

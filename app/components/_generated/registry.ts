@@ -567,6 +567,7 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -580,7 +581,8 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [
-      "class-variance-authority"
+      "class-variance-authority",
+      "@base-ui/react@^1.10.0"
     ],
     "examples": {},
     "reference": []
@@ -596,6 +598,7 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -623,6 +626,7 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -636,6 +640,7 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "class-variance-authority"
     ],
     "examples": {},
@@ -665,6 +670,7 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -678,6 +684,7 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -692,6 +699,7 @@ export const componentMetadata = {
     "registryDependencies": [],
     "dependencies": [
       "class-variance-authority",
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -710,7 +718,8 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
-      "class-variance-authority"
+      "class-variance-authority",
+      "@base-ui/react@^1.10.0"
     ],
     "examples": {},
     "reference": []
@@ -773,6 +782,7 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -785,7 +795,9 @@ export const componentMetadata = {
     "description": "A checkbox-group component.",
     "category": "UI",
     "registryDependencies": [],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -797,7 +809,9 @@ export const componentMetadata = {
     "registryDependencies": [
       "@cubby-ui/use-controllable-state"
     ],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -812,6 +826,7 @@ export const componentMetadata = {
       "@cubby-ui/scroll-area"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@icons-pack/react-simple-icons",
       "shiki",
       "@hugeicons/react",
@@ -827,7 +842,9 @@ export const componentMetadata = {
     "description": "A collapsible component.",
     "category": "UI",
     "registryDependencies": [],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -843,6 +860,7 @@ export const componentMetadata = {
       "@cubby-ui/popup-search"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -860,6 +878,7 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -878,6 +897,7 @@ export const componentMetadata = {
       "@cubby-ui/popup-search"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -917,7 +937,8 @@ export const componentMetadata = {
     "dependencies": [
       "@tanstack/react-table@^9",
       "@hugeicons/react",
-      "@hugeicons/core-free-icons"
+      "@hugeicons/core-free-icons",
+      "@base-ui/react@^1.10.0"
     ],
     "examples": {},
     "reference": []
@@ -977,6 +998,7 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -994,6 +1016,7 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "class-variance-authority",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
@@ -1013,6 +1036,7 @@ export const componentMetadata = {
       "@cubby-ui/popup-search"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -1026,7 +1050,8 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [
-      "class-variance-authority"
+      "class-variance-authority",
+      "@base-ui/react@^1.10.0"
     ],
     "examples": {},
     "reference": []
@@ -1039,7 +1064,9 @@ export const componentMetadata = {
     "registryDependencies": [
       "@cubby-ui/input"
     ],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1049,7 +1076,9 @@ export const componentMetadata = {
     "description": "A fieldset component.",
     "category": "UI",
     "registryDependencies": [],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1072,7 +1101,8 @@ export const componentMetadata = {
     ],
     "dependencies": [
       "@hugeicons/react",
-      "@hugeicons/core-free-icons"
+      "@hugeicons/core-free-icons",
+      "@base-ui/react@^1.10.0"
     ],
     "examples": {},
     "reference": []
@@ -1083,7 +1113,9 @@ export const componentMetadata = {
     "description": "A form component.",
     "category": "UI",
     "registryDependencies": [],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1094,7 +1126,8 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [
-      "class-variance-authority"
+      "class-variance-authority",
+      "@base-ui/react@^1.10.0"
     ],
     "examples": {},
     "reference": []
@@ -1148,6 +1181,7 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -1175,7 +1209,8 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
-      "class-variance-authority"
+      "class-variance-authority",
+      "@base-ui/react@^1.10.0"
     ],
     "examples": {},
     "reference": []
@@ -1186,7 +1221,9 @@ export const componentMetadata = {
     "description": "A meter component.",
     "category": "UI",
     "registryDependencies": [],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1199,6 +1236,7 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "class-variance-authority"
     ],
     "examples": {},
@@ -1214,6 +1252,7 @@ export const componentMetadata = {
     ],
     "dependencies": [
       "class-variance-authority",
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -1228,7 +1267,9 @@ export const componentMetadata = {
     "registryDependencies": [
       "@cubby-ui/text-morph"
     ],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1242,6 +1283,7 @@ export const componentMetadata = {
     ],
     "dependencies": [
       "class-variance-authority",
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -1258,7 +1300,8 @@ export const componentMetadata = {
       "@cubby-ui/input-group"
     ],
     "dependencies": [
-      "class-variance-authority"
+      "class-variance-authority",
+      "@base-ui/react@^1.10.0"
     ],
     "examples": {},
     "reference": []
@@ -1271,7 +1314,9 @@ export const componentMetadata = {
     "registryDependencies": [
       "@cubby-ui/elevated"
     ],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1283,7 +1328,9 @@ export const componentMetadata = {
     "registryDependencies": [
       "@cubby-ui/elevated"
     ],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1294,6 +1341,7 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "class-variance-authority"
     ],
     "examples": {},
@@ -1315,7 +1363,9 @@ export const componentMetadata = {
     "description": "A radio-group component.",
     "category": "UI",
     "registryDependencies": [],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1338,7 +1388,9 @@ export const componentMetadata = {
     "description": "A scroll-area component.",
     "category": "UI",
     "registryDependencies": [],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1383,6 +1435,7 @@ export const componentMetadata = {
     ],
     "dependencies": [
       "class-variance-authority",
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -1396,6 +1449,7 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "class-variance-authority"
     ],
     "examples": {},
@@ -1412,6 +1466,7 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "class-variance-authority",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
@@ -1446,6 +1501,7 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "class-variance-authority"
     ],
     "examples": {},
@@ -1458,7 +1514,8 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [
-      "class-variance-authority"
+      "class-variance-authority",
+      "@base-ui/react@^1.10.0"
     ],
     "examples": {},
     "reference": []
@@ -1472,7 +1529,9 @@ export const componentMetadata = {
       "@cubby-ui/scroll-area",
       "@cubby-ui/elevated"
     ],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1486,6 +1545,7 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "class-variance-authority"
     ],
     "examples": {},
@@ -1497,7 +1557,9 @@ export const componentMetadata = {
     "description": "Animates a label from one value to the next, glyph by glyph.",
     "category": "UI",
     "registryDependencies": [],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1520,6 +1582,7 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "class-variance-authority"
     ],
     "examples": {},
@@ -1536,6 +1599,7 @@ export const componentMetadata = {
     ],
     "dependencies": [
       "class-variance-authority",
+      "@base-ui/react@^1.10.0",
       "motion",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
@@ -1550,7 +1614,8 @@ export const componentMetadata = {
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [
-      "class-variance-authority"
+      "class-variance-authority",
+      "@base-ui/react@^1.10.0"
     ],
     "examples": {},
     "reference": []
@@ -1565,7 +1630,8 @@ export const componentMetadata = {
       "@cubby-ui/toggle"
     ],
     "dependencies": [
-      "class-variance-authority"
+      "class-variance-authority",
+      "@base-ui/react@^1.10.0"
     ],
     "examples": {},
     "reference": []
@@ -1581,7 +1647,8 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
-      "class-variance-authority"
+      "class-variance-authority",
+      "@base-ui/react@^1.10.0"
     ],
     "examples": {},
     "reference": []
@@ -1594,7 +1661,9 @@ export const componentMetadata = {
     "registryDependencies": [
       "@cubby-ui/elevated"
     ],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1623,7 +1692,9 @@ export const componentMetadata = {
     "registryDependencies": [
       "@cubby-ui/use-animated-height"
     ],
-    "dependencies": [],
+    "dependencies": [
+      "@base-ui/react@^1.10.0"
+    ],
     "examples": {},
     "reference": []
   },
@@ -1637,6 +1708,7 @@ export const componentMetadata = {
       "@cubby-ui/elevated"
     ],
     "dependencies": [
+      "@base-ui/react@^1.10.0",
       "@hugeicons/react",
       "@hugeicons/core-free-icons"
     ],
@@ -1930,7 +2002,7 @@ export const exampleRegistry = {
     {
       "title": "Fuzzy",
       "importPath": "autocomplete-fuzzy",
-      "source": "import * as React from \"react\";\nimport {\n  AutocompleteEmpty,\n  AutocompleteInput,\n  AutocompleteItem,\n  AutocompleteList,\n  AutocompletePopup,\n  AutocompletePortal,\n  AutocompletePositioner,\n  AutocompleteRoot,\n  AutocompleteValue,\n} from \"@/components/ui/cubby-ui/autocomplete\";\nimport { useFuzzyFilter } from \"@/registry/default/hooks/use-fuzzy-filter\";\nimport { highlightText } from \"@/registry/default/lib/highlight-text\";\nimport { Label } from \"@/components/ui/cubby-ui/label\";\n\ninterface Documentation {\n  title: string;\n  description: string;\n  category: string;\n}\n\nconst documentationItems: Documentation[] = [\n  {\n    title: \"React Hooks Guide\",\n    description:\n      \"Learn how to use React Hooks like useState, useEffect, and custom hooks\",\n    category: \"React\",\n  },\n  {\n    title: \"JavaScript Array Methods\",\n    description:\n      \"Master array methods like map, filter, reduce, and forEach in JavaScript\",\n    category: \"JavaScript\",\n  },\n  {\n    title: \"CSS Flexbox Layout\",\n    description: \"Complete guide to CSS Flexbox for responsive web design\",\n    category: \"CSS\",\n  },\n  {\n    title: \"TypeScript Interfaces\",\n    description: \"Understanding TypeScript interfaces and type definitions\",\n    category: \"TypeScript\",\n  },\n  {\n    title: \"React Performance Optimization\",\n    description:\n      \"Tips and techniques for optimizing React application performance\",\n    category: \"React\",\n  },\n  {\n    title: \"HTML Semantic Elements\",\n    description:\n      \"Using semantic HTML elements for better accessibility and SEO\",\n    category: \"HTML\",\n  },\n  {\n    title: \"Node.js Express Server\",\n    description: \"Building RESTful APIs with Node.js and Express framework\",\n    category: \"Node.js\",\n  },\n  {\n    title: \"Vue Composition API\",\n    description: \"Modern Vue.js development using the Composition API\",\n    category: \"Vue.js\",\n  },\n  {\n    title: \"Angular Components\",\n    description: \"Creating reusable Angular components with TypeScript\",\n    category: \"Angular\",\n  },\n  {\n    title: \"Python Django Framework\",\n    description: \"Web development with Python Django framework\",\n    category: \"Python\",\n  },\n  {\n    title: \"CSS Grid Layout\",\n    description: \"Advanced CSS Grid techniques for complex layouts\",\n    category: \"CSS\",\n  },\n  {\n    title: \"React Testing Library\",\n    description: \"Testing React components with React Testing Library\",\n    category: \"React\",\n  },\n  {\n    title: \"MongoDB Queries\",\n    description: \"Advanced MongoDB queries and aggregation pipelines\",\n    category: \"Database\",\n  },\n  {\n    title: \"Webpack Configuration\",\n    description: \"Optimizing Webpack configuration for production builds\",\n    category: \"Build Tools\",\n  },\n  {\n    title: \"SASS/SCSS Guide\",\n    description: \"Writing maintainable CSS with SASS and SCSS\",\n    category: \"CSS\",\n  },\n];\n\nexport default function AutocompleteFuzzy() {\n  const { filterItem } = useFuzzyFilter<Documentation>({\n    keys: [\n      { key: \"title\", threshold: \"contains\" },\n      { key: \"description\", threshold: \"word-starts-with\" },\n      \"category\",\n    ],\n  });\n\n  return (\n    <AutocompleteRoot\n      items={documentationItems}\n      filter={filterItem}\n      itemToStringValue={(item) => item.title}\n    >\n      <Label className=\"w-full max-w-xs\">\n        Fuzzy search documentation\n        <AutocompleteInput placeholder=\"e.g. React, hooks, css grid\" />\n      </Label>\n\n      <AutocompletePortal>\n        <AutocompletePositioner sideOffset={4}>\n          <AutocompletePopup>\n            <AutocompleteEmpty>\n              No results found for &quot;\n              <AutocompleteValue />\n              &quot;\n            </AutocompleteEmpty>\n\n            <AutocompleteList>\n              {(item: Documentation) => (\n                <AutocompleteItem key={item.title} value={item}>\n                  <AutocompleteValue>\n                    {(value) => (\n                      <div className=\"flex w-full flex-col gap-1\">\n                        <div className=\"flex items-center justify-between gap-3\">\n                          <div className=\"flex-1 leading-5 font-medium\">\n                            {highlightText(item.title, value)}\n                          </div>\n                          <span className=\"text-muted-foreground bg-muted rounded px-2 py-1 text-xs\">\n                            {item.category}\n                          </span>\n                        </div>\n                        <div className=\"text-muted-foreground text-sm leading-5\">\n                          {highlightText(item.description, value)}\n                        </div>\n                      </div>\n                    )}\n                  </AutocompleteValue>\n                </AutocompleteItem>\n              )}\n            </AutocompleteList>\n          </AutocompletePopup>\n        </AutocompletePositioner>\n      </AutocompletePortal>\n    </AutocompleteRoot>\n  );\n}\n"
+      "source": "import * as React from \"react\";\nimport {\n  AutocompleteEmpty,\n  AutocompleteInput,\n  AutocompleteItem,\n  AutocompleteList,\n  AutocompletePopup,\n  AutocompletePortal,\n  AutocompletePositioner,\n  AutocompleteRoot,\n  AutocompleteValue,\n} from \"@/components/ui/cubby-ui/autocomplete\";\nimport { useFuzzyFilter } from \"@/hooks/cubby-ui/use-fuzzy-filter\";\nimport { highlightText } from \"@/lib/cubby-ui/highlight-text\";\nimport { Label } from \"@/components/ui/cubby-ui/label\";\n\ninterface Documentation {\n  title: string;\n  description: string;\n  category: string;\n}\n\nconst documentationItems: Documentation[] = [\n  {\n    title: \"React Hooks Guide\",\n    description:\n      \"Learn how to use React Hooks like useState, useEffect, and custom hooks\",\n    category: \"React\",\n  },\n  {\n    title: \"JavaScript Array Methods\",\n    description:\n      \"Master array methods like map, filter, reduce, and forEach in JavaScript\",\n    category: \"JavaScript\",\n  },\n  {\n    title: \"CSS Flexbox Layout\",\n    description: \"Complete guide to CSS Flexbox for responsive web design\",\n    category: \"CSS\",\n  },\n  {\n    title: \"TypeScript Interfaces\",\n    description: \"Understanding TypeScript interfaces and type definitions\",\n    category: \"TypeScript\",\n  },\n  {\n    title: \"React Performance Optimization\",\n    description:\n      \"Tips and techniques for optimizing React application performance\",\n    category: \"React\",\n  },\n  {\n    title: \"HTML Semantic Elements\",\n    description:\n      \"Using semantic HTML elements for better accessibility and SEO\",\n    category: \"HTML\",\n  },\n  {\n    title: \"Node.js Express Server\",\n    description: \"Building RESTful APIs with Node.js and Express framework\",\n    category: \"Node.js\",\n  },\n  {\n    title: \"Vue Composition API\",\n    description: \"Modern Vue.js development using the Composition API\",\n    category: \"Vue.js\",\n  },\n  {\n    title: \"Angular Components\",\n    description: \"Creating reusable Angular components with TypeScript\",\n    category: \"Angular\",\n  },\n  {\n    title: \"Python Django Framework\",\n    description: \"Web development with Python Django framework\",\n    category: \"Python\",\n  },\n  {\n    title: \"CSS Grid Layout\",\n    description: \"Advanced CSS Grid techniques for complex layouts\",\n    category: \"CSS\",\n  },\n  {\n    title: \"React Testing Library\",\n    description: \"Testing React components with React Testing Library\",\n    category: \"React\",\n  },\n  {\n    title: \"MongoDB Queries\",\n    description: \"Advanced MongoDB queries and aggregation pipelines\",\n    category: \"Database\",\n  },\n  {\n    title: \"Webpack Configuration\",\n    description: \"Optimizing Webpack configuration for production builds\",\n    category: \"Build Tools\",\n  },\n  {\n    title: \"SASS/SCSS Guide\",\n    description: \"Writing maintainable CSS with SASS and SCSS\",\n    category: \"CSS\",\n  },\n];\n\nexport default function AutocompleteFuzzy() {\n  const { filterItem } = useFuzzyFilter<Documentation>({\n    keys: [\n      { key: \"title\", threshold: \"contains\" },\n      { key: \"description\", threshold: \"word-starts-with\" },\n      \"category\",\n    ],\n  });\n\n  return (\n    <AutocompleteRoot\n      items={documentationItems}\n      filter={filterItem}\n      itemToStringValue={(item) => item.title}\n    >\n      <Label className=\"w-full max-w-xs\">\n        Fuzzy search documentation\n        <AutocompleteInput placeholder=\"e.g. React, hooks, css grid\" />\n      </Label>\n\n      <AutocompletePortal>\n        <AutocompletePositioner sideOffset={4}>\n          <AutocompletePopup>\n            <AutocompleteEmpty>\n              No results found for &quot;\n              <AutocompleteValue />\n              &quot;\n            </AutocompleteEmpty>\n\n            <AutocompleteList>\n              {(item: Documentation) => (\n                <AutocompleteItem key={item.title} value={item}>\n                  <AutocompleteValue>\n                    {(value) => (\n                      <div className=\"flex w-full flex-col gap-1\">\n                        <div className=\"flex items-center justify-between gap-3\">\n                          <div className=\"flex-1 leading-5 font-medium\">\n                            {highlightText(item.title, value)}\n                          </div>\n                          <span className=\"text-muted-foreground bg-muted rounded px-2 py-1 text-xs\">\n                            {item.category}\n                          </span>\n                        </div>\n                        <div className=\"text-muted-foreground text-sm leading-5\">\n                          {highlightText(item.description, value)}\n                        </div>\n                      </div>\n                    )}\n                  </AutocompleteValue>\n                </AutocompleteItem>\n              )}\n            </AutocompleteList>\n          </AutocompletePopup>\n        </AutocompletePositioner>\n      </AutocompletePortal>\n    </AutocompleteRoot>\n  );\n}\n"
     },
     {
       "title": "Grouped",
@@ -1960,7 +2032,7 @@ export const exampleRegistry = {
     {
       "title": "Virtualized",
       "importPath": "autocomplete-virtualized",
-      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  AutocompleteRoot,\n  AutocompleteInput,\n  AutocompleteItem,\n  AutocompletePopup,\n  AutocompletePortal,\n  AutocompletePositioner,\n  AutocompleteVirtualizedList,\n  useAutocompleteFilteredItems,\n} from \"@/components/ui/cubby-ui/autocomplete\";\nimport {\n  useListVirtualizer,\n  useHighlightHandler,\n  type ListVirtualizerInstance,\n} from \"@/registry/default/hooks/use-list-virtualizer\";\nimport { Label } from \"@/components/ui/cubby-ui/label\";\n\ninterface City {\n  id: string;\n  name: string;\n}\n\nconst allCities: City[] = Array.from({ length: 1000 }, (_, i) => ({\n  id: `city-${i}`,\n  name: `City ${String(i + 1).padStart(4, \"0\")}`,\n}));\n\nconst getItemLabel = (item: City | null) => item?.name ?? \"\";\n\nexport default function AutocompleteVirtualized() {\n  const virtualizerRef = React.useRef<ListVirtualizerInstance>(null);\n  const onItemHighlighted = useHighlightHandler(virtualizerRef);\n\n  return (\n    <AutocompleteRoot\n      items={allCities}\n      virtualized\n      itemToStringValue={getItemLabel}\n      onItemHighlighted={onItemHighlighted}\n    >\n      <Label className=\"w-full max-w-xs\">\n        Search 1,000 cities\n        <AutocompleteInput placeholder=\"e.g. City 0001\" />\n      </Label>\n\n      <AutocompletePortal>\n        <AutocompletePositioner>\n          <AutocompletePopup>\n            <VirtualizedListContent virtualizerRef={virtualizerRef} />\n          </AutocompletePopup>\n        </AutocompletePositioner>\n      </AutocompletePortal>\n    </AutocompleteRoot>\n  );\n}\n\nfunction VirtualizedListContent({\n  virtualizerRef,\n}: {\n  virtualizerRef: React.RefObject<ListVirtualizerInstance | null>;\n}) {\n  const filteredItems = useAutocompleteFilteredItems<City>();\n\n  const {\n    scrollRef,\n    measureRef,\n    totalSize,\n    virtualItems,\n    getItem,\n    getItemStyle,\n    getItemProps,\n  } = useListVirtualizer({\n    items: allCities,\n    filteredItems,\n    estimateSize: 40,\n    paddingStart: 4,\n    paddingEnd: 4,\n    virtualizerRef,\n  });\n\n  return (\n    <AutocompleteVirtualizedList\n      scrollRef={scrollRef}\n      totalSize={totalSize}\n      emptyMessage=\"No cities found.\"\n      fadeEdges=\"y\"\n      nativeScroll\n    >\n      {virtualItems.map((virtualItem) => {\n        const item = getItem(virtualItem);\n        if (!item) return null;\n\n        return (\n          <AutocompleteItem\n            key={virtualItem.key}\n            ref={measureRef}\n            value={item}\n            style={getItemStyle(virtualItem)}\n            className=\"mt-0! mb-0!\"\n            {...getItemProps(virtualItem)}\n          >\n            {item.name}\n          </AutocompleteItem>\n        );\n      })}\n    </AutocompleteVirtualizedList>\n  );\n}\n"
+      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  AutocompleteRoot,\n  AutocompleteInput,\n  AutocompleteItem,\n  AutocompletePopup,\n  AutocompletePortal,\n  AutocompletePositioner,\n  AutocompleteVirtualizedList,\n  useAutocompleteFilteredItems,\n} from \"@/components/ui/cubby-ui/autocomplete\";\nimport {\n  useListVirtualizer,\n  useHighlightHandler,\n  type ListVirtualizerInstance,\n} from \"@/hooks/cubby-ui/use-list-virtualizer\";\nimport { Label } from \"@/components/ui/cubby-ui/label\";\n\ninterface City {\n  id: string;\n  name: string;\n}\n\nconst allCities: City[] = Array.from({ length: 1000 }, (_, i) => ({\n  id: `city-${i}`,\n  name: `City ${String(i + 1).padStart(4, \"0\")}`,\n}));\n\nconst getItemLabel = (item: City | null) => item?.name ?? \"\";\n\nexport default function AutocompleteVirtualized() {\n  const virtualizerRef = React.useRef<ListVirtualizerInstance>(null);\n  const onItemHighlighted = useHighlightHandler(virtualizerRef);\n\n  return (\n    <AutocompleteRoot\n      items={allCities}\n      virtualized\n      itemToStringValue={getItemLabel}\n      onItemHighlighted={onItemHighlighted}\n    >\n      <Label className=\"w-full max-w-xs\">\n        Search 1,000 cities\n        <AutocompleteInput placeholder=\"e.g. City 0001\" />\n      </Label>\n\n      <AutocompletePortal>\n        <AutocompletePositioner>\n          <AutocompletePopup>\n            <VirtualizedListContent virtualizerRef={virtualizerRef} />\n          </AutocompletePopup>\n        </AutocompletePositioner>\n      </AutocompletePortal>\n    </AutocompleteRoot>\n  );\n}\n\nfunction VirtualizedListContent({\n  virtualizerRef,\n}: {\n  virtualizerRef: React.RefObject<ListVirtualizerInstance | null>;\n}) {\n  const filteredItems = useAutocompleteFilteredItems<City>();\n\n  const {\n    scrollRef,\n    measureRef,\n    totalSize,\n    virtualItems,\n    getItem,\n    getItemStyle,\n    getItemProps,\n  } = useListVirtualizer({\n    items: allCities,\n    filteredItems,\n    estimateSize: 40,\n    paddingStart: 4,\n    paddingEnd: 4,\n    virtualizerRef,\n  });\n\n  return (\n    <AutocompleteVirtualizedList\n      scrollRef={scrollRef}\n      totalSize={totalSize}\n      emptyMessage=\"No cities found.\"\n      fadeEdges=\"y\"\n      nativeScroll\n    >\n      {virtualItems.map((virtualItem) => {\n        const item = getItem(virtualItem);\n        if (!item) return null;\n\n        return (\n          <AutocompleteItem\n            key={virtualItem.key}\n            ref={measureRef}\n            value={item}\n            style={getItemStyle(virtualItem)}\n            className=\"mt-0! mb-0!\"\n            {...getItemProps(virtualItem)}\n          >\n            {item.name}\n          </AutocompleteItem>\n        );\n      })}\n    </AutocompleteVirtualizedList>\n  );\n}\n"
     }
   ],
   "avatar": [
@@ -2620,7 +2692,7 @@ export const exampleRegistry = {
     {
       "title": "Virtualized",
       "importPath": "combobox-virtualized",
-      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  Combobox,\n  ComboboxInput,\n  ComboboxItem,\n  ComboboxLabel,\n  ComboboxPopup,\n  ComboboxVirtualizedList,\n  useComboboxFilteredItems,\n} from \"@/components/ui/cubby-ui/combobox/combobox\";\nimport {\n  useListVirtualizer,\n  useHighlightHandler,\n  type ListVirtualizerInstance,\n} from \"@/registry/default/hooks/use-list-virtualizer\";\n\ninterface City {\n  id: string;\n  name: string;\n}\n\nconst allCities: City[] = Array.from({ length: 1000 }, (_, i) => ({\n  id: `city-${i}`,\n  name: `City ${String(i + 1).padStart(4, \"0\")}`,\n}));\n\nconst getItemLabel = (item: City) => item.name;\n\nexport default function ComboboxVirtualized() {\n  const virtualizerRef = React.useRef<ListVirtualizerInstance>(null);\n  const onItemHighlighted = useHighlightHandler(virtualizerRef);\n\n  return (\n    <Combobox\n      items={allCities}\n      virtualized\n      itemToStringLabel={getItemLabel}\n      itemToStringValue={getItemLabel}\n      onItemHighlighted={onItemHighlighted}\n    >\n      <div className=\"flex w-full max-w-3xs flex-col gap-1\">\n        <ComboboxLabel>Search 1,000 cities</ComboboxLabel>\n        <ComboboxInput placeholder=\"e.g. City 0001\" />\n      </div>\n      <ComboboxPopup>\n        <VirtualizedListContent virtualizerRef={virtualizerRef} />\n      </ComboboxPopup>\n    </Combobox>\n  );\n}\n\nfunction VirtualizedListContent({\n  virtualizerRef,\n}: {\n  virtualizerRef: React.RefObject<ListVirtualizerInstance | null>;\n}) {\n  const filteredItems = useComboboxFilteredItems<City>();\n\n  const {\n    scrollRef,\n    measureRef,\n    totalSize,\n    virtualItems,\n    getItem,\n    getItemStyle,\n    getItemProps,\n  } = useListVirtualizer({\n    items: allCities,\n    filteredItems,\n    estimateSize: 40,\n    paddingStart: 4,\n    paddingEnd: 4,\n    virtualizerRef,\n  });\n\n  return (\n    <ComboboxVirtualizedList\n      scrollRef={scrollRef}\n      totalSize={totalSize}\n      emptyMessage=\"No cities found.\"\n      fadeEdges=\"y\"\n      nativeScroll\n    >\n      {virtualItems.map((virtualItem) => {\n        const item = getItem(virtualItem);\n        if (!item) return null;\n\n        return (\n          <ComboboxItem\n            key={virtualItem.key}\n            ref={measureRef}\n            value={item}\n            style={getItemStyle(virtualItem)}\n            className=\"mt-0! mb-0!\"\n            {...getItemProps(virtualItem)}\n          >\n            {item.name}\n          </ComboboxItem>\n        );\n      })}\n    </ComboboxVirtualizedList>\n  );\n}\n"
+      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  Combobox,\n  ComboboxInput,\n  ComboboxItem,\n  ComboboxLabel,\n  ComboboxPopup,\n  ComboboxVirtualizedList,\n  useComboboxFilteredItems,\n} from \"@/components/ui/cubby-ui/combobox/combobox\";\nimport {\n  useListVirtualizer,\n  useHighlightHandler,\n  type ListVirtualizerInstance,\n} from \"@/hooks/cubby-ui/use-list-virtualizer\";\n\ninterface City {\n  id: string;\n  name: string;\n}\n\nconst allCities: City[] = Array.from({ length: 1000 }, (_, i) => ({\n  id: `city-${i}`,\n  name: `City ${String(i + 1).padStart(4, \"0\")}`,\n}));\n\nconst getItemLabel = (item: City) => item.name;\n\nexport default function ComboboxVirtualized() {\n  const virtualizerRef = React.useRef<ListVirtualizerInstance>(null);\n  const onItemHighlighted = useHighlightHandler(virtualizerRef);\n\n  return (\n    <Combobox\n      items={allCities}\n      virtualized\n      itemToStringLabel={getItemLabel}\n      itemToStringValue={getItemLabel}\n      onItemHighlighted={onItemHighlighted}\n    >\n      <div className=\"flex w-full max-w-3xs flex-col gap-1\">\n        <ComboboxLabel>Search 1,000 cities</ComboboxLabel>\n        <ComboboxInput placeholder=\"e.g. City 0001\" />\n      </div>\n      <ComboboxPopup>\n        <VirtualizedListContent virtualizerRef={virtualizerRef} />\n      </ComboboxPopup>\n    </Combobox>\n  );\n}\n\nfunction VirtualizedListContent({\n  virtualizerRef,\n}: {\n  virtualizerRef: React.RefObject<ListVirtualizerInstance | null>;\n}) {\n  const filteredItems = useComboboxFilteredItems<City>();\n\n  const {\n    scrollRef,\n    measureRef,\n    totalSize,\n    virtualItems,\n    getItem,\n    getItemStyle,\n    getItemProps,\n  } = useListVirtualizer({\n    items: allCities,\n    filteredItems,\n    estimateSize: 40,\n    paddingStart: 4,\n    paddingEnd: 4,\n    virtualizerRef,\n  });\n\n  return (\n    <ComboboxVirtualizedList\n      scrollRef={scrollRef}\n      totalSize={totalSize}\n      emptyMessage=\"No cities found.\"\n      fadeEdges=\"y\"\n      nativeScroll\n    >\n      {virtualItems.map((virtualItem) => {\n        const item = getItem(virtualItem);\n        if (!item) return null;\n\n        return (\n          <ComboboxItem\n            key={virtualItem.key}\n            ref={measureRef}\n            value={item}\n            style={getItemStyle(virtualItem)}\n            className=\"mt-0! mb-0!\"\n            {...getItemProps(virtualItem)}\n          >\n            {item.name}\n          </ComboboxItem>\n        );\n      })}\n    </ComboboxVirtualizedList>\n  );\n}\n"
     }
   ],
   "command": [
@@ -2637,12 +2709,12 @@ export const exampleRegistry = {
     {
       "title": "Fuzzy",
       "importPath": "command-fuzzy",
-      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  Command,\n  CommandCollection,\n  CommandContent,\n  CommandDialog,\n  CommandDialogPopup,\n  CommandDialogTrigger,\n  CommandFooter,\n  CommandGroup,\n  CommandGroupLabel,\n  CommandInput,\n  CommandItem,\n  CommandList,\n  CommandSeparator,\n} from \"@/components/ui/cubby-ui/command\";\nimport { useFuzzyFilter } from \"@/registry/default/hooks/use-fuzzy-filter\";\nimport { highlightText } from \"@/registry/default/lib/highlight-text\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport { Kbd } from \"@/components/ui/cubby-ui/kbd\";\nimport { HugeiconsIcon, type IconSvgElement } from \"@hugeicons/react\";\nimport {\n  ArrowTurnBackwardIcon,\n  BubbleChatIcon,\n  CalculatorIcon,\n  Calendar01Icon,\n  ChevronDownIcon,\n  ChevronUpIcon,\n  CreditCardIcon,\n  File02Icon,\n  Mail01Icon,\n  Settings01Icon,\n  UserIcon,\n} from \"@hugeicons/core-free-icons\";\ninterface CommandItemData {\n  value: string;\n  label: string;\n  description: string;\n  icon: IconSvgElement;\n}\n\ntype CommandGroupData = {\n  label: string;\n  items: CommandItemData[];\n};\n\nconst commandGroups: CommandGroupData[] = [\n  {\n    label: \"Quick Actions\",\n    items: [\n      {\n        value: \"new-document\",\n        label: \"New Document\",\n        description: \"Create a new blank document\",\n        icon: File02Icon,\n      },\n      {\n        value: \"send-message\",\n        label: \"Send Message\",\n        description: \"Compose and send a new message\",\n        icon: BubbleChatIcon,\n      },\n      {\n        value: \"schedule-event\",\n        label: \"Schedule Event\",\n        description: \"Add an event to your calendar\",\n        icon: Calendar01Icon,\n      },\n    ],\n  },\n  {\n    label: \"Tools\",\n    items: [\n      {\n        value: \"calculator\",\n        label: \"Calculator\",\n        description: \"Open the calculator tool\",\n        icon: CalculatorIcon,\n      },\n      {\n        value: \"email-client\",\n        label: \"Email Client\",\n        description: \"Check your inbox and emails\",\n        icon: Mail01Icon,\n      },\n    ],\n  },\n  {\n    label: \"Account\",\n    items: [\n      {\n        value: \"profile-settings\",\n        label: \"Profile Settings\",\n        description: \"Manage your profile information\",\n        icon: UserIcon,\n      },\n      {\n        value: \"billing-info\",\n        label: \"Billing Information\",\n        description: \"View and update payment methods\",\n        icon: CreditCardIcon,\n      },\n      {\n        value: \"preferences\",\n        label: \"Preferences\",\n        description: \"Customize app settings and behavior\",\n        icon: Settings01Icon,\n      },\n    ],\n  },\n];\n\nexport default function CommandFuzzy() {\n  const [dialogOpen, setDialogOpen] = React.useState(false);\n  const [query, setQuery] = React.useState(\"\");\n\n  const { filterItem } = useFuzzyFilter<CommandItemData>({\n    keys: [\n      { key: \"label\", threshold: \"contains\" },\n      { key: \"description\", threshold: \"word-starts-with\" },\n      \"value\",\n    ],\n  });\n\n  React.useEffect(() => {\n    const down = (e: KeyboardEvent) => {\n      if (e.key === \"j\" && (e.metaKey || e.ctrlKey)) {\n        e.preventDefault();\n        setDialogOpen((open) => !open);\n      }\n    };\n    document.addEventListener(\"keydown\", down);\n    return () => document.removeEventListener(\"keydown\", down);\n  }, []);\n\n  return (\n    <div className=\"text-center\">\n      <p className=\"text-muted-foreground mb-4 text-sm\">\n        Press <Kbd keys={[\"cmd\", \"j\"]} /> to open\n      </p>\n      <CommandDialog open={dialogOpen} onOpenChange={setDialogOpen}>\n        <CommandDialogTrigger render={<Button>Fuzzy Search Commands</Button>} />\n        <CommandDialogPopup>\n          <Command\n            items={commandGroups}\n            filter={filterItem}\n            value={query}\n            onValueChange={setQuery}\n            open={dialogOpen}\n          >\n            <CommandContent>\n              <CommandInput placeholder=\"Search commands... (try 'calc' or 'email')\" />\n              <CommandList emptyMessage=\"No matching commands found.\">\n                {(group: CommandGroupData, index: number) => (\n                  <React.Fragment key={group.label}>\n                    {index > 0 && <CommandSeparator />}\n                    <CommandGroup items={group.items}>\n                      <CommandGroupLabel>{group.label}</CommandGroupLabel>\n                      <CommandCollection>\n                        {(item: CommandItemData) => {\n                          return (\n                            <CommandItem\n                              key={item.value}\n                              value={item}\n                              className=\"items-start\"\n                            >\n                              <HugeiconsIcon\n                                icon={item.icon}\n                                strokeWidth={2}\n                                className=\"mt-0.5 size-4 shrink-0\"\n                              />\n                              <div className=\"flex flex-col gap-0.5\">\n                                <span className=\"leading-5 font-medium\">\n                                  {highlightText(item.label, query)}\n                                </span>\n                                <span className=\"text-muted-foreground text-xs leading-4\">\n                                  {highlightText(item.description, query)}\n                                </span>\n                              </div>\n                            </CommandItem>\n                          );\n                        }}\n                      </CommandCollection>\n                    </CommandGroup>\n                  </React.Fragment>\n                )}\n              </CommandList>\n            </CommandContent>\n            <CommandFooter>\n              <div className=\"flex items-center gap-4\">\n                <div className=\"flex items-center gap-1.5\">\n                  <Kbd size=\"sm\">\n                    <HugeiconsIcon\n                      icon={ArrowTurnBackwardIcon}\n                      className=\"size-3\"\n                      strokeWidth={2}\n                    />\n                  </Kbd>\n                  <span>to select</span>\n                </div>\n                <div className=\"flex items-center gap-1.5\">\n                  <Kbd size=\"sm\">\n                    <HugeiconsIcon\n                      icon={ChevronUpIcon}\n                      className=\"size-3\"\n                      strokeWidth={2}\n                    />\n                  </Kbd>\n                  <Kbd size=\"sm\">\n                    <HugeiconsIcon\n                      icon={ChevronDownIcon}\n                      className=\"size-3\"\n                      strokeWidth={2}\n                    />\n                  </Kbd>\n                  <span>to navigate</span>\n                </div>\n              </div>\n              <div className=\"flex items-center gap-1.5\">\n                <Kbd size=\"sm\">esc</Kbd>\n                <span>to close</span>\n              </div>\n            </CommandFooter>\n          </Command>\n        </CommandDialogPopup>\n      </CommandDialog>\n    </div>\n  );\n}\n"
+      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  Command,\n  CommandCollection,\n  CommandContent,\n  CommandDialog,\n  CommandDialogPopup,\n  CommandDialogTrigger,\n  CommandFooter,\n  CommandGroup,\n  CommandGroupLabel,\n  CommandInput,\n  CommandItem,\n  CommandList,\n  CommandSeparator,\n} from \"@/components/ui/cubby-ui/command\";\nimport { useFuzzyFilter } from \"@/hooks/cubby-ui/use-fuzzy-filter\";\nimport { highlightText } from \"@/lib/cubby-ui/highlight-text\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport { Kbd } from \"@/components/ui/cubby-ui/kbd\";\nimport { HugeiconsIcon, type IconSvgElement } from \"@hugeicons/react\";\nimport {\n  ArrowTurnBackwardIcon,\n  BubbleChatIcon,\n  CalculatorIcon,\n  Calendar01Icon,\n  ChevronDownIcon,\n  ChevronUpIcon,\n  CreditCardIcon,\n  File02Icon,\n  Mail01Icon,\n  Settings01Icon,\n  UserIcon,\n} from \"@hugeicons/core-free-icons\";\ninterface CommandItemData {\n  value: string;\n  label: string;\n  description: string;\n  icon: IconSvgElement;\n}\n\ntype CommandGroupData = {\n  label: string;\n  items: CommandItemData[];\n};\n\nconst commandGroups: CommandGroupData[] = [\n  {\n    label: \"Quick Actions\",\n    items: [\n      {\n        value: \"new-document\",\n        label: \"New Document\",\n        description: \"Create a new blank document\",\n        icon: File02Icon,\n      },\n      {\n        value: \"send-message\",\n        label: \"Send Message\",\n        description: \"Compose and send a new message\",\n        icon: BubbleChatIcon,\n      },\n      {\n        value: \"schedule-event\",\n        label: \"Schedule Event\",\n        description: \"Add an event to your calendar\",\n        icon: Calendar01Icon,\n      },\n    ],\n  },\n  {\n    label: \"Tools\",\n    items: [\n      {\n        value: \"calculator\",\n        label: \"Calculator\",\n        description: \"Open the calculator tool\",\n        icon: CalculatorIcon,\n      },\n      {\n        value: \"email-client\",\n        label: \"Email Client\",\n        description: \"Check your inbox and emails\",\n        icon: Mail01Icon,\n      },\n    ],\n  },\n  {\n    label: \"Account\",\n    items: [\n      {\n        value: \"profile-settings\",\n        label: \"Profile Settings\",\n        description: \"Manage your profile information\",\n        icon: UserIcon,\n      },\n      {\n        value: \"billing-info\",\n        label: \"Billing Information\",\n        description: \"View and update payment methods\",\n        icon: CreditCardIcon,\n      },\n      {\n        value: \"preferences\",\n        label: \"Preferences\",\n        description: \"Customize app settings and behavior\",\n        icon: Settings01Icon,\n      },\n    ],\n  },\n];\n\nexport default function CommandFuzzy() {\n  const [dialogOpen, setDialogOpen] = React.useState(false);\n  const [query, setQuery] = React.useState(\"\");\n\n  const { filterItem } = useFuzzyFilter<CommandItemData>({\n    keys: [\n      { key: \"label\", threshold: \"contains\" },\n      { key: \"description\", threshold: \"word-starts-with\" },\n      \"value\",\n    ],\n  });\n\n  React.useEffect(() => {\n    const down = (e: KeyboardEvent) => {\n      if (e.key === \"j\" && (e.metaKey || e.ctrlKey)) {\n        e.preventDefault();\n        setDialogOpen((open) => !open);\n      }\n    };\n    document.addEventListener(\"keydown\", down);\n    return () => document.removeEventListener(\"keydown\", down);\n  }, []);\n\n  return (\n    <div className=\"text-center\">\n      <p className=\"text-muted-foreground mb-4 text-sm\">\n        Press <Kbd keys={[\"cmd\", \"j\"]} /> to open\n      </p>\n      <CommandDialog open={dialogOpen} onOpenChange={setDialogOpen}>\n        <CommandDialogTrigger render={<Button>Fuzzy Search Commands</Button>} />\n        <CommandDialogPopup>\n          <Command\n            items={commandGroups}\n            filter={filterItem}\n            value={query}\n            onValueChange={setQuery}\n            open={dialogOpen}\n          >\n            <CommandContent>\n              <CommandInput placeholder=\"Search commands... (try 'calc' or 'email')\" />\n              <CommandList emptyMessage=\"No matching commands found.\">\n                {(group: CommandGroupData, index: number) => (\n                  <React.Fragment key={group.label}>\n                    {index > 0 && <CommandSeparator />}\n                    <CommandGroup items={group.items}>\n                      <CommandGroupLabel>{group.label}</CommandGroupLabel>\n                      <CommandCollection>\n                        {(item: CommandItemData) => {\n                          return (\n                            <CommandItem\n                              key={item.value}\n                              value={item}\n                              className=\"items-start\"\n                            >\n                              <HugeiconsIcon\n                                icon={item.icon}\n                                strokeWidth={2}\n                                className=\"mt-0.5 size-4 shrink-0\"\n                              />\n                              <div className=\"flex flex-col gap-0.5\">\n                                <span className=\"leading-5 font-medium\">\n                                  {highlightText(item.label, query)}\n                                </span>\n                                <span className=\"text-muted-foreground text-xs leading-4\">\n                                  {highlightText(item.description, query)}\n                                </span>\n                              </div>\n                            </CommandItem>\n                          );\n                        }}\n                      </CommandCollection>\n                    </CommandGroup>\n                  </React.Fragment>\n                )}\n              </CommandList>\n            </CommandContent>\n            <CommandFooter>\n              <div className=\"flex items-center gap-4\">\n                <div className=\"flex items-center gap-1.5\">\n                  <Kbd size=\"sm\">\n                    <HugeiconsIcon\n                      icon={ArrowTurnBackwardIcon}\n                      className=\"size-3\"\n                      strokeWidth={2}\n                    />\n                  </Kbd>\n                  <span>to select</span>\n                </div>\n                <div className=\"flex items-center gap-1.5\">\n                  <Kbd size=\"sm\">\n                    <HugeiconsIcon\n                      icon={ChevronUpIcon}\n                      className=\"size-3\"\n                      strokeWidth={2}\n                    />\n                  </Kbd>\n                  <Kbd size=\"sm\">\n                    <HugeiconsIcon\n                      icon={ChevronDownIcon}\n                      className=\"size-3\"\n                      strokeWidth={2}\n                    />\n                  </Kbd>\n                  <span>to navigate</span>\n                </div>\n              </div>\n              <div className=\"flex items-center gap-1.5\">\n                <Kbd size=\"sm\">esc</Kbd>\n                <span>to close</span>\n              </div>\n            </CommandFooter>\n          </Command>\n        </CommandDialogPopup>\n      </CommandDialog>\n    </div>\n  );\n}\n"
     },
     {
       "title": "Virtualized",
       "importPath": "command-virtualized",
-      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  Command,\n  CommandContent,\n  CommandDialog,\n  CommandDialogPopup,\n  CommandDialogTrigger,\n  CommandInput,\n  CommandItem,\n  CommandVirtualizedList,\n  useCommandFilteredItems,\n} from \"@/components/ui/cubby-ui/command\";\nimport {\n  useListVirtualizer,\n  useHighlightHandler,\n  type ListVirtualizerInstance,\n} from \"@/registry/default/hooks/use-list-virtualizer\";\nimport { highlightText } from \"@/registry/default/lib/highlight-text\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport { HugeiconsIcon } from \"@hugeicons/react\";\nimport { File01Icon } from \"@hugeicons/core-free-icons\";\ninterface FileItem {\n  id: string;\n  name: string;\n}\n\n// Generate 1000 mock files\nconst allFiles: FileItem[] = Array.from({ length: 1000 }, (_, i) => ({\n  id: `file-${i}`,\n  name: `file-${i}.tsx`,\n}));\n\nconst getItemLabel = (item: FileItem | null) => item?.name ?? \"\";\n\nexport default function CommandVirtualized() {\n  const [open, setOpen] = React.useState(false);\n  const [query, setQuery] = React.useState(\"\");\n  const virtualizerRef = React.useRef<ListVirtualizerInstance>(null);\n  const onItemHighlighted = useHighlightHandler(virtualizerRef);\n\n  return (\n    <div className=\"text-center\">\n      <CommandDialog open={open} onOpenChange={setOpen}>\n        <CommandDialogTrigger render={<Button>Search 1,000 Files</Button>} />\n        <CommandDialogPopup>\n          <Command\n            items={allFiles}\n            virtualized\n            value={query}\n            onValueChange={setQuery}\n            itemToStringValue={getItemLabel}\n            onItemHighlighted={onItemHighlighted}\n          >\n            <CommandContent>\n              <CommandInput placeholder=\"Search files...\" />\n              <VirtualizedListContent\n                query={query}\n                open={open}\n                virtualizerRef={virtualizerRef}\n              />\n            </CommandContent>\n          </Command>\n        </CommandDialogPopup>\n      </CommandDialog>\n    </div>\n  );\n}\n\nfunction VirtualizedListContent({\n  query,\n  open,\n  virtualizerRef,\n}: {\n  query: string;\n  open: boolean;\n  virtualizerRef: React.RefObject<ListVirtualizerInstance | null>;\n}) {\n  const filteredItems = useCommandFilteredItems<FileItem>();\n\n  const {\n    scrollRef,\n    measureRef,\n    totalSize,\n    virtualItems,\n    getItem,\n    getItemStyle,\n    getItemProps,\n  } = useListVirtualizer({\n    enabled: open,\n    items: allFiles,\n    filteredItems,\n    estimateSize: 40,\n    virtualizerRef,\n  });\n\n  return (\n    <CommandVirtualizedList\n      scrollRef={scrollRef}\n      totalSize={totalSize}\n      emptyMessage=\"No files found.\"\n      nativeScroll\n    >\n      {virtualItems.map((virtualItem) => {\n        const item = getItem(virtualItem);\n        if (!item) return null;\n\n        return (\n          <CommandItem\n            key={virtualItem.key}\n            ref={measureRef}\n            value={item}\n            style={getItemStyle(virtualItem)}\n            {...getItemProps(virtualItem)}\n          >\n            <HugeiconsIcon icon={File01Icon}  strokeWidth={2} />\n            <span className=\"truncate\">\n              {highlightText(item.name, query)}\n            </span>\n          </CommandItem>\n        );\n      })}\n    </CommandVirtualizedList>\n  );\n}\n"
+      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  Command,\n  CommandContent,\n  CommandDialog,\n  CommandDialogPopup,\n  CommandDialogTrigger,\n  CommandInput,\n  CommandItem,\n  CommandVirtualizedList,\n  useCommandFilteredItems,\n} from \"@/components/ui/cubby-ui/command\";\nimport {\n  useListVirtualizer,\n  useHighlightHandler,\n  type ListVirtualizerInstance,\n} from \"@/hooks/cubby-ui/use-list-virtualizer\";\nimport { highlightText } from \"@/lib/cubby-ui/highlight-text\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport { HugeiconsIcon } from \"@hugeicons/react\";\nimport { File01Icon } from \"@hugeicons/core-free-icons\";\ninterface FileItem {\n  id: string;\n  name: string;\n}\n\n// Generate 1000 mock files\nconst allFiles: FileItem[] = Array.from({ length: 1000 }, (_, i) => ({\n  id: `file-${i}`,\n  name: `file-${i}.tsx`,\n}));\n\nconst getItemLabel = (item: FileItem | null) => item?.name ?? \"\";\n\nexport default function CommandVirtualized() {\n  const [open, setOpen] = React.useState(false);\n  const [query, setQuery] = React.useState(\"\");\n  const virtualizerRef = React.useRef<ListVirtualizerInstance>(null);\n  const onItemHighlighted = useHighlightHandler(virtualizerRef);\n\n  return (\n    <div className=\"text-center\">\n      <CommandDialog open={open} onOpenChange={setOpen}>\n        <CommandDialogTrigger render={<Button>Search 1,000 Files</Button>} />\n        <CommandDialogPopup>\n          <Command\n            items={allFiles}\n            virtualized\n            value={query}\n            onValueChange={setQuery}\n            itemToStringValue={getItemLabel}\n            onItemHighlighted={onItemHighlighted}\n          >\n            <CommandContent>\n              <CommandInput placeholder=\"Search files...\" />\n              <VirtualizedListContent\n                query={query}\n                open={open}\n                virtualizerRef={virtualizerRef}\n              />\n            </CommandContent>\n          </Command>\n        </CommandDialogPopup>\n      </CommandDialog>\n    </div>\n  );\n}\n\nfunction VirtualizedListContent({\n  query,\n  open,\n  virtualizerRef,\n}: {\n  query: string;\n  open: boolean;\n  virtualizerRef: React.RefObject<ListVirtualizerInstance | null>;\n}) {\n  const filteredItems = useCommandFilteredItems<FileItem>();\n\n  const {\n    scrollRef,\n    measureRef,\n    totalSize,\n    virtualItems,\n    getItem,\n    getItemStyle,\n    getItemProps,\n  } = useListVirtualizer({\n    enabled: open,\n    items: allFiles,\n    filteredItems,\n    estimateSize: 40,\n    virtualizerRef,\n  });\n\n  return (\n    <CommandVirtualizedList\n      scrollRef={scrollRef}\n      totalSize={totalSize}\n      emptyMessage=\"No files found.\"\n      nativeScroll\n    >\n      {virtualItems.map((virtualItem) => {\n        const item = getItem(virtualItem);\n        if (!item) return null;\n\n        return (\n          <CommandItem\n            key={virtualItem.key}\n            ref={measureRef}\n            value={item}\n            style={getItemStyle(virtualItem)}\n            {...getItemProps(virtualItem)}\n          >\n            <HugeiconsIcon icon={File01Icon}  strokeWidth={2} />\n            <span className=\"truncate\">\n              {highlightText(item.name, query)}\n            </span>\n          </CommandItem>\n        );\n      })}\n    </CommandVirtualizedList>\n  );\n}\n"
     },
     {
       "title": "With Footer",
@@ -2839,7 +2911,7 @@ export const exampleRegistry = {
     {
       "title": "Elements Outside",
       "importPath": "dialog-elements-outside",
-      "source": "\"use client\";\n\nimport {\n  Dialog,\n  DialogBody,\n  DialogClose,\n  DialogContent,\n  DialogDescription,\n  DialogFooter,\n  DialogHeader,\n  DialogTitle,\n  DialogTrigger,\n} from \"@/components/ui/cubby-ui/dialog\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport { solidSurface } from \"@/registry/default/lib/elevated\";\nimport { cn } from \"@/lib/utils\";\n\nimport { HugeiconsIcon } from \"@hugeicons/react\";\nimport { Cancel01Icon } from \"@hugeicons/core-free-icons\";\n\nconst CAPTIONS = [\n  {\n    title: \"Capture\",\n    body: \"Shot on a 35mm lens at f/1.8. The shallow depth of field keeps the subject separated from a busy background.\",\n  },\n  {\n    title: \"Processing\",\n    body: \"Exposure lifted half a stop, highlights pulled back, and a gentle curve applied to keep the midtones from flattening.\",\n  },\n  {\n    title: \"Colour\",\n    body: \"Warmed slightly overall, with the greens desaturated so they stop competing with the skin tones.\",\n  },\n  {\n    title: \"Cropping\",\n    body: \"Trimmed to a 16:9 frame. The original had more headroom than the composition needed.\",\n  },\n  {\n    title: \"Usage\",\n    body: \"Licensed for editorial use. Attribution is required for anything published outside the original article.\",\n  },\n  {\n    title: \"Export\",\n    body: \"Delivered as a 3000px JPEG at quality 90, plus a lossless original for anyone who needs to re-crop it later.\",\n  },\n  {\n    title: \"Alt text\",\n    body: \"Written to describe the action rather than the frame, so it still makes sense when read out on its own.\",\n  },\n  {\n    title: \"Archive\",\n    body: \"Stored with the shoot's contact sheet. The raw file stays on cold storage for two years before review.\",\n  },\n];\n\nexport default function DialogElementsOutside() {\n  return (\n    <Dialog>\n      <DialogTrigger render={<Button>View Image</Button>} />\n\n      <DialogContent\n        // The popup is just a transparent layout frame; the card below carries\n        // the surface. `shadow-none` drops the frame's drop shadow and\n        // `after:hidden` removes the rim overlay `elevatedSurface()` adds.\n        // `pt-7` reserves a strip above the card for the close button. Below\n        // `sm` the card spans the full width, so there is no side gutter and\n        // the button would otherwise sit on the card's own header. From `sm`\n        // up the card is `max-w-lg` and the button clears it horizontally, so\n        // the strip is dropped and the button sits level with the card top.\n        className=\"group/popup pointer-events-none static flex h-full max-h-full w-full items-center justify-center overflow-visible bg-transparent pt-7 shadow-none after:hidden data-ending-style:translate-y-0 data-ending-style:scale-100 data-starting-style:translate-y-0 data-starting-style:scale-100 sm:max-w-full sm:pt-0\"\n        showCloseButton={false}\n      >\n        {/* Close button positioned OUTSIDE the card visually. `outline` gives\n            it a fill and a border so it reads against the backdrop; a ghost\n            button would rely on contrast the backdrop does not provide.\n            `-top-4` lifts it into the viewport's own padding on mobile, so the\n            strip above the card is used rather than added to. */}\n        <DialogClose\n          aria-label=\"Close\"\n          // `right-0`, not an inset: below `sm` the card fills the frame, so\n          // the frame's right edge IS the card's right edge and any inset\n          // would misalign the two.\n          className=\"pointer-events-auto absolute -top-4 right-0 sm:top-0\"\n          render={<Button size=\"icon_sm\" variant=\"outline\" />}\n        >\n          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />\n        </DialogClose>\n        {/* The actual popup card — uses the same elevation as a default Dialog */}\n        <div\n          className={cn(\n            // `flex max-h-full min-h-0 flex-col` is what lets DialogBody\n            // scroll: without a height cap on the card its `flex-1` has\n            // nothing to resolve against and the card just grows instead.\n            \"text-popover-foreground ease-out-expo pointer-events-auto flex max-h-full min-h-0 w-full max-w-full flex-col overflow-hidden rounded-2xl transition-transform duration-200 group-data-ending-style/popup:translate-y-[calc(1.25rem)] group-data-ending-style/popup:scale-95 group-data-starting-style/popup:translate-y-[calc(1.25rem)] group-data-starting-style/popup:scale-95\",\n            // The width cap is relative to the frame, not absolute. `100%-6rem`\n            // reserves 3rem of gutter on each side for the close button, so the\n            // button can never land on the card no matter how wide the cap or\n            // the viewport gets. Change `32rem` freely; the gutter survives.\n            \"sm:max-w-[min(32rem,calc(100%-6rem))]\",\n            solidSurface(5, 5),\n          )}\n        >\n          <DialogHeader>\n            <DialogTitle>Image Preview</DialogTitle>\n            <DialogDescription>\n              The close button appears outside the card but remains in the tab\n              order.\n            </DialogDescription>\n          </DialogHeader>\n          <DialogBody className=\"space-y-4\">\n            <div className=\"bg-muted flex aspect-video items-center justify-center rounded-lg\">\n              <span className=\"text-muted-foreground text-sm\">\n                Image placeholder\n              </span>\n            </div>\n            {CAPTIONS.map((caption) => (\n              <section key={caption.title}>\n                <h3 className=\"mb-1 text-sm font-semibold\">{caption.title}</h3>\n                <p className=\"text-muted-foreground text-sm\">{caption.body}</p>\n              </section>\n            ))}\n          </DialogBody>\n          <DialogFooter>\n            <DialogClose render={<Button variant=\"outline\">Done</Button>} />\n          </DialogFooter>\n        </div>\n      </DialogContent>\n    </Dialog>\n  );\n}\n"
+      "source": "\"use client\";\n\nimport {\n  Dialog,\n  DialogBody,\n  DialogClose,\n  DialogContent,\n  DialogDescription,\n  DialogFooter,\n  DialogHeader,\n  DialogTitle,\n  DialogTrigger,\n} from \"@/components/ui/cubby-ui/dialog\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport { solidSurface } from \"@/lib/cubby-ui/elevated\";\nimport { cn } from \"@/lib/utils\";\n\nimport { HugeiconsIcon } from \"@hugeicons/react\";\nimport { Cancel01Icon } from \"@hugeicons/core-free-icons\";\n\nconst CAPTIONS = [\n  {\n    title: \"Capture\",\n    body: \"Shot on a 35mm lens at f/1.8. The shallow depth of field keeps the subject separated from a busy background.\",\n  },\n  {\n    title: \"Processing\",\n    body: \"Exposure lifted half a stop, highlights pulled back, and a gentle curve applied to keep the midtones from flattening.\",\n  },\n  {\n    title: \"Colour\",\n    body: \"Warmed slightly overall, with the greens desaturated so they stop competing with the skin tones.\",\n  },\n  {\n    title: \"Cropping\",\n    body: \"Trimmed to a 16:9 frame. The original had more headroom than the composition needed.\",\n  },\n  {\n    title: \"Usage\",\n    body: \"Licensed for editorial use. Attribution is required for anything published outside the original article.\",\n  },\n  {\n    title: \"Export\",\n    body: \"Delivered as a 3000px JPEG at quality 90, plus a lossless original for anyone who needs to re-crop it later.\",\n  },\n  {\n    title: \"Alt text\",\n    body: \"Written to describe the action rather than the frame, so it still makes sense when read out on its own.\",\n  },\n  {\n    title: \"Archive\",\n    body: \"Stored with the shoot's contact sheet. The raw file stays on cold storage for two years before review.\",\n  },\n];\n\nexport default function DialogElementsOutside() {\n  return (\n    <Dialog>\n      <DialogTrigger render={<Button>View Image</Button>} />\n\n      <DialogContent\n        // The popup is just a transparent layout frame; the card below carries\n        // the surface. `shadow-none` drops the frame's drop shadow and\n        // `after:hidden` removes the rim overlay `elevatedSurface()` adds.\n        // `pt-7` reserves a strip above the card for the close button. Below\n        // `sm` the card spans the full width, so there is no side gutter and\n        // the button would otherwise sit on the card's own header. From `sm`\n        // up the card is `max-w-lg` and the button clears it horizontally, so\n        // the strip is dropped and the button sits level with the card top.\n        className=\"group/popup pointer-events-none static flex h-full max-h-full w-full items-center justify-center overflow-visible bg-transparent pt-7 shadow-none after:hidden data-ending-style:translate-y-0 data-ending-style:scale-100 data-starting-style:translate-y-0 data-starting-style:scale-100 sm:max-w-full sm:pt-0\"\n        showCloseButton={false}\n      >\n        {/* Close button positioned OUTSIDE the card visually. `outline` gives\n            it a fill and a border so it reads against the backdrop; a ghost\n            button would rely on contrast the backdrop does not provide.\n            `-top-4` lifts it into the viewport's own padding on mobile, so the\n            strip above the card is used rather than added to. */}\n        <DialogClose\n          aria-label=\"Close\"\n          // `right-0`, not an inset: below `sm` the card fills the frame, so\n          // the frame's right edge IS the card's right edge and any inset\n          // would misalign the two.\n          className=\"pointer-events-auto absolute -top-4 right-0 sm:top-0\"\n          render={<Button size=\"icon_sm\" variant=\"outline\" />}\n        >\n          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />\n        </DialogClose>\n        {/* The actual popup card — uses the same elevation as a default Dialog */}\n        <div\n          className={cn(\n            // `flex max-h-full min-h-0 flex-col` is what lets DialogBody\n            // scroll: without a height cap on the card its `flex-1` has\n            // nothing to resolve against and the card just grows instead.\n            \"text-popover-foreground ease-out-expo pointer-events-auto flex max-h-full min-h-0 w-full max-w-full flex-col overflow-hidden rounded-2xl transition-transform duration-200 group-data-ending-style/popup:translate-y-[calc(1.25rem)] group-data-ending-style/popup:scale-95 group-data-starting-style/popup:translate-y-[calc(1.25rem)] group-data-starting-style/popup:scale-95\",\n            // The width cap is relative to the frame, not absolute. `100%-6rem`\n            // reserves 3rem of gutter on each side for the close button, so the\n            // button can never land on the card no matter how wide the cap or\n            // the viewport gets. Change `32rem` freely; the gutter survives.\n            \"sm:max-w-[min(32rem,calc(100%-6rem))]\",\n            solidSurface(5, 5),\n          )}\n        >\n          <DialogHeader>\n            <DialogTitle>Image Preview</DialogTitle>\n            <DialogDescription>\n              The close button appears outside the card but remains in the tab\n              order.\n            </DialogDescription>\n          </DialogHeader>\n          <DialogBody className=\"space-y-4\">\n            <div className=\"bg-muted flex aspect-video items-center justify-center rounded-lg\">\n              <span className=\"text-muted-foreground text-sm\">\n                Image placeholder\n              </span>\n            </div>\n            {CAPTIONS.map((caption) => (\n              <section key={caption.title}>\n                <h3 className=\"mb-1 text-sm font-semibold\">{caption.title}</h3>\n                <p className=\"text-muted-foreground text-sm\">{caption.body}</p>\n              </section>\n            ))}\n          </DialogBody>\n          <DialogFooter>\n            <DialogClose render={<Button variant=\"outline\">Done</Button>} />\n          </DialogFooter>\n        </div>\n      </DialogContent>\n    </Dialog>\n  );\n}\n"
     },
     {
       "title": "Form",
@@ -2874,7 +2946,7 @@ export const exampleRegistry = {
     {
       "title": "Persistent Close",
       "importPath": "dialog-persistent-close",
-      "source": "\"use client\";\n\nimport {\n  Dialog,\n  DialogBody,\n  DialogClose,\n  DialogContent,\n  DialogDescription,\n  DialogFooter,\n  DialogHeader,\n  DialogTitle,\n  DialogTrigger,\n} from \"@/components/ui/cubby-ui/dialog\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport { solidSurface } from \"@/registry/default/lib/elevated\";\nimport { cn } from \"@/lib/utils\";\n\nimport { HugeiconsIcon } from \"@hugeicons/react\";\nimport { Cancel01Icon } from \"@hugeicons/core-free-icons\";\n\nconst SECTIONS = [\n  {\n    title: \"1. Acceptance of Terms\",\n    body: \"By accessing or using our service, you agree to be bound by these terms. If you do not agree to all the terms, you may not access the service.\",\n  },\n  {\n    title: \"2. User Accounts\",\n    body: \"You are responsible for maintaining the confidentiality of your account credentials and for all activities under your account.\",\n  },\n  {\n    title: \"3. Intellectual Property\",\n    body: \"The service and its original content, features, and functionality are owned by us and are protected by international copyright and trademark laws.\",\n  },\n  {\n    title: \"4. User Content\",\n    body: \"You retain ownership of content you submit. By posting content, you grant us a license to use, modify, and display it in connection with the service.\",\n  },\n  {\n    title: \"5. Prohibited Activities\",\n    body: \"You may not use the service for any illegal purpose, to harass others, to distribute malware, or to interfere with the proper functioning of the service.\",\n  },\n  {\n    title: \"6. Termination\",\n    body: \"We may terminate or suspend your account immediately, without prior notice, for conduct that we believe violates these terms.\",\n  },\n  {\n    title: \"7. Limitation of Liability\",\n    body: \"In no event shall we be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of the service.\",\n  },\n  {\n    title: \"8. Changes to Terms\",\n    body: \"We reserve the right to modify these terms at any time. We will notify users of significant changes via email or through the service.\",\n  },\n  {\n    title: \"9. Governing Law\",\n    body: \"These terms shall be governed by the laws of the jurisdiction in which we operate, without regard to its conflict of law provisions.\",\n  },\n  {\n    title: \"10. Contact Information\",\n    body: \"If you have any questions about these terms, please contact us at support@example.com.\",\n  },\n];\n\nexport default function DialogPersistentClose() {\n  return (\n    <Dialog>\n      <DialogTrigger\n        render={<Button variant=\"outline\">Terms of Service</Button>}\n      />\n      <DialogContent\n        scroll=\"outside\"\n        showCloseButton={false}\n        // The popup is a transparent full-width frame, not the card. That puts\n        // the close button inside the focus trap while letting it sit visually\n        // outside the card. `after:hidden` drops the frame's rim overlay.\n        //\n        // The frame's own enter/exit movement is cancelled here and re-applied\n        // to the card below via `group-data-*/popup`. Otherwise the close\n        // button slides and scales in along with the card, which looks wrong\n        // for something pinned to the screen.\n        className=\"group/popup pointer-events-none static flex w-full max-w-full flex-col items-center overflow-visible bg-transparent shadow-none after:hidden data-ending-style:translate-y-0 data-ending-style:scale-100 data-starting-style:translate-y-0 data-starting-style:scale-100 sm:max-w-full\"\n      >\n        {/* Full width, so the button anchors to the corner of the screen\n            rather than tracking the card. Zero-height so it adds no row.\n            `top-6` matches the scroll area's own `py-6`, which is what makes\n            the button pin immediately: at rest it already sits at its stuck\n            position, so it never travels before catching. Hidden below `sm`,\n            where the card is nearly the full width and a pinned button would\n            sit on top of it. */}\n        <div className=\"sticky top-6 z-10 hidden h-0 w-full sm:block\">\n          <DialogClose\n            aria-label=\"Close\"\n            className=\"pointer-events-auto absolute end-0 top-0\"\n            render={<Button size=\"icon_sm\" variant=\"outline\" />}\n          >\n            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />\n          </DialogClose>\n        </div>\n\n        <div\n          className={cn(\n            \"text-popover-foreground ease-out-expo pointer-events-auto relative w-full max-w-full rounded-2xl transition-transform duration-200\",\n            // Cap relative to the frame, not an absolute width. `100%-6rem`\n            // reserves 3rem of gutter each side, which is where the pinned\n            // button lives. Widen `32rem` freely; the gutter survives, because\n            // the card narrows itself before it can reach the button.\n            \"sm:max-w-[min(32rem,calc(100%-6rem))]\",\n            \"group-data-ending-style/popup:translate-y-[calc(1.25rem)] group-data-ending-style/popup:scale-95\",\n            \"group-data-starting-style/popup:translate-y-[calc(1.25rem)] group-data-starting-style/popup:scale-95\",\n            solidSurface(5, 5),\n          )}\n        >\n          {/* Below `sm` the close button falls back into the card, where it\n              scrolls away with the header like a normal dialog. */}\n          <DialogClose\n            aria-label=\"Close\"\n            className=\"absolute end-2 top-2 sm:hidden\"\n            render={<Button size=\"icon_sm\" variant=\"ghost\" />}\n          >\n            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />\n          </DialogClose>\n\n          <DialogHeader>\n            <DialogTitle>Terms of Service</DialogTitle>\n            <DialogDescription>\n              The close button stays pinned while the card scrolls.\n            </DialogDescription>\n          </DialogHeader>\n          <DialogBody className=\"space-y-4\">\n            {SECTIONS.map((section) => (\n              <section key={section.title}>\n                <h3 className=\"mb-2 font-semibold\">{section.title}</h3>\n                <p className=\"text-muted-foreground text-sm\">{section.body}</p>\n              </section>\n            ))}\n          </DialogBody>\n          <DialogFooter>\n            <DialogClose render={<Button variant=\"outline\">Decline</Button>} />\n            <DialogClose render={<Button>Accept</Button>} />\n          </DialogFooter>\n        </div>\n      </DialogContent>\n    </Dialog>\n  );\n}\n"
+      "source": "\"use client\";\n\nimport {\n  Dialog,\n  DialogBody,\n  DialogClose,\n  DialogContent,\n  DialogDescription,\n  DialogFooter,\n  DialogHeader,\n  DialogTitle,\n  DialogTrigger,\n} from \"@/components/ui/cubby-ui/dialog\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport { solidSurface } from \"@/lib/cubby-ui/elevated\";\nimport { cn } from \"@/lib/utils\";\n\nimport { HugeiconsIcon } from \"@hugeicons/react\";\nimport { Cancel01Icon } from \"@hugeicons/core-free-icons\";\n\nconst SECTIONS = [\n  {\n    title: \"1. Acceptance of Terms\",\n    body: \"By accessing or using our service, you agree to be bound by these terms. If you do not agree to all the terms, you may not access the service.\",\n  },\n  {\n    title: \"2. User Accounts\",\n    body: \"You are responsible for maintaining the confidentiality of your account credentials and for all activities under your account.\",\n  },\n  {\n    title: \"3. Intellectual Property\",\n    body: \"The service and its original content, features, and functionality are owned by us and are protected by international copyright and trademark laws.\",\n  },\n  {\n    title: \"4. User Content\",\n    body: \"You retain ownership of content you submit. By posting content, you grant us a license to use, modify, and display it in connection with the service.\",\n  },\n  {\n    title: \"5. Prohibited Activities\",\n    body: \"You may not use the service for any illegal purpose, to harass others, to distribute malware, or to interfere with the proper functioning of the service.\",\n  },\n  {\n    title: \"6. Termination\",\n    body: \"We may terminate or suspend your account immediately, without prior notice, for conduct that we believe violates these terms.\",\n  },\n  {\n    title: \"7. Limitation of Liability\",\n    body: \"In no event shall we be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of the service.\",\n  },\n  {\n    title: \"8. Changes to Terms\",\n    body: \"We reserve the right to modify these terms at any time. We will notify users of significant changes via email or through the service.\",\n  },\n  {\n    title: \"9. Governing Law\",\n    body: \"These terms shall be governed by the laws of the jurisdiction in which we operate, without regard to its conflict of law provisions.\",\n  },\n  {\n    title: \"10. Contact Information\",\n    body: \"If you have any questions about these terms, please contact us at support@example.com.\",\n  },\n];\n\nexport default function DialogPersistentClose() {\n  return (\n    <Dialog>\n      <DialogTrigger\n        render={<Button variant=\"outline\">Terms of Service</Button>}\n      />\n      <DialogContent\n        scroll=\"outside\"\n        showCloseButton={false}\n        // The popup is a transparent full-width frame, not the card. That puts\n        // the close button inside the focus trap while letting it sit visually\n        // outside the card. `after:hidden` drops the frame's rim overlay.\n        //\n        // The frame's own enter/exit movement is cancelled here and re-applied\n        // to the card below via `group-data-*/popup`. Otherwise the close\n        // button slides and scales in along with the card, which looks wrong\n        // for something pinned to the screen.\n        className=\"group/popup pointer-events-none static flex w-full max-w-full flex-col items-center overflow-visible bg-transparent shadow-none after:hidden data-ending-style:translate-y-0 data-ending-style:scale-100 data-starting-style:translate-y-0 data-starting-style:scale-100 sm:max-w-full\"\n      >\n        {/* Full width, so the button anchors to the corner of the screen\n            rather than tracking the card. Zero-height so it adds no row.\n            `top-6` matches the scroll area's own `py-6`, which is what makes\n            the button pin immediately: at rest it already sits at its stuck\n            position, so it never travels before catching. Hidden below `sm`,\n            where the card is nearly the full width and a pinned button would\n            sit on top of it. */}\n        <div className=\"sticky top-6 z-10 hidden h-0 w-full sm:block\">\n          <DialogClose\n            aria-label=\"Close\"\n            className=\"pointer-events-auto absolute end-0 top-0\"\n            render={<Button size=\"icon_sm\" variant=\"outline\" />}\n          >\n            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />\n          </DialogClose>\n        </div>\n\n        <div\n          className={cn(\n            \"text-popover-foreground ease-out-expo pointer-events-auto relative w-full max-w-full rounded-2xl transition-transform duration-200\",\n            // Cap relative to the frame, not an absolute width. `100%-6rem`\n            // reserves 3rem of gutter each side, which is where the pinned\n            // button lives. Widen `32rem` freely; the gutter survives, because\n            // the card narrows itself before it can reach the button.\n            \"sm:max-w-[min(32rem,calc(100%-6rem))]\",\n            \"group-data-ending-style/popup:translate-y-[calc(1.25rem)] group-data-ending-style/popup:scale-95\",\n            \"group-data-starting-style/popup:translate-y-[calc(1.25rem)] group-data-starting-style/popup:scale-95\",\n            solidSurface(5, 5),\n          )}\n        >\n          {/* Below `sm` the close button falls back into the card, where it\n              scrolls away with the header like a normal dialog. */}\n          <DialogClose\n            aria-label=\"Close\"\n            className=\"absolute end-2 top-2 sm:hidden\"\n            render={<Button size=\"icon_sm\" variant=\"ghost\" />}\n          >\n            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />\n          </DialogClose>\n\n          <DialogHeader>\n            <DialogTitle>Terms of Service</DialogTitle>\n            <DialogDescription>\n              The close button stays pinned while the card scrolls.\n            </DialogDescription>\n          </DialogHeader>\n          <DialogBody className=\"space-y-4\">\n            {SECTIONS.map((section) => (\n              <section key={section.title}>\n                <h3 className=\"mb-2 font-semibold\">{section.title}</h3>\n                <p className=\"text-muted-foreground text-sm\">{section.body}</p>\n              </section>\n            ))}\n          </DialogBody>\n          <DialogFooter>\n            <DialogClose render={<Button variant=\"outline\">Decline</Button>} />\n            <DialogClose render={<Button>Accept</Button>} />\n          </DialogFooter>\n        </div>\n      </DialogContent>\n    </Dialog>\n  );\n}\n"
     },
     {
       "title": "Scroll",
@@ -3644,7 +3716,7 @@ export const exampleRegistry = {
     {
       "title": "Form",
       "importPath": "password-field-form",
-      "source": "\"use client\";\n\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport {\n  Field,\n  FieldDescription,\n  FieldError,\n  FieldLabel,\n} from \"@/components/ui/cubby-ui/field\";\nimport { Form } from \"@/components/ui/cubby-ui/form\";\nimport {\n  PasswordField,\n  PasswordFieldInput,\n  PasswordFieldToggle,\n} from \"@/components/ui/cubby-ui/password-field\";\n\nexport default function PasswordFieldForm() {\n  return (\n    <Form\n      className=\"w-full max-w-sm space-y-4\"\n      onFormSubmit={() => {\n        alert(\"Password saved.\");\n      }}\n    >\n      <Field name=\"password\">\n        <FieldLabel>New password</FieldLabel>\n        <PasswordField>\n          <PasswordFieldInput\n            required\n            minLength={8}\n            autoComplete=\"new-password\"\n            placeholder=\"Create a password\"\n          />\n          <PasswordFieldToggle />\n        </PasswordField>\n        <FieldDescription>At least 8 characters.</FieldDescription>\n        <FieldError />\n      </Field>\n      <Button type=\"submit\" variant=\"neutral\">\n        Save password\n      </Button>\n    </Form>\n  );\n}\n"
+      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport {\n  Field,\n  FieldDescription,\n  FieldError,\n  FieldLabel,\n} from \"@/components/ui/cubby-ui/field\";\nimport { Form } from \"@/components/ui/cubby-ui/form\";\nimport {\n  PasswordField,\n  PasswordFieldInput,\n  PasswordFieldToggle,\n} from \"@/components/ui/cubby-ui/password-field\";\n\nexport default function PasswordFieldForm() {\n  const [saved, setSaved] = React.useState(false);\n\n  return (\n    <Form\n      className=\"w-full max-w-sm space-y-4\"\n      onFormSubmit={() => setSaved(true)}\n    >\n      <Field name=\"password\">\n        <FieldLabel>New password</FieldLabel>\n        <PasswordField>\n          <PasswordFieldInput\n            required\n            minLength={8}\n            autoComplete=\"new-password\"\n            placeholder=\"Create a password\"\n          />\n          <PasswordFieldToggle />\n        </PasswordField>\n        <FieldDescription>At least 8 characters.</FieldDescription>\n        <FieldError />\n      </Field>\n      <div className=\"flex items-center gap-3\">\n        <Button type=\"submit\" variant=\"neutral\">\n          Save password\n        </Button>\n        <p role=\"status\" className=\"text-muted-foreground text-sm\">\n          {saved ? \"Password saved.\" : \"\"}\n        </p>\n      </div>\n    </Form>\n  );\n}\n"
     },
     {
       "title": "Outline",
@@ -3937,7 +4009,7 @@ export const exampleRegistry = {
     {
       "title": "Multiple",
       "importPath": "searchable-listbox-multiple",
-      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport { highlightText } from \"@/registry/default/lib/highlight-text\";\nimport { SearchableListbox } from \"@/components/ui/cubby-ui/searchable-listbox\";\n\nconst labels = [\n  { value: \"bug\", label: \"Bug\", color: \"bg-red-500\" },\n  { value: \"design\", label: \"Design\", color: \"bg-violet-500\" },\n  { value: \"docs\", label: \"Docs\", color: \"bg-sky-500\" },\n  { value: \"feature\", label: \"Feature\", color: \"bg-emerald-500\" },\n  {\n    value: \"good-first-issue\",\n    label: \"Good first issue\",\n    color: \"bg-teal-500\",\n  },\n  { value: \"help-wanted\", label: \"Help wanted\", color: \"bg-cyan-500\" },\n  { value: \"performance\", label: \"Performance\", color: \"bg-amber-500\" },\n  { value: \"question\", label: \"Question\", color: \"bg-pink-500\" },\n  { value: \"refactor\", label: \"Refactor\", color: \"bg-indigo-500\" },\n  { value: \"security\", label: \"Security\", color: \"bg-orange-500\" },\n  { value: \"tests\", label: \"Tests\", color: \"bg-lime-500\" },\n  {\n    value: \"wontfix\",\n    label: \"Won't fix\",\n    color: \"bg-zinc-500\",\n    disabled: true,\n  },\n];\n\nexport default function SearchableListboxMultiple() {\n  const [value, setValue] = React.useState<string[]>([\"bug\", \"performance\"]);\n\n  return (\n    <SearchableListbox\n      multiple\n      label=\"Labels\"\n      placeholder=\"Filter labels…\"\n      items={labels}\n      value={value}\n      onValueChange={setValue}\n      className=\"w-72\"\n      panelClassName=\"h-80\"\n      renderItem={(item, query) => (\n        <>\n          <span\n            aria-hidden\n            className={`size-2 shrink-0 rounded-full ${item.color}`}\n          />\n          <span className=\"truncate\">{highlightText(item.label, query)}</span>\n        </>\n      )}\n    />\n  );\n}\n"
+      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport { highlightText } from \"@/lib/cubby-ui/highlight-text\";\nimport { SearchableListbox } from \"@/components/ui/cubby-ui/searchable-listbox\";\n\nconst labels = [\n  { value: \"bug\", label: \"Bug\", color: \"bg-red-500\" },\n  { value: \"design\", label: \"Design\", color: \"bg-violet-500\" },\n  { value: \"docs\", label: \"Docs\", color: \"bg-sky-500\" },\n  { value: \"feature\", label: \"Feature\", color: \"bg-emerald-500\" },\n  {\n    value: \"good-first-issue\",\n    label: \"Good first issue\",\n    color: \"bg-teal-500\",\n  },\n  { value: \"help-wanted\", label: \"Help wanted\", color: \"bg-cyan-500\" },\n  { value: \"performance\", label: \"Performance\", color: \"bg-amber-500\" },\n  { value: \"question\", label: \"Question\", color: \"bg-pink-500\" },\n  { value: \"refactor\", label: \"Refactor\", color: \"bg-indigo-500\" },\n  { value: \"security\", label: \"Security\", color: \"bg-orange-500\" },\n  { value: \"tests\", label: \"Tests\", color: \"bg-lime-500\" },\n  {\n    value: \"wontfix\",\n    label: \"Won't fix\",\n    color: \"bg-zinc-500\",\n    disabled: true,\n  },\n];\n\nexport default function SearchableListboxMultiple() {\n  const [value, setValue] = React.useState<string[]>([\"bug\", \"performance\"]);\n\n  return (\n    <SearchableListbox\n      multiple\n      label=\"Labels\"\n      placeholder=\"Filter labels…\"\n      items={labels}\n      value={value}\n      onValueChange={setValue}\n      className=\"w-72\"\n      panelClassName=\"h-80\"\n      renderItem={(item, query) => (\n        <>\n          <span\n            aria-hidden\n            className={`size-2 shrink-0 rounded-full ${item.color}`}\n          />\n          <span className=\"truncate\">{highlightText(item.label, query)}</span>\n        </>\n      )}\n    />\n  );\n}\n"
     }
   ],
   "select": [
@@ -4610,12 +4682,12 @@ export const exampleRegistry = {
     {
       "title": "Basic",
       "importPath": "transition-panel-basic",
-      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  TransitionPanel,\n  TransitionPanelView,\n} from \"@/components/ui/cubby-ui/transition-panel\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport { Input } from \"@/components/ui/cubby-ui/input\";\nimport { Label } from \"@/components/ui/cubby-ui/label\";\nimport { solidSurface } from \"@/registry/default/lib/elevated\";\nimport { cn } from \"@/lib/utils\";\n\ntype Step = \"email\" | \"code\" | \"done\";\n\nexport default function TransitionPanelBasic() {\n  const [step, setStep] = React.useState<Step>(\"email\");\n\n  return (\n    <TransitionPanel\n      activeKey={step}\n      className={cn(\"w-[360px] rounded-xl\", solidSurface(3, 3))}\n    >\n      <TransitionPanelView viewKey=\"email\">\n        <div className=\"space-y-3 p-4\">\n          <div className=\"space-y-1\">\n            <h3 className=\"text-base font-semibold\">Sign in</h3>\n            <p className=\"text-muted-foreground text-sm\">\n              Enter your email to receive a code.\n            </p>\n          </div>\n          <div className=\"space-y-1.5\">\n            <Label htmlFor=\"tp-email\">Email</Label>\n            <Input id=\"tp-email\" type=\"email\" placeholder=\"you@example.com\" />\n          </div>\n          <Button className=\"w-full\" onClick={() => setStep(\"code\")}>\n            Continue\n          </Button>\n        </div>\n      </TransitionPanelView>\n\n      <TransitionPanelView viewKey=\"code\">\n        <div className=\"space-y-3 p-4\">\n          <div className=\"space-y-1\">\n            <h3 className=\"text-base font-semibold\">Check your email</h3>\n            <p className=\"text-muted-foreground text-sm\">\n              We sent a 6-digit code. Paste it below.\n            </p>\n          </div>\n          <div className=\"space-y-1.5\">\n            <Label htmlFor=\"tp-code\">Verification code</Label>\n            <Input id=\"tp-code\" inputMode=\"numeric\" placeholder=\"123456\" />\n          </div>\n          <div className=\"flex gap-2\">\n            <Button\n              variant=\"outline\"\n              className=\"flex-1\"\n              onClick={() => setStep(\"email\")}\n            >\n              Back\n            </Button>\n            <Button className=\"flex-1\" onClick={() => setStep(\"done\")}>\n              Verify\n            </Button>\n          </div>\n        </div>\n      </TransitionPanelView>\n\n      <TransitionPanelView viewKey=\"done\">\n        <div className=\"space-y-3 p-4\">\n          <div className=\"space-y-1\">\n            <h3 className=\"text-base font-semibold\">You&apos;re in</h3>\n            <p className=\"text-muted-foreground text-sm\">\n              Welcome back. Heading to your dashboard.\n            </p>\n          </div>\n          <Button\n            variant=\"outline\"\n            className=\"w-full\"\n            onClick={() => setStep(\"email\")}\n          >\n            Start over\n          </Button>\n        </div>\n      </TransitionPanelView>\n    </TransitionPanel>\n  );\n}\n"
+      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  TransitionPanel,\n  TransitionPanelView,\n} from \"@/components/ui/cubby-ui/transition-panel\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport { Input } from \"@/components/ui/cubby-ui/input\";\nimport { Label } from \"@/components/ui/cubby-ui/label\";\nimport { solidSurface } from \"@/lib/cubby-ui/elevated\";\nimport { cn } from \"@/lib/utils\";\n\ntype Step = \"email\" | \"code\" | \"done\";\n\nexport default function TransitionPanelBasic() {\n  const [step, setStep] = React.useState<Step>(\"email\");\n\n  return (\n    <TransitionPanel\n      activeKey={step}\n      className={cn(\"w-[360px] rounded-xl\", solidSurface(3, 3))}\n    >\n      <TransitionPanelView viewKey=\"email\">\n        <div className=\"space-y-3 p-4\">\n          <div className=\"space-y-1\">\n            <h3 className=\"text-base font-semibold\">Sign in</h3>\n            <p className=\"text-muted-foreground text-sm\">\n              Enter your email to receive a code.\n            </p>\n          </div>\n          <div className=\"space-y-1.5\">\n            <Label htmlFor=\"tp-email\">Email</Label>\n            <Input id=\"tp-email\" type=\"email\" placeholder=\"you@example.com\" />\n          </div>\n          <Button className=\"w-full\" onClick={() => setStep(\"code\")}>\n            Continue\n          </Button>\n        </div>\n      </TransitionPanelView>\n\n      <TransitionPanelView viewKey=\"code\">\n        <div className=\"space-y-3 p-4\">\n          <div className=\"space-y-1\">\n            <h3 className=\"text-base font-semibold\">Check your email</h3>\n            <p className=\"text-muted-foreground text-sm\">\n              We sent a 6-digit code. Paste it below.\n            </p>\n          </div>\n          <div className=\"space-y-1.5\">\n            <Label htmlFor=\"tp-code\">Verification code</Label>\n            <Input id=\"tp-code\" inputMode=\"numeric\" placeholder=\"123456\" />\n          </div>\n          <div className=\"flex gap-2\">\n            <Button\n              variant=\"outline\"\n              className=\"flex-1\"\n              onClick={() => setStep(\"email\")}\n            >\n              Back\n            </Button>\n            <Button className=\"flex-1\" onClick={() => setStep(\"done\")}>\n              Verify\n            </Button>\n          </div>\n        </div>\n      </TransitionPanelView>\n\n      <TransitionPanelView viewKey=\"done\">\n        <div className=\"space-y-3 p-4\">\n          <div className=\"space-y-1\">\n            <h3 className=\"text-base font-semibold\">You&apos;re in</h3>\n            <p className=\"text-muted-foreground text-sm\">\n              Welcome back. Heading to your dashboard.\n            </p>\n          </div>\n          <Button\n            variant=\"outline\"\n            className=\"w-full\"\n            onClick={() => setStep(\"email\")}\n          >\n            Start over\n          </Button>\n        </div>\n      </TransitionPanelView>\n    </TransitionPanel>\n  );\n}\n"
     },
     {
       "title": "Crossfade",
       "importPath": "transition-panel-crossfade",
-      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  TransitionPanel,\n  TransitionPanelView,\n} from \"@/components/ui/cubby-ui/transition-panel\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport { solidSurface } from \"@/registry/default/lib/elevated\";\nimport { cn } from \"@/lib/utils\";\n\nconst VIEWS = [\"options\", \"key\", \"phrase\"] as const;\ntype View = (typeof VIEWS)[number];\n\nconst COPY: Record<View, { title: string; body: string }> = {\n  options: {\n    title: \"Options\",\n    body: \"Pick what you want to reveal. Each choice swaps the content in place with a crossfade.\",\n  },\n  key: {\n    title: \"Private Key\",\n    body: \"Your private key is the credential used to back up your wallet. Keep it secret and secure at all times. If you lose it, it cannot be recovered. This view is deliberately longer so the panel grows and you can see the height animate alongside the crossfade.\",\n  },\n  phrase: {\n    title: \"Recovery Phrase\",\n    body: \"Your recovery phrase restores your wallet. Never share it.\",\n  },\n};\n\nexport default function TransitionPanelCrossfade() {\n  const [view, setView] = React.useState<View>(\"options\");\n\n  return (\n    <div className=\"w-[360px] space-y-3\">\n      <div className={cn(\"rounded-xl p-4\", solidSurface(3, 3))}>\n        <TransitionPanel activeKey={view} transition=\"fade\">\n          {VIEWS.map((key) => (\n            <TransitionPanelView key={key} viewKey={key}>\n              <div className=\"space-y-1.5\">\n                <h3 className=\"text-base font-semibold\">{COPY[key].title}</h3>\n                <p className=\"text-muted-foreground text-sm leading-relaxed\">\n                  {COPY[key].body}\n                </p>\n              </div>\n            </TransitionPanelView>\n          ))}\n        </TransitionPanel>\n      </div>\n\n      <div className=\"flex flex-wrap gap-2\">\n        {VIEWS.map((key) => (\n          <Button\n            key={key}\n            variant={key === view ? \"primary\" : \"outline\"}\n            size=\"sm\"\n            onClick={() => setView(key)}\n          >\n            {COPY[key].title}\n          </Button>\n        ))}\n      </div>\n    </div>\n  );\n}\n"
+      "source": "\"use client\";\n\nimport * as React from \"react\";\nimport {\n  TransitionPanel,\n  TransitionPanelView,\n} from \"@/components/ui/cubby-ui/transition-panel\";\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport { solidSurface } from \"@/lib/cubby-ui/elevated\";\nimport { cn } from \"@/lib/utils\";\n\nconst VIEWS = [\"options\", \"key\", \"phrase\"] as const;\ntype View = (typeof VIEWS)[number];\n\nconst COPY: Record<View, { title: string; body: string }> = {\n  options: {\n    title: \"Options\",\n    body: \"Pick what you want to reveal. Each choice swaps the content in place with a crossfade.\",\n  },\n  key: {\n    title: \"Private Key\",\n    body: \"Your private key is the credential used to back up your wallet. Keep it secret and secure at all times. If you lose it, it cannot be recovered. This view is deliberately longer so the panel grows and you can see the height animate alongside the crossfade.\",\n  },\n  phrase: {\n    title: \"Recovery Phrase\",\n    body: \"Your recovery phrase restores your wallet. Never share it.\",\n  },\n};\n\nexport default function TransitionPanelCrossfade() {\n  const [view, setView] = React.useState<View>(\"options\");\n\n  return (\n    <div className=\"w-[360px] space-y-3\">\n      <div className={cn(\"rounded-xl p-4\", solidSurface(3, 3))}>\n        <TransitionPanel activeKey={view} transition=\"fade\">\n          {VIEWS.map((key) => (\n            <TransitionPanelView key={key} viewKey={key}>\n              <div className=\"space-y-1.5\">\n                <h3 className=\"text-base font-semibold\">{COPY[key].title}</h3>\n                <p className=\"text-muted-foreground text-sm leading-relaxed\">\n                  {COPY[key].body}\n                </p>\n              </div>\n            </TransitionPanelView>\n          ))}\n        </TransitionPanel>\n      </div>\n\n      <div className=\"flex flex-wrap gap-2\">\n        {VIEWS.map((key) => (\n          <Button\n            key={key}\n            variant={key === view ? \"primary\" : \"outline\"}\n            size=\"sm\"\n            onClick={() => setView(key)}\n          >\n            {COPY[key].title}\n          </Button>\n        ))}\n      </div>\n    </div>\n  );\n}\n"
     },
     {
       "title": "Dialog",

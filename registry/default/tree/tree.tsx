@@ -668,6 +668,10 @@ function TreeItemInternal<
   const { onTypeahead } = context;
   const handleKeyDown = React.useCallback(
     (e: React.KeyboardEvent) => {
+      // Only keys pressed on the row itself: an input or other control inside
+      // a custom row (a rename field, say) keeps its own typing, arrows and
+      // Space, and a control that handled a key first keeps it.
+      if (e.target !== e.currentTarget || e.defaultPrevented) return;
       // A printable key without a modifier jumps to a matching node.
       if (
         e.key.length === 1 &&

@@ -366,6 +366,7 @@ import password_field_password_field_basic from "@/registry/examples/password-fi
 import password_field_password_field_crossfade from "@/registry/examples/password-field/password-field-crossfade";
 import password_field_password_field_form from "@/registry/examples/password-field/password-field-form";
 import password_field_password_field_outline from "@/registry/examples/password-field/password-field-outline";
+import password_field_password_field_with_icon from "@/registry/examples/password-field/password-field-with-icon";
 import popover_popover_demo from "@/registry/examples/popover/popover-demo";
 import popover_popover_animated from "@/registry/examples/popover/popover-animated";
 import popover_popover_controlled from "@/registry/examples/popover/popover-controlled";
@@ -3649,6 +3650,11 @@ export const exampleRegistry = {
       "title": "Outline",
       "importPath": "password-field-outline",
       "source": "import { Field, FieldLabel } from \"@/components/ui/cubby-ui/field\";\nimport {\n  PasswordField,\n  PasswordFieldInput,\n  PasswordFieldToggle,\n} from \"@/components/ui/cubby-ui/password-field\";\n\nexport default function PasswordFieldOutline() {\n  return (\n    <div className=\"grid w-full max-w-sm gap-4\">\n      <Field>\n        <FieldLabel>Outline</FieldLabel>\n        <PasswordField variant=\"outline\">\n          <PasswordFieldInput placeholder=\"Enter your password\" />\n          <PasswordFieldToggle />\n        </PasswordField>\n      </Field>\n      <Field>\n        <FieldLabel>Small</FieldLabel>\n        <PasswordField size=\"sm\">\n          <PasswordFieldInput placeholder=\"Enter your password\" />\n          <PasswordFieldToggle />\n        </PasswordField>\n      </Field>\n    </div>\n  );\n}\n"
+    },
+    {
+      "title": "With Icon",
+      "importPath": "password-field-with-icon",
+      "source": "import { HugeiconsIcon } from \"@hugeicons/react\";\nimport { LockPasswordIcon } from \"@hugeicons/core-free-icons\";\nimport { Field, FieldLabel } from \"@/components/ui/cubby-ui/field\";\nimport { InputGroupAddon } from \"@/components/ui/cubby-ui/input-group\";\nimport {\n  PasswordField,\n  PasswordFieldInput,\n  PasswordFieldToggle,\n} from \"@/components/ui/cubby-ui/password-field\";\n\nexport default function PasswordFieldWithIcon() {\n  return (\n    <Field className=\"w-full max-w-sm\">\n      <FieldLabel>Password</FieldLabel>\n      <PasswordField>\n        <InputGroupAddon>\n          <HugeiconsIcon icon={LockPasswordIcon} strokeWidth={2} />\n        </InputGroupAddon>\n        <PasswordFieldInput placeholder=\"Enter your password\" />\n        <PasswordFieldToggle />\n      </PasswordField>\n    </Field>\n  );\n}\n"
     }
   ],
   "popover": [
@@ -5032,6 +5038,7 @@ export const componentMap = {
   "password-field-crossfade": password_field_password_field_crossfade,
   "password-field-form": password_field_password_field_form,
   "password-field-outline": password_field_password_field_outline,
+  "password-field-with-icon": password_field_password_field_with_icon,
   "popover-demo": popover_popover_demo,
   "popover-animated": popover_popover_animated,
   "popover-controlled": popover_popover_controlled,

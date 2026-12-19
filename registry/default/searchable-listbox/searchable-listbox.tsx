@@ -104,7 +104,24 @@ function SearchableListbox<
   const { filter } = useFuzzyFilter<Item>({ keys: ["label", "keywords"] });
   // A search ranks the best match first; with no query, `items` order stands.
   const results = filter([...items], query.trim());
-  const searching = query.trim() !== "";
+  const [announcement, setAnnouncement] = React.useState("");
+
+  // Every query change announces its result count. A trailing space on every
+  // other message keeps the text changing, so the same count twice in a row
+  // (a pasted query, say) is still read.
+  function changeQuery(next: string): void {
+    setQuery(next);
+    const trimmed = next.trim();
+    if (!trimmed) {
+      setAnnouncement("");
+      return;
+    }
+    const count = filter([...items], trimmed).length;
+    const message = `${count} ${count === 1 ? "result" : "results"}`;
+    setAnnouncement((previous) =>
+      previous.endsWith("\u00a0") ? message : `${message}\u00a0`,
+    );
+  }
   const selectedCount = Array.isArray(value) ? value.length : 0;
 
   function handleInputKeyDown(
@@ -121,7 +138,7 @@ function SearchableListbox<
     } else if (event.key === "Escape" && query) {
       // Clears the search, and leaves Escape to a dialog around it otherwise.
       event.stopPropagation();
-      setQuery("");
+      changeQuery("");
     }
   }
 
@@ -163,7 +180,7 @@ function SearchableListbox<
           placeholder={placeholder}
           disabled={disabled}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => changeQuery(event.target.value)}
           onKeyDown={handleInputKeyDown}
           className={POPUP_SEARCH_INPUT}
         />
@@ -174,7 +191,7 @@ function SearchableListbox<
             aria-label="Clear search"
             className={POPUP_SEARCH_CLEAR}
             onClick={() => {
-              setQuery("");
+              changeQuery("");
               inputRef.current?.focus();
             }}
           >
@@ -239,12 +256,7 @@ function SearchableListbox<
           ))}
         </ListboxList>
         <span aria-live="polite" className="sr-only">
-          {searching
-            ? `${results.length} ${results.length === 1 ? "result" : "results"}` +
-              // Alternates with each keystroke, so a query with the same
-              // count as the last one still changes the text and is read.
-              (query.length % 2 ? "" : "\u00a0")
-            : ""}
+          {announcement}
         </span>
       </div>
     </Listbox>

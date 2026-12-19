@@ -363,6 +363,7 @@ import pagination_pagination_compact from "@/registry/examples/pagination/pagina
 import pagination_pagination_size from "@/registry/examples/pagination/pagination-size";
 import pagination_pagination_variants from "@/registry/examples/pagination/pagination-variants";
 import password_field_password_field_basic from "@/registry/examples/password-field/password-field-basic";
+import password_field_password_field_crossfade from "@/registry/examples/password-field/password-field-crossfade";
 import password_field_password_field_form from "@/registry/examples/password-field/password-field-form";
 import password_field_password_field_outline from "@/registry/examples/password-field/password-field-outline";
 import popover_popover_demo from "@/registry/examples/popover/popover-demo";
@@ -1256,9 +1257,7 @@ export const componentMetadata = {
       "@cubby-ui/input-group"
     ],
     "dependencies": [
-      "class-variance-authority",
-      "@hugeicons/react",
-      "@hugeicons/core-free-icons"
+      "class-variance-authority"
     ],
     "examples": {},
     "reference": []
@@ -3637,6 +3636,11 @@ export const exampleRegistry = {
       "source": "import { Field, FieldLabel } from \"@/components/ui/cubby-ui/field\";\nimport {\n  PasswordField,\n  PasswordFieldInput,\n  PasswordFieldToggle,\n} from \"@/components/ui/cubby-ui/password-field\";\n\nexport default function PasswordFieldBasic() {\n  return (\n    <Field className=\"w-full max-w-sm\">\n      <FieldLabel>Password</FieldLabel>\n      <PasswordField>\n        <PasswordFieldInput placeholder=\"Enter your password\" />\n        <PasswordFieldToggle />\n      </PasswordField>\n    </Field>\n  );\n}\n"
     },
     {
+      "title": "Crossfade",
+      "importPath": "password-field-crossfade",
+      "source": "import { HugeiconsIcon } from \"@hugeicons/react\";\nimport { ViewIcon, ViewOffIcon } from \"@hugeicons/core-free-icons\";\nimport { Field, FieldLabel } from \"@/components/ui/cubby-ui/field\";\nimport {\n  PasswordField,\n  PasswordFieldInput,\n  PasswordFieldToggle,\n  PasswordFieldToggleIndicator,\n} from \"@/components/ui/cubby-ui/password-field\";\n\nexport default function PasswordFieldCrossfade() {\n  return (\n    <Field className=\"w-full max-w-sm\">\n      <FieldLabel>Password</FieldLabel>\n      <PasswordField>\n        <PasswordFieldInput placeholder=\"Enter your password\" />\n        <PasswordFieldToggle>\n          <PasswordFieldToggleIndicator match=\"off\">\n            <HugeiconsIcon icon={ViewOffIcon} strokeWidth={2} />\n          </PasswordFieldToggleIndicator>\n          <PasswordFieldToggleIndicator match=\"on\">\n            <HugeiconsIcon icon={ViewIcon} strokeWidth={2} />\n          </PasswordFieldToggleIndicator>\n        </PasswordFieldToggle>\n      </PasswordField>\n    </Field>\n  );\n}\n"
+    },
+    {
       "title": "Form",
       "importPath": "password-field-form",
       "source": "\"use client\";\n\nimport { Button } from \"@/components/ui/cubby-ui/button\";\nimport {\n  Field,\n  FieldDescription,\n  FieldError,\n  FieldLabel,\n} from \"@/components/ui/cubby-ui/field\";\nimport { Form } from \"@/components/ui/cubby-ui/form\";\nimport {\n  PasswordField,\n  PasswordFieldInput,\n  PasswordFieldToggle,\n} from \"@/components/ui/cubby-ui/password-field\";\n\nexport default function PasswordFieldForm() {\n  return (\n    <Form\n      className=\"w-full max-w-sm space-y-4\"\n      onFormSubmit={() => {\n        alert(\"Password saved.\");\n      }}\n    >\n      <Field name=\"password\">\n        <FieldLabel>New password</FieldLabel>\n        <PasswordField>\n          <PasswordFieldInput\n            required\n            minLength={8}\n            autoComplete=\"new-password\"\n            placeholder=\"Create a password\"\n          />\n          <PasswordFieldToggle />\n        </PasswordField>\n        <FieldDescription>At least 8 characters.</FieldDescription>\n        <FieldError />\n      </Field>\n      <Button type=\"submit\" variant=\"neutral\">\n        Save password\n      </Button>\n    </Form>\n  );\n}\n"
@@ -5025,6 +5029,7 @@ export const componentMap = {
   "pagination-size": pagination_pagination_size,
   "pagination-variants": pagination_pagination_variants,
   "password-field-basic": password_field_password_field_basic,
+  "password-field-crossfade": password_field_password_field_crossfade,
   "password-field-form": password_field_password_field_form,
   "password-field-outline": password_field_password_field_outline,
   "popover-demo": popover_popover_demo,

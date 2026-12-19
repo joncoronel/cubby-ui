@@ -16,6 +16,7 @@ import {
   buildParentMap,
   collectVisibleIds,
   handleTreeKeyboardNavigation,
+  findTypeaheadMatch,
 } from "./lib/tree-utils";
 import * as TreeUtils from "./lib/tree-utils";
 
@@ -91,6 +92,8 @@ interface TreeContextValue<
   parentNodeMap: Map<string, string>;
   lastFocusedNodeId: string | null;
   setLastFocusedNodeId: (nodeId: string | null) => void;
+  /** Type-to-jump: returns true when the key went to the search. */
+  onTypeahead: (e: React.KeyboardEvent, nodeId: string) => boolean;
   data: TreeNode<TData>[];
   // Item-level state
   item?: TreeNode<TData>;
@@ -156,6 +159,9 @@ export interface TreeProps<
   showLines?: boolean;
   mode?: TreeMode;
 }
+
+/** How long typed letters keep building one type-to-jump query. */
+const TYPEAHEAD_TIMEOUT = 500;
 
 function Tree<TData extends Record<string, unknown> = Record<string, unknown>>({
   data,
@@ -306,10 +312,53 @@ function Tree<TData extends Record<string, unknown> = Record<string, unknown>>({
     [mergedData],
   );
 
-  const { visibleNodeIds, disabledNodesMap } = React.useMemo(
+  const { visibleNodeIds, disabledNodesMap, visibleNames } = React.useMemo(
     () => collectVisibleIds(mergedData, expandedNodes),
     [mergedData, expandedNodes],
   );
+
+  // Type-to-jump: letters typed within TYPEAHEAD_TIMEOUT build one query,
+  // and focus moves to the next visible node whose name starts with it.
+  const typeahead = React.useRef<{
+    query: string;
+    timer?: ReturnType<typeof setTimeout>;
+  }>({ query: "" });
+
+  const handleTypeahead = React.useCallback(
+    (e: React.KeyboardEvent, nodeId: string): boolean => {
+      const { key } = e;
+      const buffer = typeahead.current;
+      // Printable keys only: shortcuts keep their modifiers, and an input
+      // method's in-progress composition isn't a search yet.
+      if (key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return false;
+      if (e.nativeEvent.isComposing) return false;
+      // Space selects, unless it continues a search in progress.
+      if (key === " " && !buffer.query) return false;
+      clearTimeout(buffer.timer);
+      buffer.query += key;
+      buffer.timer = setTimeout(() => {
+        buffer.query = "";
+      }, TYPEAHEAD_TIMEOUT);
+      const match = findTypeaheadMatch(
+        visibleNodeIds,
+        visibleNames,
+        disabledNodesMap,
+        nodeId,
+        buffer.query,
+      );
+      if (match) {
+        focusableNodes.current.get(match)?.focus();
+        setLastFocusedNodeId(match);
+      }
+      return true;
+    },
+    [visibleNodeIds, visibleNames, disabledNodesMap],
+  );
+
+  React.useEffect(() => {
+    const buffer = typeahead.current;
+    return () => clearTimeout(buffer.timer);
+  }, []);
 
   // Leaves at any level sit beside folders or under one, so one parent
   // anywhere means a top-level one.
@@ -367,6 +416,7 @@ function Tree<TData extends Record<string, unknown> = Record<string, unknown>>({
       parentNodeMap,
       lastFocusedNodeId,
       setLastFocusedNodeId,
+      onTypeahead: handleTypeahead,
       data: mergedData,
     }),
     [
@@ -388,6 +438,7 @@ function Tree<TData extends Record<string, unknown> = Record<string, unknown>>({
       parentNodeMap,
       lastFocusedNodeId,
       setLastFocusedNodeId,
+      handleTypeahead,
       mergedData,
     ],
   );
@@ -617,8 +668,19 @@ function TreeItemInternal<
     [context, node.id, isDisabled, handleToggleChecked],
   );
 
+  const { onTypeahead } = context;
   const handleKeyDown = React.useCallback(
     (e: React.KeyboardEvent) => {
+      // Only keys pressed on the row itself: an input or other control inside
+      // a custom row (a rename field, say) keeps its own typing, arrows and
+      // Space, and a control that handled a key first keeps it.
+      if (e.target !== e.currentTarget || e.defaultPrevented) return;
+      // A printable key jumps to a matching node.
+      if (!isDisabled && onTypeahead(e, node.id)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       handleTreeKeyboardNavigation(e, {
         nodeId: node.id,
         hasChildren,
@@ -642,6 +704,7 @@ function TreeItemInternal<
       hasChildren,
       isExpanded,
       isDisabled,
+      onTypeahead,
       context.visibleNodeIds,
       context.disabledNodesMap,
       context.parentNodeMap,
@@ -803,9 +866,13 @@ function TreeItemInternal<
                 }}
               >
                 <span
+                  // Focus stays on the row, so its keys keep working: a
+                  // clicked checkbox would otherwise take focus from it.
+                  onMouseDown={(e: React.MouseEvent) => e.preventDefault()}
                   onClick={(e: React.MouseEvent) => {
                     e.stopPropagation();
                     handleToggleChecked();
+                    context.focusableNodes.current.get(node.id)?.focus();
                   }}
                 >
                   <Checkbox

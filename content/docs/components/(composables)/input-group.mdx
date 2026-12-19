@@ -7,7 +7,7 @@ builtOn: ["input"]
 
 import { InputGroup } from "@/registry/default/input-group/input-group";
 
-An input group puts icons, text, and buttons inside a field's border, like a search icon, a unit suffix, or a show-password button. Buttons sit in the field's corners with an even 2px gap.
+An input group puts icons, text, and buttons inside a field's border, like a search icon, a unit suffix, or a clear button. Buttons sit in the field's corners with an even 2px gap.
 
 For a number with step buttons, use [`NumberField`](/docs/components/number-field). To join a field to buttons outside it, use [`ButtonGroup`](/docs/components/button-group#attached).
 
@@ -37,11 +37,11 @@ Set each addon's side with `align`; a button on an inline addon's outer edge fit
 
 ## Examples
 
-### Password Toggle
+### Clear Button
 
-Use `InputGroupButton` with `size="icon"` for an icon button in the field. For a real password field, use [`PasswordField`](/docs/components/password-field), which also handles autofill and form resets.
+Use `InputGroupButton` with `size="icon"` for an icon button in the field. Here it clears the search and puts focus back in the input, and only shows while there's text to clear. For a show-password button, use [`PasswordField`](/docs/components/password-field), which also handles autofill and form resets.
 
-<ComponentPreview component="input-group" example="input-group-password" />
+<ComponentPreview component="input-group" example="input-group-clear-button" />
 
 ### With Suffix
 

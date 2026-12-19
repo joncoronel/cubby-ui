@@ -79,17 +79,28 @@ export function collectVisibleIds<
   expandedNodes: Set<string>,
   ids: string[] = [],
   disabledMap = new Map<string, boolean>(),
-): { visibleNodeIds: string[]; disabledNodesMap: Map<string, boolean> } {
+  names = new Map<string, string>(),
+): {
+  visibleNodeIds: string[];
+  disabledNodesMap: Map<string, boolean>;
+  /** Visible nodes' names, for type-to-jump. */
+  visibleNames: Map<string, string>;
+} {
   for (const node of nodes) {
     ids.push(node.id);
+    names.set(node.id, node.name);
     if (node.disabled) {
       disabledMap.set(node.id, true);
     }
     if (node.children && expandedNodes.has(node.id)) {
-      collectVisibleIds(node.children, expandedNodes, ids, disabledMap);
+      collectVisibleIds(node.children, expandedNodes, ids, disabledMap, names);
     }
   }
-  return { visibleNodeIds: ids, disabledNodesMap: disabledMap };
+  return {
+    visibleNodeIds: ids,
+    disabledNodesMap: disabledMap,
+    visibleNames: names,
+  };
 }
 
 /**
@@ -280,4 +291,37 @@ export function handleTreeKeyboardNavigation<
       break;
     }
   }
+}
+
+/**
+ * Find the visible node that type-to-jump should focus, or `undefined`.
+ *
+ * Matching is by the start of each node's name, ignoring case. A query of
+ * one repeated letter ("r", "rr") cycles through the names starting with it,
+ * beginning after the current node. A longer query ("rea") stays on the
+ * current node while it still matches, so typing a word doesn't skip past it.
+ * Disabled nodes are never matched, and the search wraps to the top.
+ */
+export function findTypeaheadMatch(
+  visibleNodeIds: readonly string[],
+  names: ReadonlyMap<string, string>,
+  disabledNodesMap: ReadonlyMap<string, boolean>,
+  currentId: string,
+  query: string,
+): string | undefined {
+  if (!query || visibleNodeIds.length === 0) return undefined;
+  const lower = query.toLocaleLowerCase();
+  const repeated = [...lower].every((char) => char === lower[0]);
+  // "rr" cycles like "r"; "rea" searches for the word.
+  const search = repeated ? lower[0] : lower;
+  const currentIndex = Math.max(visibleNodeIds.indexOf(currentId), 0);
+  const start = repeated ? currentIndex + 1 : currentIndex;
+
+  for (let offset = 0; offset < visibleNodeIds.length; offset++) {
+    const id = visibleNodeIds[(start + offset) % visibleNodeIds.length];
+    if (disabledNodesMap.has(id)) continue;
+    const name = names.get(id);
+    if (name?.toLocaleLowerCase().startsWith(search)) return id;
+  }
+  return undefined;
 }

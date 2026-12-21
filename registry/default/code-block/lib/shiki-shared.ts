@@ -1,11 +1,11 @@
 import type { JSX } from "react";
 import type { ShikiTransformer } from "shiki/core";
-import type { BundledLanguage } from "shiki/langs";
 import { toJsxRuntime } from "hast-util-to-jsx-runtime";
 import { Fragment } from "react";
 import { jsx, jsxs } from "react/jsx-runtime";
-import { createHighlighterCore } from "shiki/core";
+import { createHighlighterCore, isSpecialLang } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
+import { bundledLanguages, type BundledLanguage } from "shiki/langs";
 import { createHighlightLinesTransformer } from "./transformers/highlight-lines";
 import { createDiffTransformer } from "./transformers/diff";
 import { createFocusTransformer } from "./transformers/focus";
@@ -21,15 +21,6 @@ const highlighter = createHighlighterCore({
   langs: [], // Load languages on-demand for optimal performance
   engine: createJavaScriptRegexEngine(), // Smaller bundle, faster startup than WASM
 });
-
-// Track loaded languages to avoid redundant imports
-const loadedLanguages = new Set<string>();
-
-// Shiki's built-in no-op grammars. These need no on-demand `shiki/langs/*`
-// import (there is no module for them) — `codeToHast` handles them directly.
-// Used for fenced blocks with no language (file trees, plain output) so they
-// still render in a real <pre> rather than collapsing into inline code.
-const PLAINTEXT_LANGS = new Set(["text", "txt", "plaintext", "plain", "ansi"]);
 
 const BASE_TRANSFORMERS: ShikiTransformer[] = [
   {
@@ -59,21 +50,39 @@ export interface HighlightOptions {
   focusLines?: number[] | string;
 }
 
+// Any string is accepted; names Shiki doesn't bundle render as plain text.
+// `string & {}` keeps editor autocomplete for the bundled names.
+export type HighlightLanguage = BundledLanguage | (string & {});
+
+function isBundledLanguage(lang: string): lang is BundledLanguage {
+  return Object.prototype.hasOwnProperty.call(bundledLanguages, lang);
+}
+
 async function highlightWithLang(
   code: string,
-  lang: BundledLanguage,
+  requestedLang: string,
   options?: HighlightOptions,
 ) {
   // Await the global highlighter promise (per Shiki Next.js docs)
   const instance = await highlighter;
 
-  // Load language dynamically if not already loaded (cached Set for performance).
-  // Plaintext grammars are built in, so skip the import that would 404.
-  if (!PLAINTEXT_LANGS.has(lang) && !loadedLanguages.has(lang)) {
-    // Dynamically import only the specific language module needed
-    const langModule = await import(`shiki/langs/${lang}.mjs`);
-    await instance.loadLanguage(langModule.default);
-    loadedLanguages.add(lang);
+  // Shiki's built-in no-grammar languages (text, plaintext, ansi...) need no
+  // load and keep fenced blocks with no language in a real <pre>. Anything
+  // else Shiki doesn't bundle renders as plain text rather than failing.
+  const lang =
+    isBundledLanguage(requestedLang) || isSpecialLang(requestedLang)
+      ? requestedLang || "text"
+      : "text";
+
+  // `bundledLanguages` maps each name and alias to a lazy `import()` that
+  // every bundler can split into its own chunk (a template-string import of
+  // `shiki/langs/${lang}.mjs` only resolves under webpack/Turbopack).
+  // `getLoadedLanguages()` lists aliases too, so "sh" after "bash" is a no-op.
+  if (
+    isBundledLanguage(lang) &&
+    !instance.getLoadedLanguages().includes(lang)
+  ) {
+    await instance.loadLanguage(bundledLanguages[lang]);
   }
 
   // Build transformers array based on options
@@ -106,18 +115,13 @@ async function highlightWithLang(
 
 export async function highlight(
   code: string,
-  lang: BundledLanguage,
+  lang: HighlightLanguage,
   options?: HighlightOptions,
 ) {
   try {
     return await highlightWithLang(code, lang, options);
   } catch {
-    // If language isn't supported, try with javascript as fallback
-    try {
-      return await highlightWithLang(code, "javascript", options);
-    } catch {
-      // Final fallback to plain text
-      return jsx("pre", { children: code }) as JSX.Element;
-    }
+    // Grammar failed to load or highlight: render the raw code.
+    return jsx("pre", { children: code }) as JSX.Element;
   }
 }

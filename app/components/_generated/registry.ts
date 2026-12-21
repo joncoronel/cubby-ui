@@ -828,9 +828,9 @@ export const componentMetadata = {
     "dependencies": [
       "@base-ui/react@^1.10.0",
       "@icons-pack/react-simple-icons",
-      "shiki",
       "@hugeicons/react",
       "@hugeicons/core-free-icons",
+      "shiki",
       "hast-util-to-jsx-runtime"
     ],
     "examples": {},

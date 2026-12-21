@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
-import type { BundledLanguage } from "shiki/langs";
-import { highlight } from "@/registry/default/code-block/lib/shiki-shared";
+import {
+  highlight,
+  type HighlightLanguage,
+} from "@/registry/default/code-block/lib/shiki-shared";
 
 /** Code this long or shorter shows in full; longer code opens as a peek. */
 export const PEEK_LINES = 6;
@@ -14,7 +16,7 @@ export const PEEK_LINES = 6;
  */
 export async function highlightPeek(
   code: string,
-  language: BundledLanguage,
+  language: HighlightLanguage,
 ): Promise<ReactElement | undefined> {
   const lines = code.trimEnd().split("\n");
   if (lines.length <= PEEK_LINES) return undefined;

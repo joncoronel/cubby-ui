@@ -5,7 +5,6 @@ import {
   CodeBlockCode,
 } from "@/registry/default/code-block/code-block";
 import { highlight } from "@/registry/default/code-block/lib/shiki-shared";
-import type { BundledLanguage } from "shiki/langs";
 
 interface MdxCodeBlockServerProps {
   code: string;
@@ -17,7 +16,7 @@ export async function MdxCodeBlockServer({
   language = "tsx",
 }: MdxCodeBlockServerProps) {
   // Highlight on the server
-  const highlighted = await highlight(code, language as BundledLanguage);
+  const highlighted = await highlight(code, language);
 
   return (
     <div className="not-prose my-4">

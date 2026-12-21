@@ -19,7 +19,6 @@ import {
   SiJavascript,
   SiPython,
 } from "@icons-pack/react-simple-icons";
-import type { BundledLanguage } from "shiki/langs";
 import { Tabs, TabsList, TabsTrigger } from "@/registry/default/tabs/tabs";
 import {
   ScrollArea,
@@ -146,7 +145,7 @@ function CodeBlock({
 
   useLayoutEffect(() => {
     if (!initial) {
-      const normalizedLanguage = (language as BundledLanguage) || "javascript";
+      const normalizedLanguage = language || "javascript";
       void highlight(code, normalizedLanguage, {
         highlightLines,
         showDiff,

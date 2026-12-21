@@ -5,7 +5,6 @@ import {
   CodeBlockCode,
 } from "@/registry/default/code-block/code-block";
 import { highlight } from "@/registry/default/code-block/lib/shiki-shared";
-import type { BundledLanguage } from "shiki/langs";
 
 // Helper to extract text from React children recursively
 function extractText(children: ReactNode): string {
@@ -51,7 +50,7 @@ export async function MdxPreServer({
   }
 
   // Server-side highlight
-  const highlighted = await highlight(code, language as BundledLanguage);
+  const highlighted = await highlight(code, language);
 
   // A plain-text block drawn with box characters is a parts diagram (the
   // Composition sections), not code to paste, so it has no copy button.

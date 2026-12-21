@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { ComponentPreview } from "./component-preview";
 import { highlight } from "@/registry/default/code-block/lib/shiki-shared";
 import { highlightPeek } from "./code-peek-lines";
-import type { BundledLanguage } from "shiki/langs";
 import { exampleRegistry } from "@/app/components/_generated/registry";
 
 interface ComponentPreviewServerProps {
@@ -43,10 +42,10 @@ export async function ComponentPreviewServer({
     ).default;
 
     const highlightedCode = sourceCode
-      ? await highlight(sourceCode, language as BundledLanguage)
+      ? await highlight(sourceCode, language)
       : undefined;
     const peekCode = sourceCode
-      ? await highlightPeek(sourceCode, language as BundledLanguage)
+      ? await highlightPeek(sourceCode, language)
       : undefined;
 
     return (
@@ -63,14 +62,8 @@ export async function ComponentPreviewServer({
 
   // If we have source code, await highlighting before passing to client
   if (sourceCode) {
-    const highlightedCode = await highlight(
-      sourceCode,
-      language as BundledLanguage,
-    );
-    const peekCode = await highlightPeek(
-      sourceCode,
-      language as BundledLanguage,
-    );
+    const highlightedCode = await highlight(sourceCode, language);
+    const peekCode = await highlightPeek(sourceCode, language);
 
     return (
       <ComponentPreview

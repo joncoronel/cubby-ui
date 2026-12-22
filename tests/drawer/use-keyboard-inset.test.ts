@@ -164,6 +164,21 @@ describe("useKeyboardInset", () => {
       expect(meta.content).toBe(VIEWPORT);
     });
 
+    it("ignores the height left over from an earlier keyboard", () => {
+      keyboardHeight = 342;
+      const { result } = renderHook(() => useKeyboardInset(true, true));
+      act(() => notify());
+      expect(result.current.height).toBe(0);
+
+      for (const height of [0, 342]) {
+        act(() => {
+          keyboardHeight = height;
+          notify();
+        });
+        expect(result.current.height).toBe(height);
+      }
+    });
+
     it("follows the keyboard without waiting", () => {
       const { result } = renderHook(() => useKeyboardInset(true, true));
       act(() => {

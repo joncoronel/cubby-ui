@@ -49,20 +49,38 @@ function overlayKeyboard(): () => void {
   };
 }
 
+interface KeyboardProbe {
+  /** As tall as the keyboard that overlays the page. */
+  element: HTMLElement;
+  getHeight: () => number;
+}
+
 /**
- * An element as tall as the keyboard that overlays the page, or null in browsers
- * that don't share its height (anything but Chromium).
+ * Measures the keyboard that overlays the page. Null in browsers that don't
+ * share its height (anything but Chromium).
  */
-function createKeyboardProbe(): HTMLElement | null {
-  const probe = document.createElement("div");
-  probe.setAttribute("aria-hidden", "true");
-  probe.style.cssText =
+function createKeyboardProbe(): KeyboardProbe | null {
+  const element = document.createElement("div");
+  element.setAttribute("aria-hidden", "true");
+  element.style.cssText =
     "position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:env(keyboard-inset-height,1px)";
-  document.body.append(probe);
+  document.body.append(element);
   // Unsupported, it falls back to 1px.
-  if (probe.offsetHeight !== 1) return probe;
-  probe.remove();
-  return null;
+  if (element.offsetHeight === 1) {
+    element.remove();
+    return null;
+  }
+
+  // Chrome only updates the height while the keyboard overlays the page. After a
+  // drawer that closed along with its keyboard, it's left over until it changes.
+  let leftover = overlayCount > 0 ? 0 : element.offsetHeight;
+  const getHeight = (): number => {
+    const height = element.offsetHeight;
+    if (height === leftover) return 0;
+    leftover = 0;
+    return height;
+  };
+  return { element, getHeight };
 }
 
 /**
@@ -74,7 +92,7 @@ export function useKeyboardInset(
   open: boolean,
 ): KeyboardInset {
   const [keyboard, setKeyboard] = React.useState(CLOSED);
-  const probeRef = React.useRef<HTMLElement | null>(null);
+  const probeRef = React.useRef<KeyboardProbe | null>(null);
 
   // Otherwise the browser pans the page to the focused field while the drawer
   // moves, and the two add up. Lasts until the drawer has unmounted: handing the
@@ -87,7 +105,7 @@ export function useKeyboardInset(
     const restore = overlayKeyboard();
     return () => {
       probeRef.current = null;
-      probe.remove();
+      probe.element.remove();
       restore();
     };
   }, [enabled]);
@@ -108,7 +126,7 @@ export function useKeyboardInset(
       const covered = Math.round(
         Math.max(
           window.innerHeight - visualViewport.height,
-          probe?.offsetHeight ?? 0,
+          probe?.getHeight() ?? 0,
         ),
       );
       const isOpen = covered > MIN_KEYBOARD_HEIGHT;
@@ -155,7 +173,7 @@ export function useKeyboardInset(
     visualViewport.addEventListener("resize", handleChange);
     visualViewport.addEventListener("scroll", handleChange);
     const observer = probe && new ResizeObserver(update);
-    if (probe) observer?.observe(probe);
+    if (probe) observer?.observe(probe.element);
     return () => {
       clearTimeout(timer);
       observer?.disconnect();

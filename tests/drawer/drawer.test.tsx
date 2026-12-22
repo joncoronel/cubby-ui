@@ -153,6 +153,27 @@ describe("Drawer", () => {
     expect(getVisible()).toBe(DRAWER);
   });
 
+  it("leaves a swiped side drawer alone when only its height changes", () => {
+    let resize = (): void => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    render(<TestDrawer defaultOpen direction="right" />);
+    const scrollTo = vi.spyOn(getViewport(), "scrollTo");
+    // Android Chrome's toolbar slides in on the downward part of a swipe.
+    getViewport().scrollLeft = 80;
+    act(() => resize());
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
   it("springs back when a controlled parent refuses to close", () => {
     const onOpenChange = vi.fn();
     render(<TestDrawer open onOpenChange={onOpenChange} />);

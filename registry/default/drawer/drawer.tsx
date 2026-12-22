@@ -583,9 +583,12 @@ function DrawerSurface({
           className={cn(
             "group/drawer fixed inset-x-0 z-50 outline-hidden",
             modal !== true && "pointer-events-none",
+            // Only the swipe axis pans. Dragging across it would pull the
+            // browser's toolbar in and resize the page.
+            "touch-pinch-zoom",
             isVertical
-              ? "touch-[pan-y_pinch-zoom] overflow-x-hidden overflow-y-auto"
-              : "touch-[pan-x_pinch-zoom] top-0 overflow-x-auto overflow-y-hidden",
+              ? "touch-pan-y overflow-x-hidden overflow-y-auto"
+              : "top-0 touch-pan-x overflow-x-auto overflow-y-hidden",
             direction === "bottom" &&
               (modal === true
                 ? "top-[calc(-1*var(--drawer-buffer))] bottom-0"
@@ -868,7 +871,12 @@ function DrawerBody({
         nativeScroll={nativeScroll}
         // Chains to the drawer, so a swipe past either end moves it.
         overscrollBehavior="auto"
-        viewportClassName={cn(isLocked && "overflow-hidden!")}
+        viewportClassName={cn(
+          isLocked && "overflow-hidden!",
+          // Only sideways in a side drawer: past its top, the browser's toolbar
+          // would follow.
+          getAxis(direction) === "x" && "overscroll-y-contain",
+        )}
       >
         <div className="relative">
           <div

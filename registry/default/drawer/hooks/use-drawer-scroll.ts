@@ -399,6 +399,9 @@ export function useDrawerScroll(
     const sync = (animate: boolean): void => {
       // A resize on the way out must not pull the drawer back.
       if (!optionsRef.current.open) return;
+      // Nor may the browser's toolbar, which only changes a side drawer's height,
+      // pull it back in the middle of a swipe.
+      if (animate && axis === "x" && !isResizing()) return;
       const previous = geometryRef.current;
       const previousSize = previous && getActiveSize(previous);
       const geometry = measure();
@@ -449,6 +452,7 @@ export function useDrawerScroll(
     getActiveSize,
     settleBodies,
     getPosition,
+    isResizing,
     scrollToPosition,
     reportState,
   ]);

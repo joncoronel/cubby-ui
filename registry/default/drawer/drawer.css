@@ -340,6 +340,7 @@
   }
   [data-slot="drawer-overlay"]::before {
     animation-name: drawer-tint;
+    animation-timing-function: linear(0, var(--drawer-tint-stop, 0 0%), 1);
     animation-range: var(--drawer-runway) calc(100% - var(--drawer-overscroll));
   }
   :is([data-direction="top"], [data-direction="left"])

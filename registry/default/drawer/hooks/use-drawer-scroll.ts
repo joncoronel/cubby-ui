@@ -121,7 +121,7 @@ function getBodyScrollers(root: HTMLElement): BodyScroller[] {
   );
   return Array.from(reaches).flatMap((reach) => {
     const viewport = reach.closest<HTMLElement>(
-      "[data-slot=scroll-area-viewport]",
+      "[data-slot=scroll-area-viewport], [data-native-scroll]",
     );
     const content = reach.previousElementSibling;
     if (!viewport || !(content instanceof HTMLElement)) return [];
@@ -141,9 +141,12 @@ interface Hold {
 
 const holds = new WeakMap<HTMLElement, Hold>();
 
-function getHold({ viewport, content, max }: BodyScroller): Hold {
+function getHold(
+  { viewport, content, max }: BodyScroller,
+  isMoving: boolean,
+): Hold {
   const hold = holds.get(content);
-  if (hold && hold.debt > 0) return hold;
+  if (hold && (isMoving || hold.debt > 0)) return hold;
   return { excess: Math.max(0, viewport.scrollTop - max), debt: 0 };
 }
 
@@ -194,7 +197,9 @@ export function useDrawerScroll(
     timer: undefined as ReturnType<typeof setTimeout> | undefined,
     /** Px on screen at the last scroll event. */
     visible: 0,
-    /** Opening further, by hand or on its own. */
+    /** Between snap points, by hand or on its own. */
+    moving: false,
+    /** Opening further while it moves. */
     rising: false,
   });
 
@@ -268,7 +273,16 @@ export function useDrawerScroll(
     style.setProperty("--drawer-size", `${size}px`);
     style.setProperty("--drawer-first-snap", `${visible[0]}px`);
     style.setProperty("--drawer-last-snap", `${visible.at(-1)}px`);
-    style.setProperty("--drawer-blur-start", `${visible.at(-2) ?? 0}px`);
+    const blurStart = visible.at(-2) ?? 0;
+    style.setProperty("--drawer-blur-start", `${blurStart}px`);
+    // Squeezed by the keyboard, a partly open drawer fills more of its size. The
+    // tint still goes by the size from before, or it would jump.
+    const fullSize =
+      parseFloat(style.getPropertyValue("--drawer-full-size")) || size;
+    style.setProperty(
+      "--drawer-tint-stop",
+      `${blurStart / (fullSize || 1)} ${(100 * blurStart) / (size || 1)}%`,
+    );
 
     // Read after the runway is set, since it moves bottom and right drawers.
     const offset = axis === "y" ? slot.offsetTop : slot.offsetLeft;
@@ -406,7 +420,7 @@ export function useDrawerScroll(
 
       const scrollers = getBodyScrollers(scope).map((scroller) => {
         const { scrollTop } = scroller.viewport;
-        const hold = getHold(scroller);
+        const hold = getHold(scroller, gestureRef.current.moving);
         const held = Math.max(0, hold.excess - hidden);
         const shown = scrollTop + hold.debt - held;
         const target = Math.min(shown, scroller.max + reach);
@@ -427,6 +441,7 @@ export function useDrawerScroll(
             : { ...hold, debt: hold.debt + scrollTop - viewport.scrollTop },
         );
       }
+      if (visible === undefined) gestureRef.current.moving = false;
     },
     [getActiveSize, setReach],
   );
@@ -604,6 +619,7 @@ export function useDrawerScroll(
       if (!geometry || isResizing()) return;
       const { snaps, closed, exit, size } = geometry;
       const position = getPosition();
+      gesture.moving = true;
 
       if (gesture.paused !== null) {
         if (!isPauseSettled()) {
@@ -615,16 +631,19 @@ export function useDrawerScroll(
         }
       }
 
-      // On its way down, the content can already be scrolled to its end. Waiting
-      // for the drawer to settle would send a quick swipe to the drawer instead.
+      // On its way down, the content can already be scrolled as far as the next
+      // snap point allows. Waiting for the drawer to settle would send a quick
+      // swipe to the drawer instead.
       const visible = getVisible(geometry);
       gesture.rising = visible > gesture.visible;
       gesture.visible = visible;
       if (!gesture.rising && size - visible > reachRef.current + 2) {
-        const lowest = Math.min(
-          ...snaps.map((snap) => Math.abs(snap - closed)),
+        const sizes = snaps.map((snap) => Math.abs(snap - closed));
+        const next = Math.max(
+          Math.min(...sizes),
+          ...sizes.filter((s) => s <= visible + 2),
         );
-        setReach(Math.max(0, size - lowest));
+        setReach(Math.max(0, size - next));
       }
 
       if (gesture.timer !== undefined || !hasScrollEnd) scheduleSettle();
@@ -666,9 +685,12 @@ export function useDrawerScroll(
       const body = event.target;
       if (body === viewport) return;
       if (isPauseSettled()) resume();
+      // Publishing lands a frame late, which shakes if the hold is in effect. So
+      // it keeps still along with the drawer, and `settleBodies` catches up.
+      if (gesture.moving) return;
       for (const scroller of getBodyScrollers(viewport)) {
         if (scroller.viewport === body) {
-          publishHold(scroller, getHold(scroller));
+          publishHold(scroller, getHold(scroller, false));
         }
       }
     };
@@ -830,6 +852,7 @@ export function useDrawerScroll(
       gesture.timer = undefined;
       gesture.goal = null;
       gesture.paused = null;
+      gesture.moving = false;
       gesture.held = false;
       gesture.settleOnRelease = false;
       gesture.dismissRequested = false;

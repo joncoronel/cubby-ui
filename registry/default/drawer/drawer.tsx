@@ -822,6 +822,19 @@ function DrawerDescription({
   );
 }
 
+/**
+ * Keeps a swipe to the content once that is scrolled to its end, so the browser
+ * stretches it. Content at its top, or too short to scroll, still moves the
+ * drawer, which a fixed `overscroll-behavior` would prevent.
+ */
+function containAtEnd({ target }: React.UIEvent<HTMLElement>): void {
+  if (!(target instanceof HTMLElement)) return;
+  if (!target.querySelector("[data-slot=drawer-body-content]")) return;
+  const { scrollTop, scrollHeight, clientHeight } = target;
+  const isAtEnd = scrollTop > 0 && scrollHeight - clientHeight - scrollTop <= 1;
+  target.style.overscrollBehaviorY = isAtEnd ? "contain" : "";
+}
+
 function DrawerBody({
   className,
   nativeScroll = false,
@@ -830,6 +843,7 @@ function DrawerBody({
   persistScrollbar,
   hideScrollbar,
   scrollLock = false,
+  expandAtEnd = true,
   children,
   ...props
 }: React.ComponentProps<"div"> & {
@@ -839,6 +853,11 @@ function DrawerBody({
    * content moves the drawer.
    */
   scrollLock?: boolean;
+  /**
+   * Whether swiping up on content that is scrolled to its end opens a bottom
+   * drawer further. Otherwise the content stretches and the drawer stays put.
+   */
+  expandAtEnd?: boolean;
 } & Pick<
     ScrollAreaProps,
     "fadeEdges" | "scrollbarGutter" | "persistScrollbar" | "hideScrollbar"
@@ -853,6 +872,9 @@ function DrawerBody({
     <div
       data-slot="drawer-body"
       data-reach={hasReach || undefined}
+      onScrollCapture={
+        direction === "bottom" && !expandAtEnd ? containAtEnd : undefined
+      }
       className={cn(
         // z-0: stays below sticky footer during iOS Safari enter animation.
         "relative z-0 flex min-h-0 flex-1 flex-col overflow-hidden",

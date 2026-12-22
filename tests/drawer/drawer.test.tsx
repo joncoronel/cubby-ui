@@ -10,6 +10,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Drawer,
+  DrawerBody,
   DrawerClose,
   DrawerContent,
   DrawerHandle,
@@ -265,6 +266,34 @@ describe("Drawer", () => {
     expect(getReach()).toBe("0px");
   });
 
+  it("only gives the body the range of the next snap point down", () => {
+    render(
+      <TestDrawer
+        defaultOpen
+        snapPoints={["100px", "300px", 1]}
+        defaultSnapPoint={1}
+      />,
+    );
+    dragTo(400);
+    expect(getReach()).toBe("200px");
+    dragTo(250);
+    expect(getReach()).toBe("400px");
+  });
+
+  it("keeps the backdrop's tint while the keyboard squeezes the drawer", () => {
+    const { rerender } = render(
+      <TestDrawer defaultOpen snapPoints={["150px", 1]} />,
+    );
+    const { style } = document.querySelector<HTMLElement>(
+      "[data-slot=drawer-scope]",
+    )!;
+    style.setProperty("--drawer-full-size", `${DRAWER}px`);
+    drawerSize = 250;
+    rerender(<TestDrawer defaultOpen snapPoints={["200px", 1]} />);
+    // As dark as 200 of the 500px it had before, though 80% of it is showing.
+    expect(style.getPropertyValue("--drawer-tint-stop")).toBe("0.4 80%");
+  });
+
   describe("touched while it moves to another snap point", () => {
     function openHalfway(): ReturnType<typeof vi.fn> {
       const scrollTo = vi.fn();
@@ -371,6 +400,42 @@ describe("Drawer", () => {
       deltaY: -100,
     });
     expect(wasAllowed).toBe(false);
+  });
+});
+
+describe("DrawerBody", () => {
+  function scrollBody(scrollTop: number): string {
+    const body = document.querySelector<HTMLElement>(
+      "[data-slot=scroll-area-viewport]",
+    )!;
+    vi.spyOn(body, "clientHeight", "get").mockReturnValue(200);
+    vi.spyOn(body, "scrollHeight", "get").mockReturnValue(500);
+    body.scrollTop = scrollTop;
+    fireEvent.scroll(body);
+    return body.style.overscrollBehaviorY;
+  }
+
+  function renderBody(expandAtEnd?: boolean): void {
+    render(
+      <Drawer defaultOpen snapPoints={[0.4, 1]}>
+        <DrawerContent>
+          <DrawerTitle>Title</DrawerTitle>
+          <DrawerBody expandAtEnd={expandAtEnd}>Content</DrawerBody>
+        </DrawerContent>
+      </Drawer>,
+    );
+  }
+
+  it("hands a swipe past its end to the drawer", () => {
+    renderBody();
+    expect(scrollBody(300)).toBe("");
+  });
+
+  it("keeps it with `expandAtEnd={false}`, but only at the end", () => {
+    renderBody(false);
+    expect(scrollBody(300)).toBe("contain");
+    expect(scrollBody(150)).toBe("");
+    expect(scrollBody(0)).toBe("");
   });
 });
 

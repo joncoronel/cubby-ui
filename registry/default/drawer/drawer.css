@@ -51,6 +51,41 @@
   --drawer-overscroll: 0px;
 }
 
+/* The keyboard lifts a bottom drawer with padding, which shortens the scrollport
+ * for everything in it. The track still runs to the screen's edge, so the
+ * drawer's surface continues behind the keyboard. */
+[data-direction="bottom"] {
+  > [data-slot="drawer-viewport"] {
+    padding-bottom: var(--drawer-lift);
+  }
+  [data-slot="drawer-track"] {
+    margin-bottom: calc(-1 * var(--drawer-lift));
+  }
+  [data-slot="drawer-overscroll"] {
+    height: calc(var(--drawer-overscroll) + var(--drawer-lift));
+  }
+  [data-slot="drawer-bleed"] {
+    inset: calc(100% - 1px) 0 auto;
+    height: calc(100% + var(--drawer-lift));
+  }
+}
+
+/* A sticky footer covers the content below it too, which shows while the drawer
+ * slides down from above the keyboard. */
+[data-direction="bottom"] [data-slot="drawer-footer"]::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% - 1px) 0 auto;
+  height: 100lvh;
+  background: inherit;
+  pointer-events: none;
+}
+
+/* The scrollport can still resize during the exit, and must not snap. */
+[data-slot="drawer-viewport"][data-closed] {
+  scroll-snap-type: none !important;
+}
+
 [data-slot="drawer-viewport"] {
   container-type: size;
   /* Scroll offsets are physical, so right-to-left pages must not flip them.
@@ -210,10 +245,6 @@
   background: inherit;
   pointer-events: none;
 
-  [data-direction="bottom"] & {
-    inset: calc(100% - 1px) 0 auto;
-    height: 100%;
-  }
   [data-direction="top"] & {
     inset: auto 0 calc(100% - 1px);
     height: 100%;

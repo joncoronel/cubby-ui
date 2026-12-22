@@ -14,8 +14,15 @@ export function isInverted(direction: DrawerDirection): boolean {
   return direction === "top" || direction === "left";
 }
 
+/**
+ * Fractions count from the drawer's own size (`100%`). While the keyboard
+ * squeezes it, `--drawer-full-size` holds the size it had before, so a partly
+ * open drawer doesn't shrink along.
+ */
 export function snapPointToLength(snapPoint: SnapPoint): string {
-  return typeof snapPoint === "number" ? `${snapPoint * 100}%` : snapPoint;
+  return typeof snapPoint === "number"
+    ? `calc(${snapPoint} * var(--drawer-full-size, 100%))`
+    : snapPoint;
 }
 
 /** Falls back to the last snap point when the value is null or unknown. */

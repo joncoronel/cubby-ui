@@ -19,9 +19,7 @@ const VELOCITY_WINDOW = 80;
 /** Resizes closer together than this are already an animation of their own. */
 const RESIZE_BURST = 100;
 
-/** Match the popup's own enter and exit transition. */
 const EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
-const EXIT_DURATION = 400;
 
 /** Pressing these with a mouse never starts a drag. */
 const NO_DRAG_SELECTOR = [
@@ -44,6 +42,8 @@ interface Geometry {
   snaps: number[];
   /** Scroll position at which the drawer is fully off screen. */
   closed: number;
+  /** Where the drawer starts in the scroll content. */
+  start: number;
   /** Size of the drawer along the swipe axis. */
   size: number;
   /** Size of the scrollport along the swipe axis. */
@@ -68,8 +68,7 @@ export interface UseDrawerScrollOptions {
   activeIndex: number;
   dismissible: boolean;
   sequentialSnap: boolean;
-  /** How far the keyboard lifts the drawer, in px. */
-  keyboardInset: number;
+  isKeyboardOpen: boolean;
   onActiveIndexChange: (index: number) => void;
   /** Asks to close. The owner may refuse, and the drawer then springs back. */
   onDismiss: () => void;
@@ -91,6 +90,11 @@ function prefersReducedMotion(): boolean {
 
 function supportsScrollTimeline(): boolean {
   return CSS.supports("animation-timeline", "scroll()");
+}
+
+/** How far the keyboard lifts a bottom drawer. */
+function getLift({ viewport, start }: Geometry): number {
+  return viewport - start;
 }
 
 interface BodyScroller {
@@ -133,7 +137,7 @@ function publishExcess({ viewport, content, max }: BodyScroller): void {
 export function useDrawerScroll(
   options: UseDrawerScrollOptions,
 ): UseDrawerScrollReturn {
-  const { viewportRef, open, direction, snapKey, activeIndex, keyboardInset } =
+  const { viewportRef, open, direction, snapKey, activeIndex, isKeyboardOpen } =
     options;
 
   const scopeRef = React.useRef<HTMLDivElement>(null);
@@ -204,7 +208,8 @@ export function useDrawerScroll(
     );
     const snaps = Array.from(markers, (marker) => {
       const offset = axis === "y" ? marker.offsetTop : marker.offsetLeft;
-      return start + offset - (inverted ? 0 : viewportSize);
+      // Bottom and right markers snap one scrollport early, which is `start`.
+      return inverted ? start + offset : offset;
     });
     const closed = inverted ? start + size : 0;
 
@@ -217,7 +222,13 @@ export function useDrawerScroll(
     style.setProperty("--drawer-last-snap", `${visible.at(-1)}px`);
     style.setProperty("--drawer-blur-start", `${visible.at(-2) ?? 0}px`);
 
-    geometryRef.current = { snaps, closed, size, viewport: viewportSize };
+    geometryRef.current = {
+      snaps,
+      closed,
+      start,
+      size,
+      viewport: viewportSize,
+    };
     return geometryRef.current;
   }, [viewportRef, axis, inverted]);
 
@@ -335,6 +346,17 @@ export function useDrawerScroll(
     [getActiveSize],
   );
 
+  // Still the size from before the keyboard: nothing has been measured since.
+  React.useLayoutEffect(() => {
+    const style = scopeRef.current?.style;
+    const size = geometryRef.current?.size;
+    if (!isKeyboardOpen || !style || size === undefined) return;
+    style.setProperty("--drawer-full-size", `${size}px`);
+    return () => {
+      style.removeProperty("--drawer-full-size");
+    };
+  }, [isKeyboardOpen]);
+
   // Keep the drawer on its snap point through every resize of its content or
   // of the viewport (rotation, keyboard), sliding to a new size when only the
   // content changed.
@@ -365,16 +387,18 @@ export function useDrawerScroll(
       const now = performance.now();
       const isBurst = now - lastResize < RESIZE_BURST;
       lastResize = now;
-      const delta = previousSize === null ? 0 : size - previousSize;
-      if (
-        !animate ||
-        isBurst ||
-        Math.abs(delta) < 8 ||
-        previous?.viewport !== geometry.viewport ||
-        prefersReducedMotion()
-      ) {
-        return;
-      }
+      if (!animate || !previous || previousSize === null) return;
+
+      // Slide from the old edge to the new one when the content or the keyboard
+      // moved it, but not when the window did.
+      const wasLifted = getLift(previous) !== getLift(geometry);
+      const wasWindow = previous.viewport !== geometry.viewport;
+      if (!wasLifted && (isBurst || wasWindow)) return;
+
+      const shift = inverted ? 0 : previous.start - geometry.start;
+      const delta = size - previousSize + shift;
+      if (Math.abs(delta) < 8 || prefersReducedMotion()) return;
+
       const from = `${inverted ? -delta : delta}px`;
       frameRef.current?.animate(
         { translate: [axis === "y" ? `0 ${from}` : from, "0"] },
@@ -402,30 +426,20 @@ export function useDrawerScroll(
 
   // Bring the scroll position in line with the state.
   const wasOpenRef = React.useRef(open);
-  const keyboardInsetRef = React.useRef(keyboardInset);
   React.useLayoutEffect(() => {
     const viewport = viewportRef.current;
     const geometry = geometryRef.current;
     if (!viewport || !geometry) return;
 
     const justOpened = open && !wasOpenRef.current;
-    const justClosed = !open && wasOpenRef.current;
     wasOpenRef.current = open;
-
-    // Closing drops the lift above the keyboard at once. Take that distance as
-    // part of the exit, so the drawer leaves from where it was.
-    const lift = keyboardInsetRef.current;
-    if (justClosed && lift > 0 && !prefersReducedMotion()) {
-      frameRef.current?.animate(
-        { translate: [`0 ${-lift}px`, "0"] },
-        { duration: EXIT_DURATION, easing: EASING },
-      );
-    }
 
     const size = getActiveSize(geometry);
     const visible = Math.abs(getPosition() - geometry.closed);
-    // The exit has to clear whatever is on screen, even mid-drag.
-    const offset = open ? size : Math.max(size, visible);
+    // The exit has to clear whatever is on screen, even mid-drag, and the space
+    // the keyboard lifted the drawer by.
+    const lift = inverted ? 0 : getLift(geometry);
+    const offset = open ? size : Math.max(size, visible) + lift;
     scopeRef.current?.style.setProperty("--drawer-offset", `${offset}px`);
 
     if (!open || gestureRef.current.held || isResizing()) return;
@@ -440,17 +454,13 @@ export function useDrawerScroll(
     open,
     activeIndex,
     settleCount,
+    inverted,
     getActiveSize,
     settleBodies,
     getPosition,
     isResizing,
     scrollToPosition,
   ]);
-
-  // After the effect above, which needs the lift from before the change.
-  React.useLayoutEffect(() => {
-    keyboardInsetRef.current = keyboardInset;
-  }, [keyboardInset]);
 
   React.useEffect(() => {
     const viewport = viewportRef.current;

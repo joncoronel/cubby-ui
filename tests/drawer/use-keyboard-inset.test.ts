@@ -35,14 +35,23 @@ function apply({ inner, client, visual, offsetTop = 0, scale = 1 }: Viewport) {
   visualViewport.scale = scale;
 }
 
-function resizeTo(viewport: Viewport): void {
+function step(viewport: Viewport): void {
   act(() => {
     apply(viewport);
     visualViewport.dispatchEvent(new Event("resize"));
   });
 }
 
+/** Resizes, then waits for the viewport to count as settled. */
+function resizeTo(viewport: Viewport): void {
+  step(viewport);
+  act(() => {
+    vi.advanceTimersByTime(100);
+  });
+}
+
 beforeEach(() => {
+  vi.useFakeTimers();
   visualViewport = Object.assign(new EventTarget(), {
     height: 0,
     offsetTop: 0,
@@ -50,27 +59,30 @@ beforeEach(() => {
   });
   vi.stubGlobal("visualViewport", visualViewport);
   apply(TOOLBAR_SHOWN);
+  // Not Chromium: the probe for the keyboard's height keeps its 1px fallback.
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(1);
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
 describe("useKeyboardInset", () => {
   it("reports the keyboard once it opens", () => {
-    const { result } = renderHook(() => useKeyboardInset(true));
-    expect(result.current).toEqual({ height: 0, inset: 0 });
+    const { result } = renderHook(() => useKeyboardInset(true, true));
+    expect(result.current).toEqual({ height: 0, room: 0, inset: 0 });
 
     resizeTo({ visual: 383 });
-    expect(result.current).toEqual({ height: 344, inset: 344 });
+    expect(result.current).toEqual({ height: 344, room: 383, inset: 344 });
 
     resizeTo({ visual: 727 });
-    expect(result.current).toEqual({ height: 0, inset: 0 });
+    expect(result.current).toEqual({ height: 0, room: 0, inset: 0 });
   });
 
   it("ignores the browser's own bars and pinch zoom", () => {
-    const { result } = renderHook(() => useKeyboardInset(true));
+    const { result } = renderHook(() => useKeyboardInset(true, true));
     resizeTo({ visual: 660 });
     expect(result.current.height).toBe(0);
     resizeTo({ visual: 300, scale: 2 });
@@ -78,31 +90,119 @@ describe("useKeyboardInset", () => {
   });
 
   it("only lifts by what a panned page leaves covered", () => {
-    const { result } = renderHook(() => useKeyboardInset(true));
+    const { result } = renderHook(() => useKeyboardInset(true, true));
     // Less than the keyboard threshold, but still covered.
     resizeTo({ visual: 383, offsetTop: 284 });
-    expect(result.current).toEqual({ height: 344, inset: 60 });
+    expect(result.current).toEqual({ height: 344, room: 383, inset: 60 });
     resizeTo({ visual: 383, offsetTop: 344 });
-    expect(result.current).toEqual({ height: 344, inset: 0 });
+    expect(result.current).toEqual({ height: 344, room: 383, inset: 0 });
   });
 
   it("adds the toolbar that Android Chrome brings back unreported", () => {
     apply(TOOLBAR_HIDDEN);
-    const { result } = renderHook(() => useKeyboardInset(true));
+    const { result } = renderHook(() => useKeyboardInset(true, true));
     resizeTo({ visual: 792 });
     expect(result.current.height).toBe(0);
 
     resizeTo({ inner: 798, client: 798, visual: 454, offsetTop: 344 });
-    expect(result.current).toEqual({ height: 415, inset: 71 });
+    expect(result.current).toEqual({ height: 415, room: 383, inset: 71 });
   });
 
-  it("keeps the height but drops the lift once disabled", () => {
+  describe("when the keyboard can overlay the page", () => {
+    const VIEWPORT = "width=device-width, initial-scale=1";
+    let keyboardHeight = 0;
+    let notify: () => void;
+    let meta: HTMLMetaElement;
+
+    beforeEach(() => {
+      keyboardHeight = 0;
+      // Chromium resolves env(keyboard-inset-height), so the probe has its height.
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+        () => keyboardHeight,
+      );
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: () => void) {
+            notify = callback;
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+      meta = document.createElement("meta");
+      meta.name = "viewport";
+      meta.content = VIEWPORT;
+      document.head.append(meta);
+    });
+
+    afterEach(() => {
+      meta.remove();
+    });
+
+    it("takes over from the browser until the drawer has unmounted", () => {
+      const { rerender, unmount } = renderHook(
+        ({ open }) => useKeyboardInset(true, open),
+        { initialProps: { open: true } },
+      );
+      expect(meta.content).toBe(
+        `${VIEWPORT}, interactive-widget=overlays-content`,
+      );
+      rerender({ open: false });
+      expect(meta.content).toContain("overlays-content");
+      unmount();
+      expect(meta.content).toBe(VIEWPORT);
+      expect(document.querySelector("[style*=keyboard-inset]")).toBeNull();
+    });
+
+    it("hands back once the last drawer closes, in any order", () => {
+      const first = renderHook(() => useKeyboardInset(true, true));
+      const second = renderHook(() => useKeyboardInset(true, true));
+      first.unmount();
+      expect(meta.content).toContain("overlays-content");
+      second.unmount();
+      expect(meta.content).toBe(VIEWPORT);
+    });
+
+    it("follows the keyboard without waiting", () => {
+      const { result } = renderHook(() => useKeyboardInset(true, true));
+      act(() => {
+        keyboardHeight = 342;
+        notify();
+      });
+      expect(result.current).toEqual({ height: 342, room: 385, inset: 342 });
+    });
+  });
+
+  it("waits for a panning page to stop", () => {
+    apply(TOOLBAR_HIDDEN);
+    let renders = 0;
+    const { result } = renderHook(() => {
+      renders++;
+      return useKeyboardInset(true, true);
+    });
+    const before = renders;
+    for (const offsetTop of [0, 24, 92, 257]) {
+      step({ client: 798, visual: 401, offsetTop });
+      act(() => {
+        vi.advanceTimersByTime(16);
+      });
+    }
+    expect(renders).toBe(before);
+    expect(result.current.height).toBe(0);
+
+    resizeTo({ visual: 454, offsetTop: 344 });
+    expect(result.current).toEqual({ height: 415, room: 383, inset: 71 });
+  });
+
+  it("keeps its last values once closed", () => {
     const { result, rerender } = renderHook(
-      ({ enabled }) => useKeyboardInset(enabled),
-      { initialProps: { enabled: true } },
+      ({ open }) => useKeyboardInset(true, open),
+      { initialProps: { open: true } },
     );
     resizeTo({ visual: 383 });
-    rerender({ enabled: false });
-    expect(result.current).toEqual({ height: 344, inset: 0 });
+    rerender({ open: false });
+    resizeTo({ visual: 727 });
+    expect(result.current).toEqual({ height: 344, room: 383, inset: 344 });
   });
 });

@@ -372,7 +372,7 @@ const drawerContentVariants = cva(
         variant: "default",
         direction: "bottom",
         class:
-          "max-h-[min(95dvh,calc(100dvh-var(--drawer-keyboard)-1rem))] rounded-t-2xl pb-(--safe-bottom)",
+          "max-h-[min(95dvh,calc(var(--drawer-room)-1rem))] rounded-t-2xl pb-(--safe-bottom)",
       },
       {
         variant: "default",
@@ -383,8 +383,7 @@ const drawerContentVariants = cva(
       {
         variant: "floating",
         direction: "bottom",
-        class:
-          "max-h-[calc(100dvh-var(--drawer-keyboard)-2rem)] w-[calc(100%-2rem)]",
+        class: "max-h-[calc(var(--drawer-room)-2rem)] w-[calc(100%-2rem)]",
       },
       {
         variant: "floating",
@@ -492,7 +491,8 @@ function DrawerSurface({
   const popupRef = React.useRef<HTMLDivElement>(null);
 
   const keyboard = useKeyboardInset(
-    open && repositionInputs && direction === "bottom",
+    repositionInputs && direction === "bottom",
+    open,
   );
   const { stackValue, reportOwnState } = useDrawerStack(popupRef, open);
 
@@ -504,7 +504,7 @@ function DrawerSurface({
     activeIndex: activeSnapPointIndex,
     dismissible,
     sequentialSnap,
-    keyboardInset: keyboard.inset,
+    isKeyboardOpen: keyboard.height > 0,
     onActiveIndexChange: (index) => setActiveSnapPoint(snapPoints[index]),
     onDismiss: dismissBySwipe,
     onScrollStateChange: reportOwnState,
@@ -549,7 +549,10 @@ function DrawerSurface({
         data-overscroll={overscroll || undefined}
         style={
           {
-            "--drawer-keyboard": `${keyboard.height}px`,
+            // In px, so that it holds while the page resizes under a closing drawer.
+            "--drawer-room":
+              keyboard.height > 0 ? `${keyboard.room}px` : "100dvh",
+            "--drawer-lift": `${keyboard.inset}px`,
             "--drawer-enter": isFlush
               ? enterOffset
               : `calc(${enterOffset} + 1rem)`,
@@ -585,16 +588,13 @@ function DrawerSurface({
               : "touch-[pan-x_pinch-zoom] top-0 overflow-x-auto overflow-y-hidden",
             direction === "bottom" &&
               (modal === true
-                ? "top-[calc(-1*var(--drawer-buffer))]"
-                : "h-lvh"),
+                ? "top-[calc(-1*var(--drawer-buffer))] bottom-0"
+                : "bottom-0 h-lvh"),
             direction === "top" &&
               "top-0 bottom-[calc(-1*var(--drawer-buffer))]",
             !isVertical && (modal === true ? "h-dvh" : "h-lvh"),
           )}
-          style={{
-            ...viewportStyle,
-            ...(direction === "bottom" && { bottom: keyboard.inset }),
-          }}
+          style={viewportStyle}
         >
           <div data-slot="drawer-track">
             <div data-slot="drawer-exit" />

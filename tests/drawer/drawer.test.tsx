@@ -51,9 +51,8 @@ function mockLayout(): void {
     if (getSlot(element) === "drawer-slot") return VIEWPORT;
     if (getSlot(element) !== "drawer-snap") return 0;
     const snap = element.style.getPropertyValue("--snap");
-    return snap.endsWith("%")
-      ? (parseFloat(snap) / 100) * drawerSize
-      : parseFloat(snap);
+    const fraction = /^calc\(([\d.]+) \*/.exec(snap);
+    return fraction ? Number(fraction[1]) * drawerSize : parseFloat(snap);
   });
 }
 

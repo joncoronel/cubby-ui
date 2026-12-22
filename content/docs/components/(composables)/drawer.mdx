@@ -264,9 +264,11 @@ Root component that manages drawer state and provides context to child component
   simpleType="boolean"
   defaultValue="false"
 >
-  When enabled, automatically repositions bottom drawers when a virtual keyboard
-  appears on mobile devices, keeping form inputs visible. Only applies to
-  `direction="bottom"`.
+  Lifts a bottom drawer above the software keyboard, so its inputs and footer
+  stay visible. The drawer keeps its size unless the space above the keyboard is
+  too small for it. While it's open, the page's viewport tag tells Chrome on
+  Android not to move the page for the keyboard
+  (`interactive-widget=overlays-content`).
 </ApiProp>
 
 <ApiProp

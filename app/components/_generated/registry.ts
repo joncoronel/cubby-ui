@@ -1020,7 +1020,8 @@ export const componentMetadata = {
       "@base-ui/react@^1.10.0",
       "class-variance-authority",
       "@hugeicons/react",
-      "@hugeicons/core-free-icons"
+      "@hugeicons/core-free-icons",
+      "react-dom"
     ],
     "examples": {},
     "reference": []

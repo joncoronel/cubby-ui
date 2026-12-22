@@ -9,8 +9,10 @@ import {
 } from "@/registry/default/drawer/lib/drawer-utils";
 
 describe("snap points", () => {
-  it("converts fractions to percentages and keeps pixels", () => {
-    expect(snapPointToLength(0.4)).toBe("40%");
+  it("measures fractions against the drawer and keeps pixels", () => {
+    expect(snapPointToLength(0.4)).toBe(
+      "calc(0.4 * var(--drawer-full-size, 100%))",
+    );
     expect(snapPointToLength("92px")).toBe("92px");
   });
 

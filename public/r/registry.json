@@ -771,19 +771,14 @@
           "target": "components/ui/cubby-ui/drawer/lib/drawer-utils.ts"
         },
         {
-          "path": "registry/default/drawer/hooks/use-scroll-snap.ts",
+          "path": "registry/default/drawer/hooks/use-drawer-scroll.ts",
           "type": "registry:hook",
-          "target": "components/ui/cubby-ui/drawer/hooks/use-scroll-snap.ts"
+          "target": "components/ui/cubby-ui/drawer/hooks/use-drawer-scroll.ts"
         },
         {
-          "path": "registry/default/drawer/hooks/use-virtual-keyboard.ts",
+          "path": "registry/default/drawer/hooks/use-keyboard-inset.ts",
           "type": "registry:hook",
-          "target": "components/ui/cubby-ui/drawer/hooks/use-virtual-keyboard.ts"
-        },
-        {
-          "path": "registry/default/drawer/hooks/use-visual-viewport-height.ts",
-          "type": "registry:hook",
-          "target": "components/ui/cubby-ui/drawer/hooks/use-visual-viewport-height.ts"
+          "target": "components/ui/cubby-ui/drawer/hooks/use-keyboard-inset.ts"
         },
         {
           "path": "registry/default/drawer/drawer.css",
@@ -794,6 +789,7 @@
       "registryDependencies": [
         "@cubby-ui/button",
         "@cubby-ui/scroll-area",
+        "@cubby-ui/use-controllable-state",
         "@cubby-ui/elevated"
       ],
       "dependencies": [

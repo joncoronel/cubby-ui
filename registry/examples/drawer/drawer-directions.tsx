@@ -61,6 +61,7 @@ export default function DrawerDirections() {
           Left
         </DrawerTrigger>
         <DrawerContent>
+          <DrawerHandle />
           <DrawerHeader>
             <DrawerTitle>Left Drawer</DrawerTitle>
             <DrawerDescription>
@@ -82,6 +83,7 @@ export default function DrawerDirections() {
           Right
         </DrawerTrigger>
         <DrawerContent>
+          <DrawerHandle />
           <DrawerHeader>
             <DrawerTitle>Right Drawer</DrawerTitle>
             <DrawerDescription>

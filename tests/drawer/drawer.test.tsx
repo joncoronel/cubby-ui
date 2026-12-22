@@ -1,0 +1,312 @@
+import * as React from "react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerHandle,
+  DrawerTitle,
+  DrawerTrigger,
+  createDrawerHandle,
+  type DrawerProps,
+} from "@/registry/default/drawer/drawer";
+
+// jsdom has no layout, so give the drawer one: a 900px scrollport with a 500px
+// drawer after it. Its snap markers read their offset from `--snap`.
+const VIEWPORT = 900;
+const DRAWER = 500;
+
+let drawerSize = DRAWER;
+
+function getSlot(element: Element): string | undefined {
+  return (element as HTMLElement).dataset.slot;
+}
+
+function mockLayout(): void {
+  const define = (
+    name: "clientHeight" | "offsetHeight" | "offsetTop",
+    get: (element: HTMLElement) => number,
+  ): void => {
+    vi.spyOn(HTMLElement.prototype, name, "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return get(this);
+    });
+  };
+  define("clientHeight", (element) =>
+    getSlot(element) === "drawer-viewport" ? VIEWPORT : 0,
+  );
+  define("offsetHeight", (element) =>
+    getSlot(element) === "drawer-slot" ? drawerSize : 0,
+  );
+  define("offsetTop", (element) => {
+    if (getSlot(element) === "drawer-slot") return VIEWPORT;
+    if (getSlot(element) !== "drawer-snap") return 0;
+    const snap = element.style.getPropertyValue("--snap");
+    return snap.endsWith("%")
+      ? (parseFloat(snap) / 100) * drawerSize
+      : parseFloat(snap);
+  });
+}
+
+function getViewport(): HTMLElement {
+  return document.querySelector<HTMLElement>("[data-slot=drawer-viewport]")!;
+}
+
+/** Scrolls the way a finger would: position first, then the settling event. */
+function swipeTo(position: number): void {
+  act(() => {
+    const viewport = getViewport();
+    viewport.scrollTop = position;
+    viewport.dispatchEvent(new Event("scroll"));
+    viewport.dispatchEvent(new Event("scrollend"));
+  });
+}
+
+function TestDrawer(props: DrawerProps): React.ReactElement {
+  return (
+    <Drawer {...props}>
+      <DrawerTrigger>Open</DrawerTrigger>
+      <DrawerContent>
+        <DrawerHandle />
+        <DrawerTitle>Title</DrawerTitle>
+        <DrawerClose>Done</DrawerClose>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+beforeEach(() => {
+  drawerSize = DRAWER;
+  mockLayout();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  );
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("CSS", { supports: () => true, escape: (s: string) => s });
+  // Present in every current browser, but not in jsdom.
+  vi.stubGlobal("onscrollend", null);
+  Element.prototype.scrollTo = function (
+    this: Element,
+    options?: ScrollToOptions | number,
+  ) {
+    if (typeof options === "object") this.scrollTop = options.top ?? 0;
+  } as typeof Element.prototype.scrollTo;
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("Drawer", () => {
+  it("opens scrolled to its first snap point", () => {
+    render(<TestDrawer defaultOpen snapPoints={["120px", 1]} />);
+    expect(getViewport().scrollTop).toBe(120);
+  });
+
+  it("closes with the reason `swipe` when dragged off screen", async () => {
+    const onOpenChange = vi.fn();
+    render(<TestDrawer defaultOpen onOpenChange={onOpenChange} />);
+
+    swipeTo(0);
+
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: "swipe" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("springs back when a controlled parent refuses to close", () => {
+    const onOpenChange = vi.fn();
+    render(<TestDrawer open onOpenChange={onOpenChange} />);
+
+    swipeTo(0);
+
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(getViewport().scrollTop).toBe(DRAWER);
+  });
+
+  it("doesn't take a resize that scrolls it to the end for a swipe", () => {
+    const onOpenChange = vi.fn();
+    const onSnapChange = vi.fn();
+    render(
+      <TestDrawer
+        defaultOpen
+        snapPoints={[0.4, 1]}
+        defaultSnapPoint={1}
+        onOpenChange={onOpenChange}
+        onActiveSnapPointChange={onSnapChange}
+      />,
+    );
+
+    // What Chrome does when the keyboard resizes the drawer.
+    drawerSize = 300;
+    swipeTo(0);
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onSnapChange).not.toHaveBeenCalled();
+  });
+
+  it("springs back when `onOpenChange` cancels", () => {
+    render(
+      <TestDrawer
+        defaultOpen
+        onOpenChange={(open, details) => {
+          if (!open) details.cancel();
+        }}
+      />,
+    );
+
+    swipeTo(0);
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(getViewport().scrollTop).toBe(DRAWER);
+  });
+
+  it("reports the snap point a swipe settles on", () => {
+    const onChange = vi.fn();
+    render(
+      <TestDrawer
+        defaultOpen
+        snapPoints={[0.4, 1]}
+        onActiveSnapPointChange={onChange}
+      />,
+    );
+
+    swipeTo(480);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(1);
+  });
+
+  it("returns to a controlled snap point that didn't change", () => {
+    render(
+      <TestDrawer defaultOpen snapPoints={[0.4, 1]} activeSnapPoint={0.4} />,
+    );
+
+    swipeTo(500);
+
+    expect(getViewport().scrollTop).toBe(200);
+  });
+
+  it("starts from the default snap point each time it opens", async () => {
+    render(<TestDrawer snapPoints={[0.4, 1]} />);
+    fireEvent.click(screen.getByText("Open"));
+    swipeTo(500);
+    fireEvent.click(screen.getByText("Done"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    fireEvent.click(screen.getByText("Open"));
+
+    expect(getViewport().scrollTop).toBe(200);
+  });
+
+  it("calls the consumer's `onOpenChangeComplete`", async () => {
+    const onComplete = vi.fn();
+    render(<TestDrawer defaultOpen onOpenChangeComplete={onComplete} />);
+    fireEvent.click(screen.getByText("Done"));
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith(false));
+  });
+
+  it("passes the trigger's payload to its render function", async () => {
+    const handle = createDrawerHandle<string>();
+    render(
+      <>
+        <DrawerTrigger handle={handle} payload="Ada">
+          Open
+        </DrawerTrigger>
+        <Drawer handle={handle}>
+          {({ payload }) => (
+            <DrawerContent>
+              <DrawerTitle>{payload}</DrawerTitle>
+            </DrawerContent>
+          )}
+        </Drawer>
+      </>,
+    );
+    fireEvent.click(screen.getByText("Open"));
+    expect(await screen.findByText("Ada")).toBeInTheDocument();
+  });
+
+  it("keeps scroll keys from dragging the drawer", () => {
+    render(<TestDrawer defaultOpen />);
+    const press = (key: string): boolean =>
+      fireEvent.keyDown(screen.getByRole("dialog"), { key });
+    // `false` means the browser's own scroll was prevented.
+    expect(press("Home")).toBe(false);
+    expect(press("ArrowUp")).toBe(false);
+    expect(press("a")).toBe(true);
+  });
+
+  it("keeps the wheel from closing the drawer", () => {
+    render(<TestDrawer defaultOpen />);
+    const wasAllowed = fireEvent.wheel(screen.getByRole("dialog"), {
+      deltaY: -100,
+    });
+    expect(wasAllowed).toBe(false);
+  });
+});
+
+describe("DrawerHandle", () => {
+  it("steps through the snap points, then closes", () => {
+    const onOpenChange = vi.fn();
+    render(
+      <TestDrawer
+        defaultOpen
+        snapPoints={[0.4, 1]}
+        onOpenChange={onOpenChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Expand drawer" }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(getViewport().scrollTop).toBe(500);
+
+    fireEvent.click(screen.getByRole("button", { name: "Close drawer" }));
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: "close-press" }),
+    );
+  });
+
+  it("moves between snap points with the arrow keys", () => {
+    render(<TestDrawer defaultOpen snapPoints={["120px", 0.5, 1]} />);
+    const handle = screen.getByRole("button", { name: "Expand drawer" });
+
+    fireEvent.keyDown(handle, { key: "ArrowUp" });
+    expect(getViewport().scrollTop).toBe(250);
+    fireEvent.keyDown(handle, { key: "ArrowDown" });
+    fireEvent.keyDown(handle, { key: "ArrowDown" });
+    expect(getViewport().scrollTop).toBe(120);
+  });
+
+  it("doesn't close with `preventClose`", () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Drawer defaultOpen onOpenChange={onOpenChange}>
+        <DrawerContent>
+          <DrawerHandle preventClose />
+        </DrawerContent>
+      </Drawer>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Drawer handle" }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});

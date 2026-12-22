@@ -84,6 +84,7 @@ export default function DrawerComments() {
       snapPoints={[0.4, 1]}
       activeSnapPoint={snap}
       onActiveSnapPointChange={setSnap}
+      repositionInputs
     >
       <DrawerTrigger render={<Button variant="outline" />}>
         <span className="flex items-center gap-2">
@@ -113,7 +114,7 @@ export default function DrawerComments() {
             </span>
           </div>
         </DrawerHeader>
-        <DrawerBody className="py-4" scrollLock>
+        <DrawerBody className="py-4">
           <div className="flex flex-col gap-4">
             {comments.map((comment) => (
               <div key={comment.id} className="flex gap-3">

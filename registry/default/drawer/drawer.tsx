@@ -3,13 +3,13 @@
 import * as React from "react";
 import {
   Dialog as BaseDialog,
+  type DialogRootActions,
   type DialogRootChangeEventDetails,
 } from "@base-ui/react/dialog";
-import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Button } from "@/registry/default/button/button";
+import { useControllableState } from "@/registry/default/hooks/use-controllable-state";
 import {
   INNER_EDGE_FROM_ATTACH_SIDE,
   elevatedSurface,
@@ -23,37 +23,333 @@ import {
 
 import "./drawer.css";
 
-import type { SnapPoint, DrawerDirection } from "./lib/drawer-utils";
 import {
-  DIRECTION_CONFIG,
-  parsePixelValue,
+  useDrawerScroll,
+  type DrawerScrollState,
+} from "./hooks/use-drawer-scroll";
+import { useKeyboardInset } from "./hooks/use-keyboard-inset";
+import {
   findSnapPointIndex,
-  getSnapPointValue,
-  snapPointToRatio,
-  supportsScrollTimeline,
-  supportsScrollState,
+  getAxis,
+  isInverted,
+  snapPointToLength,
+  type DrawerDirection,
+  type SnapPoint,
 } from "./lib/drawer-utils";
-import { useScrollSnap } from "./hooks/use-scroll-snap";
-import { useVirtualKeyboard } from "./hooks/use-virtual-keyboard";
-import { useVisualViewportHeight } from "./hooks/use-visual-viewport-height";
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
-export type { SnapPoint, DrawerDirection };
+
+type DrawerVariant = "default" | "floating";
+
+/** Base UI's dialog details, plus `"swipe"` for a drawer dragged off screen. */
+type DrawerChangeEventDetails = Omit<DialogRootChangeEventDetails, "reason"> & {
+  reason: DialogRootChangeEventDetails["reason"] | "swipe";
+};
 
 const createDrawerHandle = BaseDialog.createHandle;
 
+const DEFAULT_SNAP_POINTS: SnapPoint[] = [1];
+
+interface DrawerContextValue {
+  direction: DrawerDirection;
+  variant: DrawerVariant;
+  modal: boolean | "trap-focus";
+  dismissible: boolean;
+  overscroll: boolean;
+  sequentialSnap: boolean;
+  repositionInputs: boolean;
+  snapPoints: SnapPoint[];
+  activeSnapPoint: SnapPoint;
+  activeSnapPointIndex: number;
+  setActiveSnapPoint: (snapPoint: SnapPoint) => void;
+  dismissBySwipe: () => void;
+}
+
+const DrawerContext = React.createContext<DrawerContextValue | null>(null);
+
+function useDrawerContext(): DrawerContextValue {
+  const context = React.useContext(DrawerContext);
+  if (!context) {
+    throw new Error("Drawer components must be used within a <Drawer />");
+  }
+  return context;
+}
+
+interface UseDrawerReturn {
+  direction: DrawerDirection;
+  snapPoints: SnapPoint[];
+  activeSnapPoint: SnapPoint;
+  setActiveSnapPoint: (snapPoint: SnapPoint) => void;
+  /** Whether the drawer rests at its last snap point. */
+  isExpanded: boolean;
+}
+
+/** Reads the drawer's snap state, and moves it between snap points. */
+function useDrawer(): UseDrawerReturn {
+  const {
+    direction,
+    snapPoints,
+    activeSnapPoint,
+    activeSnapPointIndex,
+    setActiveSnapPoint,
+  } = useDrawerContext();
+  return {
+    direction,
+    snapPoints,
+    activeSnapPoint,
+    setActiveSnapPoint,
+    isExpanded: activeSnapPointIndex === snapPoints.length - 1,
+  };
+}
+
+interface DrawerRenderProps<Payload = unknown> {
+  /** Payload of the trigger that opened the drawer. */
+  payload: Payload | undefined;
+  activeSnapPoint: SnapPoint;
+}
+
+interface DrawerProps<Payload = unknown> extends Omit<
+  BaseDialog.Root.Props<Payload>,
+  "children" | "onOpenChange"
+> {
+  direction?: DrawerDirection;
+  variant?: DrawerVariant;
+  /** Fractions of the drawer (0-1) or pixels (`"200px"`), smallest first. */
+  snapPoints?: SnapPoint[];
+  defaultSnapPoint?: SnapPoint;
+  activeSnapPoint?: SnapPoint | null;
+  onActiveSnapPointChange?: (snapPoint: SnapPoint) => void;
+  /** Whether swiping past the first snap point closes the drawer. */
+  dismissible?: boolean;
+  /** Whether the drawer stretches when dragged past its last snap point. */
+  overscroll?: boolean;
+  /** Stops fast swipes at the next snap point. */
+  sequentialSnap?: boolean;
+  /** Lifts a bottom drawer above the software keyboard. */
+  repositionInputs?: boolean;
+  onOpenChange?: (
+    open: boolean,
+    eventDetails: DrawerChangeEventDetails,
+  ) => void;
+  children?:
+    | React.ReactNode
+    | ((props: DrawerRenderProps<Payload>) => React.ReactNode);
+}
+
+function Drawer<Payload = unknown>({
+  direction = "bottom",
+  variant = "default",
+  snapPoints = DEFAULT_SNAP_POINTS,
+  defaultSnapPoint,
+  activeSnapPoint: activeSnapPointProp,
+  onActiveSnapPointChange,
+  dismissible = true,
+  overscroll = true,
+  sequentialSnap = false,
+  repositionInputs = false,
+  modal = true,
+  actionsRef: actionsRefProp,
+  onOpenChange,
+  onOpenChangeComplete,
+  children,
+  ...props
+}: DrawerProps<Payload>) {
+  // The uncontrolled value lives out here so that closing can reset it without
+  // reporting a change.
+  const initialSnapPoint = defaultSnapPoint ?? snapPoints[0];
+  const [ownSnapPoint, setOwnSnapPoint] =
+    React.useState<SnapPoint>(initialSnapPoint);
+  const [snapPoint, setActiveSnapPoint] =
+    useControllableState<SnapPoint | null>({
+      value:
+        activeSnapPointProp === undefined ? ownSnapPoint : activeSnapPointProp,
+      defaultValue: null,
+      onValueChange: (value) => {
+        if (value === null) return;
+        setOwnSnapPoint(value);
+        onActiveSnapPointChange?.(value);
+      },
+    });
+  const activeSnapPointIndex = findSnapPointIndex(snapPoints, snapPoint);
+  const activeSnapPoint = snapPoints[activeSnapPointIndex];
+
+  const ownActionsRef = React.useRef<DialogRootActions | null>(null);
+  const actionsRef = actionsRefProp ?? ownActionsRef;
+  const isSwipingRef = React.useRef(false);
+
+  const dismissBySwipe = React.useCallback(() => {
+    isSwipingRef.current = true;
+    actionsRef.current?.close();
+    isSwipingRef.current = false;
+  }, [actionsRef]);
+
+  const handleOpenChange = (
+    open: boolean,
+    eventDetails: DialogRootChangeEventDetails,
+  ): void => {
+    const details = eventDetails as DrawerChangeEventDetails;
+    // A swipe closes through `actionsRef`, which only knows "imperative-action".
+    if (isSwipingRef.current) details.reason = "swipe";
+    onOpenChange?.(open, details);
+  };
+
+  const handleOpenChangeComplete = (open: boolean): void => {
+    if (!open) setOwnSnapPoint(initialSnapPoint);
+    onOpenChangeComplete?.(open);
+  };
+
+  const contextValue = React.useMemo<DrawerContextValue>(
+    () => ({
+      direction,
+      variant,
+      modal,
+      dismissible,
+      overscroll,
+      sequentialSnap,
+      repositionInputs,
+      snapPoints,
+      activeSnapPoint,
+      activeSnapPointIndex,
+      setActiveSnapPoint,
+      dismissBySwipe,
+    }),
+    [
+      direction,
+      variant,
+      modal,
+      dismissible,
+      overscroll,
+      sequentialSnap,
+      repositionInputs,
+      snapPoints,
+      activeSnapPoint,
+      activeSnapPointIndex,
+      setActiveSnapPoint,
+      dismissBySwipe,
+    ],
+  );
+
+  return (
+    <DrawerContext.Provider value={contextValue}>
+      <BaseDialog.Root<Payload>
+        modal={modal}
+        disablePointerDismissal={modal !== true}
+        {...props}
+        actionsRef={actionsRef}
+        onOpenChange={handleOpenChange}
+        onOpenChangeComplete={handleOpenChangeComplete}
+      >
+        {typeof children === "function"
+          ? ({ payload }) => children({ payload, activeSnapPoint })
+          : children}
+      </BaseDialog.Root>
+    </DrawerContext.Provider>
+  );
+}
+
+function DrawerTrigger({
+  ...props
+}: React.ComponentProps<typeof BaseDialog.Trigger>) {
+  return <BaseDialog.Trigger data-slot="drawer-trigger" {...props} />;
+}
+
+function DrawerClose(props: BaseDialog.Close.Props) {
+  return <BaseDialog.Close data-slot="drawer-close" {...props} />;
+}
+
+function DrawerPortal(props: BaseDialog.Portal.Props) {
+  return <BaseDialog.Portal data-slot="drawer-portal" {...props} />;
+}
+
+/** How a nested drawer tells the ones behind it where the front edge is. */
+interface DrawerStackContextValue {
+  update: (child: DrawerScrollState | null) => void;
+}
+
+const DrawerStackContext = React.createContext<DrawerStackContextValue | null>(
+  null,
+);
+
+/**
+ * Lines a drawer up behind the ones nested in it. Runs on every scroll frame of
+ * a nested drawer, so it writes to the popup directly instead of rendering.
+ */
+function useDrawerStack(
+  popupRef: React.RefObject<HTMLDivElement | null>,
+  open: boolean,
+): {
+  stackValue: DrawerStackContextValue;
+  reportOwnState: (state: DrawerScrollState) => void;
+} {
+  const parent = React.useContext(DrawerStackContext);
+  const ownRef = React.useRef<DrawerScrollState | null>(null);
+  const childRef = React.useRef<DrawerScrollState | null>(null);
+  const isOpenRef = React.useRef(open);
+
+  const publish = React.useCallback(() => {
+    const own = ownRef.current;
+    const child = childRef.current;
+    const popup = popupRef.current;
+    if (!own || !popup) return;
+
+    // As the nested drawer leaves, the front edge travels back to this one.
+    const front = child
+      ? child.size + (own.size - child.size) * Math.min(1, child.progress)
+      : own.size;
+
+    if (child) {
+      popup.style.setProperty("--nested-front", `${front}px`);
+      popup.style.setProperty("--nested-drag-progress", `${child.progress}`);
+    } else {
+      popup.style.removeProperty("--nested-front");
+      popup.style.removeProperty("--nested-drag-progress");
+    }
+    popup.toggleAttribute("data-nested-dragging", child?.moving ?? false);
+
+    if (isOpenRef.current) {
+      parent?.update(child ? { ...child, size: front } : own);
+    }
+  }, [parent, popupRef]);
+
+  const reportOwnState = React.useCallback(
+    (state: DrawerScrollState) => {
+      ownRef.current = state;
+      publish();
+    },
+    [publish],
+  );
+
+  const stackValue = React.useMemo<DrawerStackContextValue>(
+    () => ({
+      update: (child) => {
+        childRef.current = child;
+        publish();
+      },
+    }),
+    [publish],
+  );
+
+  React.useLayoutEffect(() => {
+    isOpenRef.current = open;
+    if (!open) return;
+    publish();
+    return () => {
+      isOpenRef.current = false;
+      parent?.update(null);
+    };
+  }, [open, parent, publish]);
+
+  return { stackValue, reportOwnState };
+}
+
 const drawerContentVariants = cva(
   [
-    "text-popover-foreground flex flex-col",
-    "relative",
-    "ease-[cubic-bezier(.32,.72,0,1)] transition-[transform,scale,translate] duration-400  will-change-transform",
-    "motion-reduce:transition-none",
-    // Nested drawer support: scale down parent when child opens (interpolated during drag)
-    "scale-[calc(1-0.05*max(0,var(--nested-dialogs,0)-var(--nested-drag-progress,0)))]",
-    // Disable transitions on parent while child is being dragged
-    "data-[nested-dragging]:transition-none",
-    // Nested drawer support: overlay dim effect — uses ::before to stay clear of the elevation rim's ::after
+    "text-popover-foreground pointer-events-auto relative flex flex-col outline-hidden",
+    "transition-[translate,scale] duration-400 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none",
+    // `drawer.css` sets both for entering, exiting and sitting behind a nested drawer.
+    "data-nested-dragging:transition-none",
+    // Dims the drawer behind a nested one. On ::before, since ::after is the elevation rim.
     "before:pointer-events-none before:absolute before:inset-0 before:z-50 before:hidden before:rounded-[inherit] before:bg-black/15 before:opacity-0 before:transition-[opacity,display] before:transition-discrete before:duration-300",
     "data-nested-dialog-open:before:block data-nested-dialog-open:before:opacity-100",
     "starting:data-nested-dialog-open:before:opacity-0",
@@ -61,67 +357,45 @@ const drawerContentVariants = cva(
   {
     variants: {
       variant: {
-        // `default` no longer needs its own shadow/ring — the elevation system provides that
         default: "",
-        floating: ["m-4 overflow-clip rounded-2xl"],
+        floating: "m-4 overflow-clip rounded-2xl",
       },
       direction: {
-        bottom: "",
-        top: "",
-        right: "",
-        left: "",
+        bottom: "mx-auto w-full max-w-2xl origin-bottom",
+        top: "mx-auto w-full max-w-2xl origin-top",
+        right: "w-screen max-w-screen origin-right sm:max-w-md",
+        left: "w-screen max-w-screen origin-left sm:max-w-md",
       },
     },
     compoundVariants: [
-      // Default variant - direction-specific sizing, rounding, and nesting origin/offset
       {
         variant: "default",
         direction: "bottom",
         class:
-          "origin-bottom mx-auto max-h-[95dvh] w-full max-w-full rounded-t-2xl -translate-y-[calc(1.5rem*max(0,var(--nested-dialogs,0)-var(--nested-drag-progress,0)))] [&[data-starting-style]]:translate-y-[var(--drawer-offset)] [&[data-ending-style]]:translate-y-[var(--drawer-offset)]",
+          "max-h-[min(95dvh,calc(100dvh-var(--drawer-keyboard)-1rem))] rounded-t-2xl pb-(--safe-bottom)",
       },
       {
         variant: "default",
         direction: "top",
-        class:
-          "origin-top mx-auto max-h-[95dvh] w-full max-w-full rounded-b-2xl translate-y-[calc(1.5rem*max(0,var(--nested-dialogs,0)-var(--nested-drag-progress,0)))] [&[data-starting-style]]:-translate-y-[var(--drawer-offset)] [&[data-ending-style]]:-translate-y-[var(--drawer-offset)]",
+        class: "max-h-[95dvh] rounded-b-2xl",
       },
-      {
-        variant: "default",
-        direction: "right",
-        class:
-          "origin-right max-w-screen w-screen sm:max-w-md -translate-x-[calc(1.5rem*max(0,var(--nested-dialogs,0)-var(--nested-drag-progress,0)))] [&[data-starting-style]]:translate-x-[var(--drawer-offset)] [&[data-ending-style]]:translate-x-[var(--drawer-offset)]",
-      },
-      {
-        variant: "default",
-        direction: "left",
-        class:
-          "origin-left max-w-screen w-screen sm:max-w-md translate-x-[calc(1.5rem*max(0,var(--nested-dialogs,0)-var(--nested-drag-progress,0)))] [&[data-starting-style]]:-translate-x-[var(--drawer-offset)] [&[data-ending-style]]:-translate-x-[var(--drawer-offset)]",
-      },
-      // Floating variant - direction-specific sizing, transforms, and nesting origin/offset
+      { variant: "default", direction: ["left", "right"], class: "h-full" },
       {
         variant: "floating",
         direction: "bottom",
         class:
-          "origin-bottom mx-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[calc(100%-2rem)] -translate-y-[calc(1.5rem*max(0,var(--nested-dialogs,0)-var(--nested-drag-progress,0)))] [&[data-starting-style]]:translate-y-[var(--drawer-offset)] [&[data-ending-style]]:translate-y-[var(--drawer-offset)]",
+          "max-h-[calc(100dvh-var(--drawer-keyboard)-2rem)] w-[calc(100%-2rem)]",
       },
       {
         variant: "floating",
         direction: "top",
-        class:
-          "origin-top mx-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[calc(100%-2rem)] translate-y-[calc(1.5rem*max(0,var(--nested-dialogs,0)-var(--nested-drag-progress,0)))] [&[data-starting-style]]:-translate-y-[var(--drawer-offset)] [&[data-ending-style]]:-translate-y-[var(--drawer-offset)]",
+        class: "max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)]",
       },
       {
         variant: "floating",
-        direction: "right",
+        direction: ["left", "right"],
         class:
-          "origin-right h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] sm:max-w-md -translate-x-[calc(1.5rem*max(0,var(--nested-dialogs,0)-var(--nested-drag-progress,0)))] [&[data-starting-style]]:translate-x-[var(--drawer-offset)] [&[data-ending-style]]:translate-x-[var(--drawer-offset)]",
-      },
-      {
-        variant: "floating",
-        direction: "left",
-        class:
-          "origin-left h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] sm:max-w-md translate-x-[calc(1.5rem*max(0,var(--nested-dialogs,0)-var(--nested-drag-progress,0)))] [&[data-starting-style]]:-translate-x-[var(--drawer-offset)] [&[data-ending-style]]:-translate-x-[var(--drawer-offset)]",
+          "h-[calc(100%-2rem)] w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)]",
       },
     ],
     defaultVariants: {
@@ -130,20 +404,6 @@ const drawerContentVariants = cva(
     },
   },
 );
-
-const drawerTrackVariants = cva("pointer-events-none relative flex", {
-  variants: {
-    direction: {
-      bottom: "w-full flex-col justify-end",
-      top: "w-full flex-col justify-start",
-      right: "h-full flex-row justify-end",
-      left: "h-full flex-row justify-start",
-    },
-  },
-  defaultVariants: {
-    direction: "bottom",
-  },
-});
 
 // iOS 26 Safari: Fixed elements for nav bar color detection (must be within 3px of edge, ≥80% wide, ≥3px tall)
 const SafariNavColorDetectors = (
@@ -159,751 +419,96 @@ const SafariNavColorDetectors = (
   </>
 );
 
-const backdropAnimationStyles: Record<DrawerDirection, string> = {
-  bottom:
-    "fill-mode-[both] [animation-name:drawer-backdrop-fade] [animation-range:entry_0%_entry_100%] [animation-timeline:--drawer-panel] [animation-timing-function:linear]",
-  right:
-    "fill-mode-[both] [animation-name:drawer-backdrop-fade] [animation-range:entry_0%_entry_100%] [animation-timeline:--drawer-panel] [animation-timing-function:linear]",
-  top: "fill-mode-[both] direction-[reverse] [animation-name:drawer-backdrop-fade] [animation-range:exit_0%_exit_100%] [animation-timeline:--drawer-panel] [animation-timing-function:linear]",
-  left: "fill-mode-[both] direction-[reverse] [animation-name:drawer-backdrop-fade] [animation-range:exit_0%_exit_100%] [animation-timeline:--drawer-panel] [animation-timing-function:linear]",
-};
-
-// Allows child drawers to propagate drag progress to parent for smooth stacking effects.
-interface DrawerNestingContextValue {
-  /** Set the child's drag progress (0 = open, 1 = closed) on the parent popup */
-  setNestedDragProgress: (progress: number) => void;
-  /** Toggle transition-disabling attribute on the parent popup */
-  setNestedDragging: (dragging: boolean) => void;
-  /** Remove the drag progress CSS variable from the parent popup */
-  clearNestedDragProgress: () => void;
-}
-
-const DrawerNestingContext =
-  React.createContext<DrawerNestingContextValue | null>(null);
-
-type DrawerVariant = "default" | "floating";
-
-interface DrawerConfigContextValue {
-  direction: DrawerDirection;
-  variant: DrawerVariant;
-  snapPoints: SnapPoint[];
-  dismissible: boolean;
-  modal: boolean | "trap-focus";
-  isVertical: boolean;
-  sequentialSnap: boolean;
-  repositionInputs: boolean;
-}
-
-interface DrawerScrollContextValue {
-  isDragging: boolean;
-  dragProgress: number;
-  snapProgress: number;
-}
-
-interface DrawerControlContextValue {
-  open: boolean;
-  onOpenChange: (
-    open: boolean,
-    eventDetails?: DialogRootChangeEventDetails,
-  ) => void;
-  dismissViaSwipe: () => void;
-  activeSnapPoint: SnapPoint;
-  setActiveSnapPoint: (snapPoint: SnapPoint) => void;
-  contentSize: number | null;
-  setContentSize: (size: number | null) => void;
-  isAnimating: boolean;
-  immediateClose: boolean;
-  setImmediateClose: (value: boolean) => void;
-  setIsDragging: (dragging: boolean) => void;
-  setDragProgress: (progress: number) => void;
-  setSnapProgress: (progress: number) => void;
-}
-
-const DrawerConfigContext =
-  React.createContext<DrawerConfigContextValue | null>(null);
-const DrawerScrollContext =
-  React.createContext<DrawerScrollContextValue | null>(null);
-const DrawerControlContext =
-  React.createContext<DrawerControlContextValue | null>(null);
-
-function useDrawerConfig() {
-  const context = React.useContext(DrawerConfigContext);
-  if (!context) {
-    throw new Error("Drawer components must be used within a <Drawer />");
-  }
-  return context;
-}
-
-/** Subscribes to high-frequency scroll/drag state — re-renders during drag. */
-function useDrawerScroll() {
-  const context = React.useContext(DrawerScrollContext);
-  if (!context) {
-    throw new Error("Drawer components must be used within a <Drawer />");
-  }
-  return context;
-}
-
-/** Low-frequency control state and stable setters — does not re-render during drag. */
-function useDrawerControl() {
-  const context = React.useContext(DrawerControlContext);
-  if (!context) {
-    throw new Error("Drawer components must be used within a <Drawer />");
-  }
-  return context;
-}
-
-/** Combines scroll + control contexts. For fewer re-renders use `useDrawerControl()` or `useDrawerScroll()`. */
-function useDrawerAnimation() {
-  return { ...useDrawerScroll(), ...useDrawerControl() };
-}
-
-/** All drawer context values. For fewer re-renders use `useDrawerConfig`, `useDrawerControl`, or `useDrawerScroll`. */
-function useDrawer() {
-  return { ...useDrawerConfig(), ...useDrawerScroll(), ...useDrawerControl() };
-}
-
-interface DrawerRenderProps {
-  /** 0 = first snap, 1 = last snap */
-  snapProgress: number;
-  /** 0 = open, 1 = closed */
-  dragProgress: number;
-  isDragging: boolean;
-  activeSnapPoint: SnapPoint;
-}
-
-interface DrawerProps extends Omit<
-  React.ComponentProps<typeof BaseDialog.Root>,
-  "children" | "onOpenChange"
-> {
-  direction?: DrawerDirection;
-  variant?: DrawerVariant;
-  /** Percentages (0-1) or pixel strings (e.g., "200px") */
-  snapPoints?: SnapPoint[];
-  defaultSnapPoint?: SnapPoint;
-  activeSnapPoint?: SnapPoint | null;
-  onActiveSnapPointChange?: (snapPoint: SnapPoint) => void;
-  dismissible?: boolean;
-  /** `true` = modal, `"trap-focus"` = focus trapped but no scroll lock, `false` = non-modal */
-  modal?: boolean | "trap-focus";
-  /** Prevents skipping snap points during fast swipes */
-  sequentialSnap?: boolean;
-  /** Repositions drawer when virtual keyboard appears (bottom only) */
-  repositionInputs?: boolean;
-  /**
-   * Event handler called when the drawer is opened or closed.
-   * `eventDetails` may be undefined for internal close actions (e.g., DrawerClose, DrawerHandle).
-   */
-  onOpenChange?: (
-    open: boolean,
-    eventDetails?: DialogRootChangeEventDetails,
-  ) => void;
-  children?: React.ReactNode | ((props: DrawerRenderProps) => React.ReactNode);
-}
-
-const DEFAULT_SNAP_POINTS: SnapPoint[] = [1];
-
-function Drawer({
-  direction = "bottom",
-  variant = "default",
-  snapPoints = DEFAULT_SNAP_POINTS,
-  defaultSnapPoint,
-  activeSnapPoint: controlledSnapPoint,
-  onActiveSnapPointChange,
-  dismissible = true,
-  modal = true,
-  sequentialSnap = false,
-  repositionInputs = false,
-  open: controlledOpen,
-  defaultOpen,
-  onOpenChange: controlledOnOpenChange,
-  children,
-  ...props
-}: DrawerProps) {
-  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(
-    defaultOpen ?? false,
-  );
-  const isOpenControlled = controlledOpen !== undefined;
-  const open = isOpenControlled ? controlledOpen : uncontrolledOpen;
-
-  const defaultSnapPointIndex =
-    defaultSnapPoint !== undefined
-      ? findSnapPointIndex(snapPoints, defaultSnapPoint)
-      : 0;
-
-  const [internalSnapPointIndex, setInternalSnapPointIndex] = React.useState(
-    defaultSnapPointIndex,
-  );
-
-  const isSnapPointControlled = controlledSnapPoint !== undefined;
-  const activeSnapPointIndex = isSnapPointControlled
-    ? findSnapPointIndex(snapPoints, controlledSnapPoint)
-    : internalSnapPointIndex;
-
-  const activeSnapPointValue = getSnapPointValue(
-    snapPoints,
-    activeSnapPointIndex,
-  );
-
-  const [isDragging, setIsDragging] = React.useState(false);
-  const [dragProgress, setDragProgress] = React.useState(1);
-  const [snapProgress, setSnapProgress] = React.useState(0);
-  const [contentSize, setContentSize] = React.useState<number | null>(null);
-  const [isAnimating, setIsAnimating] = React.useState(false);
-  const [immediateClose, setImmediateClose] = React.useState(false);
-
-  // Base UI doesn't call onOpenChange for external prop changes, so handleOpenChange(true)
-  // never fires — set isAnimating here to block dismiss gestures during the enter transition.
-  const prevOpenRef = React.useRef(open);
-  React.useLayoutEffect(() => {
-    if (open && !prevOpenRef.current) {
-      setIsAnimating(true);
-      setImmediateClose(false);
-    }
-    prevOpenRef.current = open;
-  }, [open]);
-
-  const { isVertical } = DIRECTION_CONFIG[direction];
-
-  const isDraggingRef = React.useRef(false);
-  const swipeDismissRef = React.useRef(false);
-  React.useLayoutEffect(() => {
-    isDraggingRef.current = isDragging;
-  });
-
-  const handleOpenChangeComplete = React.useCallback(() => {
-    setIsAnimating(false);
-    setImmediateClose(false);
-  }, []);
-
-  const handleOpenChange = React.useCallback(
-    (nextOpen: boolean, eventDetails?: DialogRootChangeEventDetails) => {
-      // Prevent closing while scrolling, but allow explicit swipe dismiss
-      if (!nextOpen && isDraggingRef.current && !swipeDismissRef.current) {
-        return;
-      }
-      swipeDismissRef.current = false;
-
-      setIsAnimating(true);
-
-      if (!isOpenControlled) {
-        setUncontrolledOpen(nextOpen);
-      }
-      controlledOnOpenChange?.(nextOpen, eventDetails);
-
-      if (nextOpen && !isSnapPointControlled) {
-        setInternalSnapPointIndex(defaultSnapPointIndex);
-        const defaultSnapValue = getSnapPointValue(
-          snapPoints,
-          defaultSnapPointIndex,
-        );
-        onActiveSnapPointChange?.(defaultSnapValue);
-      }
-
-      if (nextOpen) {
-        setDragProgress(1);
-        setIsDragging(false);
-        setImmediateClose(false);
-        if (!isSnapPointControlled) {
-          const progress =
-            snapPoints.length > 1
-              ? defaultSnapPointIndex / (snapPoints.length - 1)
-              : 0;
-          setSnapProgress(progress);
-        }
-      }
-    },
-    [
-      isOpenControlled,
-      controlledOnOpenChange,
-      snapPoints,
-      isSnapPointControlled,
-      onActiveSnapPointChange,
-      defaultSnapPointIndex,
-    ],
-  );
-
-  const dismissViaSwipe = React.useCallback(() => {
-    swipeDismissRef.current = true;
-    handleOpenChange(false);
-  }, [handleOpenChange]);
-
-  const setActiveSnapPoint = React.useCallback(
-    (value: SnapPoint) => {
-      const index = findSnapPointIndex(snapPoints, value);
-      if (!isSnapPointControlled) {
-        setInternalSnapPointIndex(index);
-      }
-      onActiveSnapPointChange?.(value);
-    },
-    [snapPoints, isSnapPointControlled, onActiveSnapPointChange],
-  );
-
-  const configValue = React.useMemo(
-    () => ({
-      direction,
-      variant,
-      snapPoints,
-      dismissible,
-      modal,
-      isVertical,
-      sequentialSnap,
-      repositionInputs,
-    }),
-    [
-      direction,
-      variant,
-      snapPoints,
-      dismissible,
-      modal,
-      isVertical,
-      sequentialSnap,
-      repositionInputs,
-    ],
-  );
-
-  const scrollValue = React.useMemo(
-    () => ({
-      isDragging,
-      dragProgress,
-      snapProgress,
-    }),
-    [isDragging, dragProgress, snapProgress],
-  );
-
-  const controlValue = React.useMemo(
-    () => ({
-      open,
-      onOpenChange: handleOpenChange,
-      dismissViaSwipe,
-      activeSnapPoint: activeSnapPointValue,
-      setActiveSnapPoint,
-      contentSize,
-      setContentSize,
-      isAnimating,
-      immediateClose,
-      setImmediateClose,
-      setIsDragging,
-      setDragProgress,
-      setSnapProgress,
-    }),
-    [
-      open,
-      handleOpenChange,
-      dismissViaSwipe,
-      activeSnapPointValue,
-      setActiveSnapPoint,
-      contentSize,
-      isAnimating,
-      immediateClose,
-    ],
-  );
-
-  const resolvedChildren =
-    typeof children === "function"
-      ? children({
-          snapProgress,
-          dragProgress,
-          isDragging,
-          activeSnapPoint: activeSnapPointValue,
-        })
-      : children;
-
-  return (
-    <DrawerConfigContext.Provider value={configValue}>
-      <DrawerScrollContext.Provider value={scrollValue}>
-        <DrawerControlContext.Provider value={controlValue}>
-          <BaseDialog.Root
-            data-slot="drawer"
-            open={open}
-            onOpenChange={handleOpenChange}
-            onOpenChangeComplete={handleOpenChangeComplete}
-            modal={modal}
-            disablePointerDismissal={isAnimating || modal !== true}
-            {...props}
-          >
-            {resolvedChildren}
-          </BaseDialog.Root>
-        </DrawerControlContext.Provider>
-      </DrawerScrollContext.Provider>
-    </DrawerConfigContext.Provider>
-  );
-}
-
-function DrawerTrigger({
-  ...props
-}: React.ComponentProps<typeof BaseDialog.Trigger>) {
-  return <BaseDialog.Trigger data-slot="drawer-trigger" {...props} />;
-}
-
-interface DrawerCloseProps extends useRender.ComponentProps<"button"> {
-  onClick?: (event: React.MouseEvent) => void;
-}
-
-function DrawerClose({
-  onClick,
-  className,
-  render,
-  ...props
-}: DrawerCloseProps) {
-  const { onOpenChange, isAnimating } = useDrawerControl();
-
-  const handleClick = React.useCallback(
-    (event: React.MouseEvent) => {
-      onClick?.(event);
-      if (event.defaultPrevented) return;
-      if (isAnimating) return;
-      onOpenChange(false);
-    },
-    [onClick, onOpenChange, isAnimating],
-  );
-
-  const defaultProps = {
-    "data-slot": "drawer-close",
-    type: "button" as const,
-    className,
-    onClick: handleClick,
-  };
-
-  const element = useRender({
-    defaultTagName: "button",
-    render,
-    props: mergeProps<"button">(defaultProps, props),
-  });
-
-  return element;
-}
-
-function DrawerPortal({
-  ...props
-}: React.ComponentProps<typeof BaseDialog.Portal>) {
-  return <BaseDialog.Portal data-slot="drawer-portal" {...props} />;
-}
-
 interface DrawerContentProps extends BaseDialog.Popup.Props {
   footerVariant?: "default" | "inset";
   showCloseButton?: boolean;
-  /** Surface elevation level for the drawer bg (1-8). Defaults to 5 — the dialog/sheet/drawer tier. */
+  /** Surface elevation level for the drawer bg (1-8). Defaults to 5, the dialog/sheet/drawer tier. */
   level?: SurfaceLevel;
   /** Shadow weight (1-8). Pinned to 5 by default. */
   shadowLevel?: SurfaceLevel;
 }
 
-function DrawerContent({
-  initialFocus,
-  finalFocus,
-  footerVariant = "default",
-  showCloseButton,
-  level = 5,
-  shadowLevel = 5,
-  ...props
-}: DrawerContentProps) {
+function DrawerContent(props: DrawerContentProps) {
+  const viewportRef = React.useRef<HTMLDivElement>(null);
   return (
     <DrawerPortal>
-      <DrawerContentInner
-        initialFocus={initialFocus}
-        finalFocus={finalFocus}
-        footerVariant={footerVariant}
-        showCloseButton={showCloseButton}
-        level={level}
-        shadowLevel={shadowLevel}
-        {...props}
+      <BaseDialog.Viewport
+        ref={viewportRef}
+        render={(viewportProps, { open }) => (
+          <DrawerSurface
+            viewportRef={viewportRef}
+            viewportProps={viewportProps}
+            open={open}
+            contentProps={props}
+          />
+        )}
       />
     </DrawerPortal>
   );
 }
 
-function useContentMeasurement(
-  isVertical: boolean,
-  floatingMargin: number,
-  setContentSize: (size: number | null) => void,
-) {
-  const observerRef = React.useRef<ResizeObserver | null>(null);
-
-  const measureRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      observerRef.current?.disconnect();
-      observerRef.current = null;
-
-      if (!node) return;
-
-      const measure = () => {
-        const baseSize = isVertical ? node.offsetHeight : node.offsetWidth;
-        setContentSize(baseSize + floatingMargin);
-      };
-
-      measure();
-      observerRef.current = new ResizeObserver(measure);
-      observerRef.current.observe(node);
-    },
-    [isVertical, setContentSize, floatingMargin],
-  );
-
-  const popupRef = React.useRef<HTMLDivElement>(null);
-
-  const mergedRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      popupRef.current = node;
-      measureRef(node);
-    },
-    [measureRef],
-  );
-
-  React.useEffect(() => () => observerRef.current?.disconnect(), []);
-
-  return { mergedRef, popupRef };
-}
-
-function useDrawerContentStyles({
-  direction,
-  variant,
-  activeSnapPoint,
-  snapPoints,
-  contentSize,
-  isVertical,
-  isInitialized,
-  isAnimating,
-  immediateClose,
-  dismissible,
-  snapProgress,
-  repositionInputs,
-  keyboardHeight,
-  visualViewportHeight,
+function DrawerSurface({
+  viewportRef,
+  viewportProps: { style: viewportStyle, ...viewportProps },
+  open,
+  contentProps: {
+    className,
+    children,
+    footerVariant = "default",
+    showCloseButton = false,
+    level = 5,
+    shadowLevel = 5,
+    initialFocus,
+    ...contentProps
+  },
 }: {
-  direction: DrawerDirection;
-  variant: DrawerVariant;
-  activeSnapPoint: SnapPoint;
-  snapPoints: SnapPoint[];
-  contentSize: number | null;
-  isVertical: boolean;
-  isInitialized: boolean;
-  isAnimating: boolean;
-  immediateClose: boolean;
-  dismissible: boolean;
-  snapProgress: number;
-  repositionInputs: boolean;
-  keyboardHeight: number;
-  visualViewportHeight: number | null;
+  viewportRef: React.RefObject<HTMLDivElement | null>;
+  /** What Base UI passes its viewport element, `viewportRef` included. */
+  viewportProps: React.ComponentPropsWithRef<"div">;
+  open: boolean;
+  contentProps: DrawerContentProps;
 }) {
-  const snapPointRatio = React.useMemo(() => {
-    if (typeof activeSnapPoint === "number") {
-      return activeSnapPoint;
-    }
-    const pixels = parsePixelValue(activeSnapPoint);
-    if (!pixels || !contentSize) return 1;
-    return pixels / contentSize;
-  }, [activeSnapPoint, contentSize]);
-
-  const firstSnapRatio =
-    contentSize != null
-      ? snapPointToRatio(snapPoints[0], contentSize)
-      : typeof snapPoints[0] === "number"
-        ? snapPoints[0]
-        : 1;
-  const lastSnapRatio =
-    contentSize != null
-      ? snapPointToRatio(snapPoints[snapPoints.length - 1], contentSize)
-      : typeof snapPoints[snapPoints.length - 1] === "number"
-        ? snapPoints[snapPoints.length - 1]
-        : 1;
-
-  const baseOffset =
-    typeof activeSnapPoint === "number"
-      ? `${activeSnapPoint * 100}%`
-      : activeSnapPoint;
-  const animationOffset =
-    variant === "floating" ? `calc(${baseOffset} + 1rem)` : baseOffset;
-
-  const targetBackdropOpacity = snapPointRatio;
-
-  const useScrollDrivenAnimation =
-    supportsScrollTimeline && isInitialized && !isAnimating && !immediateClose;
-
-  const viewportStyle = React.useMemo<React.CSSProperties>(
-    () => ({
-      ...(visualViewportHeight != null && {
-        "--visual-viewport-height": `${visualViewportHeight}px`,
-      }),
-      ...(repositionInputs && {
-        "--keyboard-height": `${keyboardHeight}px`,
-      }),
-      "--content-size": `${contentSize ?? 0}px`,
-      "--dismiss-buffer": dismissible ? `${(contentSize ?? 0) * 0.3}px` : "0px",
-      "--first-snap-ratio": firstSnapRatio,
-      "--last-snap-ratio": lastSnapRatio,
-      scrollSnapType: isInitialized
-        ? isVertical
-          ? "y mandatory"
-          : "x mandatory"
-        : "none",
-      scrollBehavior: isInitialized ? "smooth" : "auto",
-      ...(useScrollDrivenAnimation
-        ? {
-            animationName: "drawer-snap-progress",
-            animationTimingFunction: "linear",
-            animationFillMode: "both",
-            animationTimeline: isVertical ? "scroll(self)" : "scroll(self x)",
-            ...(direction === "top" || direction === "left"
-              ? {
-                  animationRange: `calc(var(--content-size) * (1 - var(--last-snap-ratio))) calc(var(--content-size) * (1 - var(--first-snap-ratio)))`,
-                  animationDirection: "reverse",
-                }
-              : {
-                  animationRange: `calc(var(--dismiss-buffer) + var(--first-snap-ratio) * var(--content-size)) calc(var(--dismiss-buffer) + var(--last-snap-ratio) * var(--content-size))`,
-                }),
-          }
-        : {
-            "--drawer-snap-progress": snapProgress,
-          }),
-    }),
-    [
-      visualViewportHeight,
-      repositionInputs,
-      keyboardHeight,
-      contentSize,
-      dismissible,
-      firstSnapRatio,
-      lastSnapRatio,
-      isInitialized,
-      isVertical,
-      useScrollDrivenAnimation,
-      snapProgress,
-      direction,
-    ],
-  );
-
-  const popupStyle = React.useMemo<React.CSSProperties>(
-    () => ({
-      "--drawer-offset": animationOffset,
-      ...(supportsScrollTimeline && {
-        viewTimelineName: "--drawer-panel",
-        viewTimelineAxis: isVertical ? "block" : "inline",
-      }),
-    }),
-    [animationOffset, isVertical],
-  );
-
-  return {
-    viewportStyle,
-    popupStyle,
-    useScrollDrivenAnimation,
-    targetBackdropOpacity,
-  };
-}
-
-function DrawerContentInner({
-  className,
-  children,
-  footerVariant = "default",
-  showCloseButton = false,
-  initialFocus,
-  finalFocus,
-  level = 5,
-  shadowLevel = 5,
-  ...props
-}: DrawerContentProps) {
   const {
     direction,
     variant,
-    snapPoints,
-    dismissible,
     modal,
-    isVertical,
+    dismissible,
+    overscroll,
     sequentialSnap,
     repositionInputs,
-  } = useDrawerConfig();
-
-  const { isDragging, dragProgress, snapProgress } = useDrawerScroll();
-
-  const {
-    activeSnapPoint,
-    setActiveSnapPoint,
-    contentSize,
-    setContentSize,
-    setIsDragging,
-    setDragProgress,
-    setSnapProgress,
-    dismissViaSwipe,
-    open,
-    isAnimating,
-    immediateClose,
-    setImmediateClose,
-  } = useDrawerControl();
-
-  const activeSnapPointIndex = findSnapPointIndex(snapPoints, activeSnapPoint);
-
-  const handleSnapPointChange = React.useCallback(
-    (index: number) => {
-      setActiveSnapPoint(getSnapPointValue(snapPoints, index));
-    },
-    [snapPoints, setActiveSnapPoint],
-  );
-
-  const { keyboardHeight, isKeyboardVisible } = useVirtualKeyboard({
-    enabled: direction === "bottom",
-  });
-
-  const visualViewportHeight = useVisualViewportHeight({
-    enabled: !isVertical && modal !== true,
-  });
-
-  const handleDismiss = React.useCallback(() => {
-    dismissViaSwipe();
-  }, [dismissViaSwipe]);
-
-  const handleImmediateClose = React.useCallback(() => {
-    setImmediateClose(true);
-  }, [setImmediateClose]);
-
-  const parentNesting = React.useContext(DrawerNestingContext);
-
-  // Skip updates during enter/exit animations — let CSS control the backdrop then.
-  const handleScrollProgress = React.useCallback(
-    (progress: number) => {
-      if (!isAnimating) {
-        setDragProgress(progress);
-        // Update parent's CSS variable for interpolated nesting scale/translate
-        parentNesting?.setNestedDragProgress(progress);
-      }
-    },
-    [isAnimating, setDragProgress, parentNesting],
-  );
-
-  const handleSnapProgress = React.useCallback(
-    (progress: number) => {
-      if (!isAnimating) {
-        setSnapProgress(progress);
-      }
-    },
-    [isAnimating, setSnapProgress],
-  );
-
-  const {
-    containerRef,
-    isScrolling,
-    setSnapTargetRef,
-    trackSize,
-    snapScrollPositions,
-    isInitialized,
-    isClosing,
-  } = useScrollSnap({
-    direction,
     snapPoints,
+    activeSnapPoint,
     activeSnapPointIndex,
-    onSnapPointChange: handleSnapPointChange,
-    onDismiss: handleDismiss,
-    dismissible,
-    contentSize,
-    open,
-    onScrollProgress: handleScrollProgress,
-    onSnapProgress: handleSnapProgress,
-    onImmediateClose: handleImmediateClose,
-    isAnimating,
-    onScrollingChange: setIsDragging,
-  });
+    setActiveSnapPoint,
+    dismissBySwipe,
+  } = useDrawerContext();
 
-  React.useLayoutEffect(() => {
-    parentNesting?.setNestedDragging(isDragging);
-  }, [isDragging, parentNesting]);
+  // Known before anything is measured. The measured offset would arrive after
+  // the first style pass, and the popup would animate to it instead of from it.
+  const enterOffset = snapPointToLength(activeSnapPoint);
+
+  const isVertical = getAxis(direction) === "y";
+  const isFlush = variant === "default";
+  const popupRef = React.useRef<HTMLDivElement>(null);
+
+  const keyboard = useKeyboardInset(
+    open && repositionInputs && direction === "bottom",
+  );
+  const { stackValue, reportOwnState } = useDrawerStack(popupRef, open);
+
+  const { scopeRef, slotRef, frameRef } = useDrawerScroll({
+    viewportRef,
+    open,
+    direction,
+    snapKey: snapPoints.join(),
+    activeIndex: activeSnapPointIndex,
+    dismissible,
+    sequentialSnap,
+    keyboardInset: keyboard.inset,
+    onActiveIndexChange: (index) => setActiveSnapPoint(snapPoints[index]),
+    onDismiss: dismissBySwipe,
+    onScrollStateChange: reportOwnState,
+  });
 
   // Counts mounted side drawers on <html> for drawer.css. An `html:has()`
   // would re-check <html> on every DOM change.
@@ -918,306 +523,234 @@ function DrawerContentInner({
     };
   }, [isVertical]);
 
-  React.useLayoutEffect(() => {
-    if (!open) {
-      parentNesting?.clearNestedDragProgress();
-      parentNesting?.setNestedDragging(false);
+  // The viewport is always left-to-right, so the popup restores the page's own
+  // direction.
+  const [pageDirection] = React.useState(() =>
+    typeof document === "undefined"
+      ? undefined
+      : getComputedStyle(document.documentElement).direction,
+  );
+
+  React.useEffect(() => {
+    if (keyboard.height === 0) return;
+    const focused = document.activeElement;
+    if (focused && popupRef.current?.contains(focused)) {
+      focused.scrollIntoView({ block: "nearest" });
     }
-  }, [open, parentNesting]);
-
-  const floatingMargin = variant === "floating" ? 16 : 0;
-  const { mergedRef, popupRef } = useContentMeasurement(
-    isVertical,
-    floatingMargin,
-    setContentSize,
-  );
-
-  const nestingValue = React.useMemo<DrawerNestingContextValue>(
-    () => ({
-      setNestedDragProgress(progress: number) {
-        popupRef.current?.style.setProperty(
-          "--nested-drag-progress",
-          String(progress),
-        );
-      },
-      setNestedDragging(dragging: boolean) {
-        if (!popupRef.current) return;
-        if (dragging) {
-          popupRef.current.dataset.nestedDragging = "";
-        } else {
-          delete popupRef.current.dataset.nestedDragging;
-        }
-      },
-      clearNestedDragProgress() {
-        popupRef.current?.style.removeProperty("--nested-drag-progress");
-      },
-    }),
-    [popupRef],
-  );
-
-  const {
-    viewportStyle,
-    popupStyle,
-    useScrollDrivenAnimation,
-    targetBackdropOpacity,
-  } = useDrawerContentStyles({
-    direction,
-    variant,
-    activeSnapPoint,
-    snapPoints,
-    contentSize,
-    isVertical,
-    isInitialized,
-    isAnimating,
-    immediateClose,
-    dismissible,
-    snapProgress,
-    repositionInputs,
-    keyboardHeight,
-    visualViewportHeight,
-  });
+  }, [keyboard.height]);
 
   return (
-    <DrawerNestingContext.Provider value={nestingValue}>
+    <DrawerStackContext.Provider value={stackValue}>
       <div
-        data-slot="drawer-timeline-scope"
+        ref={scopeRef}
+        data-slot="drawer-scope"
+        data-direction={direction}
+        data-dismissible={dismissible || undefined}
+        data-overscroll={overscroll || undefined}
         style={
-          supportsScrollTimeline
-            ? ({ timelineScope: "--drawer-panel" } as React.CSSProperties)
-            : undefined
+          {
+            "--drawer-keyboard": `${keyboard.height}px`,
+            "--drawer-enter": isFlush
+              ? enterOffset
+              : `calc(${enterOffset} + 1rem)`,
+          } as React.CSSProperties
         }
+        className={cn(
+          // Extra room past the screen edge that keeps iOS from collapsing its URL bar.
+          modal === true ? "[--drawer-buffer:60px]" : "[--drawer-buffer:0px]",
+          // Only read the inset on iOS: on Android Chrome, env(safe-area-inset-bottom)
+          // on a fixed element brings back its gesture-bar chin.
+          "[--safe-bottom:0px] supports-[-webkit-touch-callout:none]:[--safe-bottom:env(safe-area-inset-bottom,0px)]",
+        )}
       >
         {modal === true && (
           <BaseDialog.Backdrop
             data-slot="drawer-overlay"
             className={cn(
-              "absolute inset-0 z-50 bg-black/32 backdrop-blur-sm",
-              "[transform:translateZ(0)] will-change-[opacity]",
-              isClosing ? "pointer-events-none" : "pointer-events-auto",
-              "touch-none",
-              immediateClose || (isDragging && !isAnimating)
-                ? "transition-none"
-                : "transition-opacity duration-300",
-              "[&[data-starting-style]]:opacity-0!",
-              // Exit animation overrides scroll-driven animation — transitions can't interpolate from animation-held values.
-              "data-ending-style:animate-[drawer-backdrop-exit_300ms_cubic-bezier(.32,.72,0,1)_forwards]",
-              isInitialized && !isAnimating && dismissible && dragProgress < 1
-                ? useScrollDrivenAnimation
-                  ? backdropAnimationStyles[direction]
-                  : `opacity-(--drawer-backdrop-dynamic-opacity)`
-                : `opacity-(--drawer-backdrop-static-opacity)`,
+              "absolute inset-0 z-50 touch-none backdrop-blur-sm before:absolute before:inset-0 before:bg-black/32",
+              "transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0",
             )}
-            style={
-              {
-                "--drawer-backdrop-dynamic-opacity": 1 - dragProgress,
-                "--drawer-backdrop-static-opacity": targetBackdropOpacity,
-              } as React.CSSProperties
-            }
           />
         )}
 
-        <BaseDialog.Viewport
-          ref={containerRef}
+        <div
+          {...viewportProps}
           data-slot="drawer-viewport"
-          data-direction={direction}
-          data-scrolling={isScrolling || undefined}
-          data-keyboard-visible={
-            direction === "bottom" && repositionInputs && isKeyboardVisible
-              ? "true"
-              : undefined
-          }
+          data-keyboard-visible={keyboard.height > 0 || undefined}
           className={cn(
-            "group/drawer",
-            "fixed inset-x-0 z-50 outline-hidden",
-            // Bottom: -60px top buffer prevents URL bar collapse; non-modal uses lvh
+            "group/drawer fixed inset-x-0 z-50 outline-hidden",
+            modal !== true && "pointer-events-none",
+            isVertical
+              ? "touch-[pan-y_pinch-zoom] overflow-x-hidden overflow-y-auto"
+              : "touch-[pan-x_pinch-zoom] top-0 overflow-x-auto overflow-y-hidden",
             direction === "bottom" &&
               (modal === true
-                ? "top-[-60px] bottom-[env(keyboard-inset-height,var(--keyboard-height,0))]"
-                : "top-auto! bottom-[env(keyboard-inset-height,var(--keyboard-height,0))] h-lvh"),
-            direction === "top" && "top-0! bottom-[-60px]!",
-            !isVertical &&
-              (modal === true
-                ? "top-0! bottom-0! h-dvh"
-                : "top-0! bottom-0 h-lvh"),
-            isAnimating || isClosing || modal !== true
-              ? "pointer-events-none"
-              : "pointer-events-auto",
-            "bg-transparent opacity-100! [&[data-ending-style]]:opacity-100! [&[data-starting-style]]:opacity-100!",
-            "[scrollbar-width:none]! [&::-webkit-scrollbar]:hidden!",
-            isAnimating || isClosing
-              ? "touch-none overflow-hidden"
-              : isVertical
-                ? "touch-pan-y overflow-x-hidden overflow-y-auto overscroll-y-none"
-                : "touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-none",
-            isVertical ? "touch-pan-y" : "touch-pan-x",
-            "motion-reduce:[scroll-behavior:auto]",
-            "has-data-nested-dialog-open:touch-none has-data-nested-dialog-open:overflow-hidden",
+                ? "top-[calc(-1*var(--drawer-buffer))]"
+                : "h-lvh"),
+            direction === "top" &&
+              "top-0 bottom-[calc(-1*var(--drawer-buffer))]",
+            !isVertical && (modal === true ? "h-dvh" : "h-lvh"),
           )}
-          style={viewportStyle}
+          style={{
+            ...viewportStyle,
+            ...(direction === "bottom" && { bottom: keyboard.inset }),
+          }}
         >
-          <div
-            data-slot="drawer-track"
-            className={drawerTrackVariants({ direction })}
-            style={
-              {
-                [isVertical ? "height" : "width"]: `${trackSize}px`,
-                "--content-size": `${contentSize ?? 0}px`,
-                "--dismiss-buffer": dismissible
-                  ? `${(contentSize ?? 0) * 0.3}px`
-                  : "0px",
-              } as React.CSSProperties
-            }
-          >
-            {/* Snap targets with JS-calculated positions (CSS calc() has issues on iOS Safari) */}
-            {snapScrollPositions.map((position, index) => (
-              <div
-                key={index}
-                ref={(el) => setSnapTargetRef(index, el)}
-                data-slot="drawer-snap-target"
-                data-snap-index={index}
-                className={cn(
-                  "pointer-events-none absolute",
-                  isVertical ? "inset-x-0 h-px" : "inset-y-0 w-px",
-                )}
-                style={
-                  {
-                    [isVertical ? "top" : "left"]: `${position}px`,
-                    scrollSnapAlign: "start",
-                    scrollSnapStop: sequentialSnap ? "always" : undefined,
-                    ...(supportsScrollState && {
-                      containerType: "scroll-state",
-                    }),
-                  } as React.CSSProperties
-                }
-                aria-hidden="true"
-              />
-            ))}
-
-            <BaseDialog.Popup
-              ref={mergedRef}
-              data-slot="drawer-content"
-              data-footer-variant={footerVariant}
-              data-level={level}
-              initialFocus={initialFocus ?? popupRef}
-              finalFocus={finalFocus}
-              className={cn(
-                drawerContentVariants({ variant, direction }),
-                // Floating: full 4-edge rim. Flush (`default`): single-edge rim on the
-                // inner-facing side only — other edges would show a 1px line at the viewport boundary.
-                variant === "floating"
-                  ? elevatedSurface(level, shadowLevel)
-                  : flushSurface(level, INNER_EDGE_FROM_ATTACH_SIDE[direction]),
-                open && !isInitialized && "opacity-0",
-                isAnimating || isClosing
-                  ? "pointer-events-none"
-                  : "pointer-events-auto",
-                immediateClose && "transition-none",
-                "data-nested-dialog-open:overflow-hidden",
-                // Safari iOS touch fix (WebKit bug #183870): the popup needs a sliver of
-                // cross-axis scroll so iOS engages its touch handler. The overflow itself
-                // is supplied by the shim <span> below, keeping the rim's ::after to itself.
-                modal !== true && [
-                  "[@supports(-webkit-touch-callout:none)]:relative [@supports(-webkit-touch-callout:none)]:[scrollbar-width:none]",
-                  isVertical
-                    ? "[@supports(-webkit-touch-callout:none)]:overflow-x-scroll [@supports(-webkit-touch-callout:none)]:overscroll-x-none"
-                    : "[@supports(-webkit-touch-callout:none)]:overflow-y-scroll [@supports(-webkit-touch-callout:none)]:overscroll-y-none",
-                ],
-                className,
-              )}
-              style={popupStyle}
-              {...props}
-            >
-              {/* Safari shim: supplies the 1px cross-axis scroll overflow (see the WebKit
-                  fix above) as a child element so the elevation rim keeps the popup's
-                  ::after to itself. Inert (display:none) on every engine except iOS Safari. */}
-              {modal !== true && (
-                <span
-                  aria-hidden
-                  className={cn(
-                    "hidden [@supports(-webkit-touch-callout:none)]:pointer-events-none [@supports(-webkit-touch-callout:none)]:absolute [@supports(-webkit-touch-callout:none)]:inset-0 [@supports(-webkit-touch-callout:none)]:block",
-                    isVertical
-                      ? "[@supports(-webkit-touch-callout:none)]:w-[calc(100%+0.5px)]"
-                      : "[@supports(-webkit-touch-callout:none)]:h-[calc(100%+1px)]",
-                  )}
+          <div data-slot="drawer-track">
+            <div data-slot="drawer-exit" />
+            <div ref={slotRef} data-slot="drawer-slot">
+              {snapPoints.map((snapPoint) => (
+                <div
+                  key={snapPoint}
+                  data-slot="drawer-snap"
+                  className={cn(sequentialSnap && "snap-always")}
+                  style={
+                    {
+                      "--snap": snapPointToLength(snapPoint),
+                    } as React.CSSProperties
+                  }
                 />
-              )}
-              {children}
-              {showCloseButton && (
-                <DrawerClose
-                  aria-label="Close"
-                  className="absolute end-2 top-2"
-                  render={<Button size="icon_sm" variant="ghost" />}
-                >
-                  <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
-                </DrawerClose>
-              )}
-            </BaseDialog.Popup>
-          </div>
+              ))}
 
-          {SafariNavColorDetectors}
-        </BaseDialog.Viewport>
+              <div data-slot="drawer-panel">
+                <div ref={frameRef} data-slot="drawer-frame">
+                  <BaseDialog.Popup
+                    ref={popupRef}
+                    data-slot="drawer-content"
+                    data-footer-variant={footerVariant}
+                    data-level={level}
+                    dir={pageDirection}
+                    initialFocus={initialFocus ?? popupRef}
+                    className={cn(
+                      drawerContentVariants({ variant, direction }),
+                      // Floating: full 4-edge rim. Flush (`default`): single-edge rim on the
+                      // inner-facing side only. Other edges would show a 1px line at the viewport boundary.
+                      isFlush
+                        ? flushSurface(
+                            level,
+                            INNER_EDGE_FROM_ATTACH_SIDE[direction],
+                          )
+                        : elevatedSurface(level, shadowLevel),
+                      // Safari iOS touch fix (WebKit bug #183870): the popup needs a sliver of
+                      // cross-axis scroll so iOS engages its touch handler. The overflow itself
+                      // is supplied by the shim <span> below, keeping the rim's ::after to itself.
+                      modal !== true && [
+                        "supports-[-webkit-touch-callout:none]:[scrollbar-width:none]",
+                        isVertical
+                          ? "supports-[-webkit-touch-callout:none]:overflow-x-scroll supports-[-webkit-touch-callout:none]:overscroll-x-none"
+                          : "supports-[-webkit-touch-callout:none]:overflow-y-scroll supports-[-webkit-touch-callout:none]:overscroll-y-none",
+                      ],
+                      className,
+                    )}
+                    {...contentProps}
+                  >
+                    {modal !== true && (
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "pointer-events-none absolute inset-0 hidden supports-[-webkit-touch-callout:none]:block",
+                          isVertical
+                            ? "w-[calc(100%+0.5px)]"
+                            : "h-[calc(100%+1px)]",
+                        )}
+                      />
+                    )}
+                    {isFlush && <div data-slot="drawer-bleed" aria-hidden />}
+                    {children}
+                    {showCloseButton && (
+                      <DrawerClose
+                        aria-label="Close"
+                        className="absolute end-2 top-2"
+                        render={<Button size="icon_sm" variant="ghost" />}
+                      >
+                        <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+                      </DrawerClose>
+                    )}
+                  </BaseDialog.Popup>
+                </div>
+              </div>
+            </div>
+            <div data-slot="drawer-overscroll" />
+          </div>
+        </div>
+        {SafariNavColorDetectors}
       </div>
-    </DrawerNestingContext.Provider>
+    </DrawerStackContext.Provider>
   );
 }
 
-interface DrawerHandleProps extends Omit<
-  useRender.ComponentProps<"button">,
-  "children"
-> {
-  hidden?: boolean;
+interface DrawerHandleProps extends BaseDialog.Close.Props {
+  /** Keeps a press on the expanded drawer's handle from closing it. */
   preventClose?: boolean;
 }
 
+/**
+ * Grab bar and button in one. Pressing it moves to the next snap point, then
+ * closes from the last one. Arrow keys move between snap points.
+ */
 function DrawerHandle({
   className,
-  hidden,
   preventClose = false,
   onClick,
-  render,
+  onKeyDown,
   ...props
 }: DrawerHandleProps) {
-  const { isVertical, direction } = useDrawerConfig();
-  const { onOpenChange, isAnimating } = useDrawerControl();
+  const {
+    direction,
+    snapPoints,
+    activeSnapPointIndex: index,
+    setActiveSnapPoint,
+  } = useDrawerContext();
+  const isExpanded = index === snapPoints.length - 1;
+  const isVertical = getAxis(direction) === "y";
 
-  const isHorizontalDrawer = direction === "left" || direction === "right";
-
-  const handleClick = React.useCallback(
-    (event: React.MouseEvent<HTMLButtonElement>) => {
-      onClick?.(event);
-      if (event.defaultPrevented) return;
-      if (isAnimating || preventClose) return;
-      onOpenChange(false);
-    },
-    [onClick, onOpenChange, isAnimating, preventClose],
-  );
-
-  const defaultProps = {
-    "data-slot": "drawer-handle" as const,
-    type: "button" as const,
-    "aria-label": preventClose ? "Drawer handle" : "Close drawer",
-    onClick: handleClick,
-    className: cn(
-      "appearance-none border-0 bg-transparent p-0",
-      "focus-visible:outline-ring rounded-sm outline-0 -outline-offset-1 outline-transparent outline-solid focus-visible:outline-2 focus-visible:-outline-offset-1",
-      "bg-muted-foreground/30 shrink-0 cursor-pointer rounded-full",
-      isVertical ? "mx-auto my-3 h-1 w-12" : "mx-3 my-auto h-12 w-1",
-      "hover:bg-muted-foreground/50 transition-[color,opacity]",
-      // Fade out when nested drawer opens, fade back when nested drawer is being dragged
-      // "in-data-nested-dialog-open:opacity-0 in-data-nested-dragging:opacity-100",
-      className,
-    ),
+  const step = (offset: number): void => {
+    const next = snapPoints[index + offset];
+    if (next !== undefined) setActiveSnapPoint(next);
   };
 
-  const element = useRender({
-    defaultTagName: "button",
-    render,
-    props: mergeProps<"button">(defaultProps, props),
-  });
+  let label = "Expand drawer";
+  if (isExpanded) label = preventClose ? "Drawer handle" : "Close drawer";
 
-  if (hidden || isHorizontalDrawer) return null;
+  return (
+    <BaseDialog.Close
+      data-slot="drawer-handle"
+      aria-label={label}
+      onClick={(event) => {
+        onClick?.(event);
+        if (event.defaultPrevented) event.preventBaseUIHandler();
+        if (event.baseUIHandlerPrevented) return;
 
-  return element;
+        if (!isExpanded) step(1);
+        if (!isExpanded || preventClose) event.preventBaseUIHandler();
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        const [shrink, grow] = isVertical
+          ? ["ArrowDown", "ArrowUp"]
+          : ["ArrowRight", "ArrowLeft"];
+        if (event.defaultPrevented) return;
+        if (event.key !== shrink && event.key !== grow) return;
+
+        event.preventDefault();
+        const isGrowing = (event.key === grow) !== isInverted(direction);
+        step(isGrowing ? 1 : -1);
+      }}
+      className={cn(
+        "bg-muted-foreground/30 hover:bg-muted-foreground/50 shrink-0 cursor-grab appearance-none rounded-full border-0 p-0 transition-colors active:cursor-grabbing",
+        "focus-visible:outline-ring outline-0 outline-offset-2 outline-transparent outline-solid focus-visible:outline-2",
+        // The bar is thin, so extend what can be pressed and dragged.
+        "after:absolute",
+        isVertical
+          ? "relative mx-auto my-3 h-1 w-12 after:-inset-x-6 after:-top-3 after:-bottom-5"
+          : "absolute inset-y-0 my-auto h-12 w-1 after:-inset-x-2.5 after:-inset-y-6",
+        direction === "right" && "left-2.5",
+        direction === "left" && "right-2.5",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 // Padding rules use ancestor `:has()` on `[data-slot=drawer-content]` instead of
@@ -1234,7 +767,6 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
         // Header alone (with or without footer, no body): expand bottom padding.
         "in-[[data-slot=drawer-content]:not(:has([data-slot=drawer-body])):has([data-slot=drawer-footer])]:pb-6",
         "in-[[data-slot=drawer-content]:not(:has([data-slot=drawer-body])):not(:has([data-slot=drawer-footer]))]:pb-6",
-        // "transition-opacity in-data-nested-dialog-open:opacity-0 in-data-nested-dragging:opacity-100",
         className,
       )}
       {...props}
@@ -1254,7 +786,6 @@ function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
         "in-[[data-slot=drawer-content]:not(:has([data-slot=drawer-header])):not(:has([data-slot=drawer-body]))]:pt-6",
         "not-in-data-[footer-variant=inset]:in-[[data-slot=drawer-content]:has([data-slot=drawer-body])]:pt-3",
         "in-data-[footer-variant=inset]:bg-muted in-data-[footer-variant=inset]:border-t in-data-[footer-variant=inset]:border-transparent in-data-[footer-variant=inset]:pt-4 in-data-[footer-variant=inset]:pb-4",
-        // "transition-opacity in-data-nested-dialog-open:opacity-0 in-data-nested-dragging:opacity-100",
         className,
       )}
       {...props}
@@ -1262,10 +793,7 @@ function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function DrawerTitle({
-  className,
-  ...props
-}: React.ComponentProps<typeof BaseDialog.Title>) {
+function DrawerTitle({ className, ...props }: BaseDialog.Title.Props) {
   return (
     <BaseDialog.Title
       data-slot="drawer-title"
@@ -1281,7 +809,7 @@ function DrawerTitle({
 function DrawerDescription({
   className,
   ...props
-}: React.ComponentProps<typeof BaseDialog.Description>) {
+}: BaseDialog.Description.Props) {
   return (
     <BaseDialog.Description
       data-slot="drawer-description"
@@ -1303,20 +831,25 @@ function DrawerBody({
   ...props
 }: React.ComponentProps<"div"> & {
   nativeScroll?: boolean;
-  /** Disable scrolling when the drawer is not at its last (full) snap point */
+  /**
+   * Only scroll the content at the last snap point. Before that, dragging the
+   * content moves the drawer.
+   */
   scrollLock?: boolean;
 } & Pick<
     ScrollAreaProps,
     "fadeEdges" | "scrollbarGutter" | "persistScrollbar" | "hideScrollbar"
   >) {
-  const { isVertical, snapPoints } = useDrawerConfig();
-  const { activeSnapPoint } = useDrawerControl();
+  const { direction, snapPoints, isExpanded } = useDrawer();
 
-  const isAtFullSnap = activeSnapPoint === snapPoints[snapPoints.length - 1];
+  const isLocked = scrollLock && !isExpanded;
+  // A partly open bottom drawer hides the end of its body below the screen.
+  const hasReach = direction === "bottom" && snapPoints.length > 1 && !isLocked;
 
   return (
     <div
       data-slot="drawer-body"
+      data-reach={hasReach || undefined}
       className={cn(
         // z-0: stays below sticky footer during iOS Safari enter animation.
         "relative z-0 flex min-h-0 flex-1 flex-col overflow-hidden",
@@ -1324,7 +857,6 @@ function DrawerBody({
         "in-[[data-slot=drawer-content]:not(:has([data-slot=drawer-footer]))]:pb-5",
         // Inset footer: still pad body bottom so content doesn't crowd the footer's top border.
         "in-data-[footer-variant=inset]:in-[[data-slot=drawer-content]:has([data-slot=drawer-footer])]:pb-5",
-        // "transition-opacity in-data-nested-dialog-open:opacity-0 in-data-nested-dragging:opacity-100",
       )}
     >
       <ScrollArea
@@ -1334,14 +866,19 @@ function DrawerBody({
         persistScrollbar={persistScrollbar}
         hideScrollbar={hideScrollbar}
         nativeScroll={nativeScroll}
+        // Chains to the drawer, so a swipe past either end moves it.
         overscrollBehavior="auto"
-        viewportClassName={cn(
-          isVertical ? "touch-pan-y" : "touch-pan-x",
-          scrollLock && !isAtFullSnap && "!overflow-hidden",
-        )}
+        viewportClassName={cn(isLocked && "overflow-hidden!")}
       >
-        <div className={cn("px-6 py-1", className)} {...props}>
-          {children}
+        <div className="relative">
+          <div
+            data-slot="drawer-body-content"
+            className={cn("px-6 py-1", className)}
+            {...props}
+          >
+            {children}
+          </div>
+          {hasReach && <div data-slot="drawer-reach" aria-hidden />}
         </div>
       </ScrollArea>
     </div>
@@ -1361,13 +898,14 @@ export {
   DrawerDescription,
   DrawerBody,
   useDrawer,
-  useDrawerConfig,
-  useDrawerAnimation,
-  useDrawerScroll,
-  useDrawerControl,
   createDrawerHandle,
 };
 
-export type { DrawerRenderProps, DrawerVariant };
-
-export { supportsScrollTimeline, supportsScrollState };
+export type {
+  DrawerChangeEventDetails,
+  DrawerDirection,
+  DrawerProps,
+  DrawerRenderProps,
+  DrawerVariant,
+  SnapPoint,
+};

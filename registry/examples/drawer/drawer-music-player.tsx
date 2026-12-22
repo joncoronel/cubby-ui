@@ -6,6 +6,7 @@ import {
   DrawerContent,
   DrawerHandle,
   DrawerTrigger,
+  type SnapPoint,
 } from "@/registry/default/drawer/drawer";
 import { Button } from "@/registry/default/button/button";
 import { Slider } from "@/registry/default/slider/slider";
@@ -46,6 +47,8 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
+const SNAP_POINTS: SnapPoint[] = ["92px", 1];
+
 export default function DrawerMusicPlayer() {
   const [isPlaying, setIsPlaying] = React.useState(false);
   const [progress, setProgress] = React.useState([
@@ -53,8 +56,8 @@ export default function DrawerMusicPlayer() {
   ]);
 
   return (
-    <Drawer snapPoints={["92px", 1]} sequentialSnap={true}>
-      {({ snapProgress }) => (
+    <Drawer snapPoints={SNAP_POINTS} sequentialSnap>
+      {({ activeSnapPoint }) => (
         <>
           <DrawerTrigger render={<Button variant="outline" />}>
             Open Music Player
@@ -62,14 +65,13 @@ export default function DrawerMusicPlayer() {
           <DrawerContent className="relative">
             <DrawerHandle />
 
-            {/* Mini Player - absolutely positioned, fades out as drawer expands */}
-            {/* Opacity uses CSS variable, pointer-events uses JS for conditional logic */}
+            {/* Mini Player - sits below the handle, fades out as drawer expands */}
+            {/* Whichever player is faded out is also inert */}
             <div
-              className="absolute inset-x-0 top-0 z-10 px-4 pt-8 pb-4"
-              style={{
-                opacity: "calc(1 - var(--drawer-snap-progress, 0))",
-                pointerEvents: snapProgress > 0.7 ? "none" : "auto",
-              }}
+              className="absolute inset-x-0 top-7 z-10 px-4 pt-1 pb-4"
+              data-drawer-progress
+              style={{ opacity: "calc(1 - var(--drawer-snap-progress))" }}
+              inert={activeSnapPoint === 1}
             >
               <div className="flex items-center gap-3">
                 {/* Album Art */}
@@ -111,10 +113,9 @@ export default function DrawerMusicPlayer() {
             {/* Full Player - fades in as drawer expands */}
             <div
               className="flex min-h-0 flex-1 flex-col gap-6 px-6 pt-6"
-              style={{
-                opacity: "var(--drawer-snap-progress, 0)",
-                pointerEvents: snapProgress < 0.3 ? "none" : "auto",
-              }}
+              data-drawer-progress
+              style={{ opacity: "var(--drawer-snap-progress)" }}
+              inert={activeSnapPoint !== 1}
             >
               {/* Large Album Art */}
               <div className="flex shrink-0 justify-center">

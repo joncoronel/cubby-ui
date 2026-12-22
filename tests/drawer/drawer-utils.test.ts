@@ -1,0 +1,114 @@
+import { describe, it, expect, afterEach } from "vitest";
+import {
+  canScrollWithin,
+  findNearestIndex,
+  findReleaseIndex,
+  findSnapPointIndex,
+  getKeyScrollDelta,
+  snapPointToLength,
+} from "@/registry/default/drawer/lib/drawer-utils";
+
+describe("snap points", () => {
+  it("converts fractions to percentages and keeps pixels", () => {
+    expect(snapPointToLength(0.4)).toBe("40%");
+    expect(snapPointToLength("92px")).toBe("92px");
+  });
+
+  it("falls back to the last snap point for null and unknown values", () => {
+    expect(findSnapPointIndex(["92px", 1], "92px")).toBe(0);
+    expect(findSnapPointIndex(["92px", 1], null)).toBe(1);
+    expect(findSnapPointIndex(["92px", 1], 0.5)).toBe(1);
+  });
+
+  it("finds the nearest position", () => {
+    expect(findNearestIndex([0, 300, 800], 140)).toBe(0);
+    expect(findNearestIndex([0, 300, 800], 160)).toBe(1);
+    expect(findNearestIndex([0, 300, 800], 900)).toBe(2);
+  });
+});
+
+describe("findReleaseIndex", () => {
+  const base = {
+    positions: [0, 300, 800],
+    startIndex: 1,
+    velocity: 0,
+    sequential: false,
+  };
+
+  it("settles on the nearest stop when released at rest", () => {
+    expect(findReleaseIndex({ ...base, position: 320 })).toBe(1);
+  });
+
+  it("carries a flick to the next stop", () => {
+    expect(findReleaseIndex({ ...base, position: 350, velocity: 2 })).toBe(2);
+    expect(findReleaseIndex({ ...base, position: 250, velocity: -2 })).toBe(0);
+  });
+
+  it("goes no further than one stop when sequential", () => {
+    const flick = { ...base, startIndex: 2, position: 600, velocity: -5 };
+    expect(findReleaseIndex(flick)).toBe(0);
+    expect(findReleaseIndex({ ...flick, sequential: true })).toBe(1);
+  });
+});
+
+describe("canScrollWithin", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  function setup(scrollTop: number): { boundary: Element; target: Element } {
+    document.body.innerHTML =
+      '<div id="boundary"><div id="list" style="overflow-y: auto"><p id="target"></p></div></div>';
+    const list = document.getElementById("list")!;
+    Object.defineProperties(list, {
+      scrollHeight: { value: 500 },
+      clientHeight: { value: 200 },
+    });
+    list.scrollTop = scrollTop;
+    return {
+      boundary: document.getElementById("boundary")!,
+      target: document.getElementById("target")!,
+    };
+  }
+
+  it("is true while an inner scroller has room in that direction", () => {
+    const { boundary, target } = setup(100);
+    expect(canScrollWithin(target, boundary, "y", 1)).toBe(true);
+    expect(canScrollWithin(target, boundary, "y", -1)).toBe(true);
+  });
+
+  it("is false once the inner scroller reaches that end", () => {
+    const top = setup(0);
+    expect(canScrollWithin(top.target, top.boundary, "y", -1)).toBe(false);
+    const end = setup(300);
+    expect(canScrollWithin(end.target, end.boundary, "y", 1)).toBe(false);
+  });
+
+  it("ignores scrollers on the other axis and the boundary itself", () => {
+    const { boundary, target } = setup(100);
+    expect(canScrollWithin(target, boundary, "x", 1)).toBe(false);
+    expect(canScrollWithin(boundary, boundary, "y", 1)).toBe(false);
+  });
+});
+
+describe("getKeyScrollDelta", () => {
+  const press = (key: string, init: KeyboardEventInit = {}): KeyboardEvent =>
+    new KeyboardEvent("keydown", { key, ...init });
+
+  it("reads the direction of vertical scroll keys", () => {
+    expect(getKeyScrollDelta(press("Home"), "y")).toBe(-1);
+    expect(getKeyScrollDelta(press("PageDown"), "y")).toBe(1);
+    expect(getKeyScrollDelta(press(" "), "y")).toBe(1);
+    expect(getKeyScrollDelta(press(" ", { shiftKey: true }), "y")).toBe(-1);
+  });
+
+  it("only counts left and right arrows on the x axis", () => {
+    expect(getKeyScrollDelta(press("ArrowRight"), "x")).toBe(1);
+    expect(getKeyScrollDelta(press("Home"), "x")).toBe(0);
+  });
+
+  it("ignores other keys and shortcuts", () => {
+    expect(getKeyScrollDelta(press("a"), "y")).toBe(0);
+    expect(getKeyScrollDelta(press("ArrowUp", { ctrlKey: true }), "y")).toBe(0);
+  });
+});

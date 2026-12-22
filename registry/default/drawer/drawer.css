@@ -1,10 +1,12 @@
 /* The drawer is a native scroller. Its track is laid out along the swipe axis
  * (top and left drawers reverse it):
  *
- *   [ exit: one scrollport ] [ slot: the drawer ] [ overscroll ]
+ *   [ runway ] [ exit: one scrollport ] [ slot: the drawer ] [ overscroll ]
  *
  * Scrolling through the slot slides the drawer over the page edge, so the
- * scroll offset is the number of visible px. Everything that follows the
+ * scroll offset past the runway is the number of visible px. A swipe closes the
+ * drawer at the far end of the runway: scrolling slows down as it nears its
+ * target, and this way it does so once the drawer is out of sight. Everything that follows the
  * finger runs on the scroll timeline below, with no JavaScript per frame.
  *
  * Browsers scroll on their own thread, so anything that counters the scroll has
@@ -49,6 +51,7 @@
 [data-slot="drawer-scope"] {
   timeline-scope: --drawer;
   --drawer-overscroll: 0px;
+  --drawer-runway: 0px;
 }
 
 /* The keyboard lifts a bottom drawer with padding, which shortens the scrollport
@@ -144,12 +147,32 @@
 
 [data-slot="drawer-exit"] {
   flex: none;
-  width: 100cqw;
-  height: 100cqh;
+  position: relative;
+  width: calc(100cqw + var(--drawer-runway));
+  height: calc(100cqh + var(--drawer-runway));
 }
 
-[data-dismissible] [data-slot="drawer-exit"] {
+/* A marker, since the exit itself is larger than the scrollport and would let
+ * scrolling stop anywhere on the runway. */
+[data-dismissible] [data-slot="drawer-exit"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
   scroll-snap-align: start;
+}
+
+/* Top and left drawers end on the other side. It keeps to the scrollport's near
+ * corner on the other axis, since browsers skip markers that are out of view
+ * there. (Not nested above: `&` can't stand for a pseudo-element.) */
+[data-direction="top"] [data-slot="drawer-exit"]::before {
+  inset: auto auto 0 0;
+  scroll-snap-align: end;
+}
+[data-direction="left"] [data-slot="drawer-exit"]::before {
+  inset: 0 0 auto auto;
+  scroll-snap-align: end;
 }
 
 [data-slot="drawer-overscroll"] {
@@ -225,6 +248,13 @@
     --drawer-shift: var(--drawer-offset);
   }
 
+  /* Swiped off screen, there is nothing left to animate. Unmounting at once also
+   * ends the swipe's momentum, which can't be stopped and would close the drawer
+   * again if it reopened. */
+  [data-swiped] & {
+    transition: none;
+  }
+
   [data-direction="bottom"] & {
     translate: 0 var(--drawer-shift);
   }
@@ -297,22 +327,23 @@
   }
   [data-slot="drawer-overlay"] {
     animation-name: drawer-blur;
-    animation-range: var(--drawer-blur-start)
+    animation-range: calc(var(--drawer-runway) + var(--drawer-blur-start))
       calc(100% - var(--drawer-overscroll));
   }
   [data-slot="drawer-overlay"]::before {
     animation-name: drawer-tint;
-    animation-range: 0px calc(100% - var(--drawer-overscroll));
+    animation-range: var(--drawer-runway) calc(100% - var(--drawer-overscroll));
   }
   :is([data-direction="top"], [data-direction="left"])
     > [data-slot="drawer-overlay"] {
     animation-direction: reverse;
     animation-range: var(--drawer-overscroll)
-      calc(100% - var(--drawer-blur-start));
+      calc(100% - var(--drawer-runway) - var(--drawer-blur-start));
 
     &::before {
       animation-direction: reverse;
-      animation-range: var(--drawer-overscroll) 100%;
+      animation-range: var(--drawer-overscroll)
+        calc(100% - var(--drawer-runway));
     }
   }
 
@@ -322,12 +353,15 @@
     animation-timing-function: linear;
     animation-fill-mode: both;
     animation-timeline: --drawer;
-    animation-range: var(--drawer-first-snap) var(--drawer-last-snap);
+    animation-range: calc(var(--drawer-runway) + var(--drawer-first-snap))
+      calc(var(--drawer-runway) + var(--drawer-last-snap));
 
     :is([data-direction="top"], [data-direction="left"]) & {
       animation-direction: reverse;
-      animation-range: calc(100% - var(--drawer-last-snap))
-        calc(100% - var(--drawer-first-snap));
+      animation-range: calc(
+          100% - var(--drawer-runway) - var(--drawer-last-snap)
+        )
+        calc(100% - var(--drawer-runway) - var(--drawer-first-snap));
     }
   }
 

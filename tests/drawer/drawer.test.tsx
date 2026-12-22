@@ -48,7 +48,7 @@ function mockLayout(): void {
     getSlot(element) === "drawer-slot" ? drawerSize : 0,
   );
   define("offsetTop", (element) => {
-    if (getSlot(element) === "drawer-slot") return VIEWPORT;
+    if (getSlot(element) === "drawer-slot") return VIEWPORT + getRunway();
     if (getSlot(element) !== "drawer-snap") return 0;
     const snap = element.style.getPropertyValue("--snap");
     const fraction = /^calc\(([\d.]+) \*/.exec(snap);
@@ -60,11 +60,22 @@ function getViewport(): HTMLElement {
   return document.querySelector<HTMLElement>("[data-slot=drawer-viewport]")!;
 }
 
+/** The hidden stretch past the screen edge, which closing scrolls into. */
+function getRunway(): number {
+  const scope = document.querySelector<HTMLElement>("[data-slot=drawer-scope]");
+  return parseFloat(scope?.style.getPropertyValue("--drawer-runway") || "0");
+}
+
+/** Px of the drawer on screen. */
+function getVisible(): number {
+  return getViewport().scrollTop - getRunway();
+}
+
 /** Scrolls the way a finger would: position first, then the settling event. */
-function swipeTo(position: number): void {
+function swipeTo(visible: number): void {
   act(() => {
     const viewport = getViewport();
-    viewport.scrollTop = position;
+    viewport.scrollTop = getRunway() + visible;
     viewport.dispatchEvent(new Event("scroll"));
     viewport.dispatchEvent(new Event("scrollend"));
   });
@@ -115,7 +126,7 @@ afterEach(() => {
 describe("Drawer", () => {
   it("opens scrolled to its first snap point", () => {
     render(<TestDrawer defaultOpen snapPoints={["120px", 1]} />);
-    expect(getViewport().scrollTop).toBe(120);
+    expect(getVisible()).toBe(120);
   });
 
   it("closes with the reason `swipe` when dragged off screen", async () => {
@@ -132,6 +143,16 @@ describe("Drawer", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("has room to keep moving once it's off screen", () => {
+    const { rerender } = render(<TestDrawer defaultOpen />);
+    expect(getRunway()).toBeGreaterThan(0);
+    expect(getVisible()).toBe(DRAWER);
+
+    rerender(<TestDrawer defaultOpen dismissible={false} />);
+    expect(getRunway()).toBe(0);
+    expect(getVisible()).toBe(DRAWER);
+  });
+
   it("springs back when a controlled parent refuses to close", () => {
     const onOpenChange = vi.fn();
     render(<TestDrawer open onOpenChange={onOpenChange} />);
@@ -139,7 +160,7 @@ describe("Drawer", () => {
     swipeTo(0);
 
     expect(onOpenChange).toHaveBeenCalledTimes(1);
-    expect(getViewport().scrollTop).toBe(DRAWER);
+    expect(getVisible()).toBe(DRAWER);
   });
 
   it("doesn't take a resize that scrolls it to the end for a swipe", () => {
@@ -176,7 +197,7 @@ describe("Drawer", () => {
     swipeTo(0);
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(getViewport().scrollTop).toBe(DRAWER);
+    expect(getVisible()).toBe(DRAWER);
   });
 
   it("reports the snap point a swipe settles on", () => {
@@ -202,7 +223,7 @@ describe("Drawer", () => {
 
     swipeTo(500);
 
-    expect(getViewport().scrollTop).toBe(200);
+    expect(getVisible()).toBe(200);
   });
 
   it("starts from the default snap point each time it opens", async () => {
@@ -214,7 +235,7 @@ describe("Drawer", () => {
 
     fireEvent.click(screen.getByText("Open"));
 
-    expect(getViewport().scrollTop).toBe(200);
+    expect(getVisible()).toBe(200);
   });
 
   it("calls the consumer's `onOpenChangeComplete`", async () => {
@@ -276,7 +297,7 @@ describe("DrawerHandle", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Expand drawer" }));
     expect(onOpenChange).not.toHaveBeenCalled();
-    expect(getViewport().scrollTop).toBe(500);
+    expect(getVisible()).toBe(500);
 
     fireEvent.click(screen.getByRole("button", { name: "Close drawer" }));
     expect(onOpenChange).toHaveBeenCalledWith(
@@ -290,10 +311,10 @@ describe("DrawerHandle", () => {
     const handle = screen.getByRole("button", { name: "Expand drawer" });
 
     fireEvent.keyDown(handle, { key: "ArrowUp" });
-    expect(getViewport().scrollTop).toBe(250);
+    expect(getVisible()).toBe(250);
     fireEvent.keyDown(handle, { key: "ArrowDown" });
     fireEvent.keyDown(handle, { key: "ArrowDown" });
-    expect(getViewport().scrollTop).toBe(120);
+    expect(getVisible()).toBe(120);
   });
 
   it("doesn't close with `preventClose`", () => {

@@ -18,6 +18,12 @@ const DRAG_THRESHOLD = 4;
 const VELOCITY_WINDOW = 80;
 /** Resizes closer together than this are already an animation of their own. */
 const RESIZE_BURST = 100;
+/**
+ * How far past the screen edge a closing swipe heads, as a share of the lowest
+ * snap point. More makes the drawer leave faster, but a slow drag then has to go
+ * further to close it: the browser picks the nearest end.
+ */
+const RUNWAY_RATIO = 0.25;
 
 const EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
 
@@ -42,7 +48,9 @@ interface Geometry {
   snaps: number[];
   /** Scroll position at which the drawer is fully off screen. */
   closed: number;
-  /** Where the drawer starts in the scroll content. */
+  /** Scroll position that closing heads for, past `closed`. */
+  exit: number;
+  /** Where the drawer starts in the scroll content, not counting the runway. */
   start: number;
   /** Size of the drawer along the swipe axis. */
   size: number;
@@ -137,8 +145,15 @@ function publishExcess({ viewport, content, max }: BodyScroller): void {
 export function useDrawerScroll(
   options: UseDrawerScrollOptions,
 ): UseDrawerScrollReturn {
-  const { viewportRef, open, direction, snapKey, activeIndex, isKeyboardOpen } =
-    options;
+  const {
+    viewportRef,
+    open,
+    direction,
+    snapKey,
+    activeIndex,
+    dismissible,
+    isKeyboardOpen,
+  } = options;
 
   const scopeRef = React.useRef<HTMLDivElement>(null);
   const slotRef = React.useRef<HTMLDivElement>(null);
@@ -175,20 +190,29 @@ export function useDrawerScroll(
     return axis === "y" ? viewport.scrollTop : viewport.scrollLeft;
   }, [axis, viewportRef]);
 
+  /** Px of the drawer on screen. */
+  const getVisible = React.useCallback(
+    ({ closed }: Geometry): number => {
+      const visible = getPosition() - closed;
+      return Math.max(0, inverted ? -visible : visible);
+    },
+    [getPosition, inverted],
+  );
+
   const reportState = React.useCallback(
     (moving: boolean) => {
       const geometry = geometryRef.current;
       if (!geometry) return;
       const { snaps, closed } = geometry;
       const lowest = Math.min(...snaps.map((snap) => Math.abs(snap - closed)));
-      const visible = Math.abs(getPosition() - closed);
+      const visible = getVisible(geometry);
       optionsRef.current.onScrollStateChange({
         size: Math.abs(snaps[optionsRef.current.activeIndex] - closed),
         progress: moving ? Math.max(0, 1 - visible / (lowest || 1)) : 0,
         moving,
       });
     },
-    [getPosition],
+    [getVisible],
   );
 
   /** Measures the markers and publishes the lengths `drawer.css` needs in px. */
@@ -198,7 +222,6 @@ export function useDrawerScroll(
     const scope = scopeRef.current;
     if (!viewport || !slot || !scope) return null;
 
-    const start = axis === "y" ? slot.offsetTop : slot.offsetLeft;
     const size = axis === "y" ? slot.offsetHeight : slot.offsetWidth;
     const viewportSize =
       axis === "y" ? viewport.clientHeight : viewport.clientWidth;
@@ -206,31 +229,36 @@ export function useDrawerScroll(
     const markers = slot.querySelectorAll<HTMLElement>(
       ":scope > [data-slot=drawer-snap]",
     );
-    const snaps = Array.from(markers, (marker) => {
-      const offset = axis === "y" ? marker.offsetTop : marker.offsetLeft;
-      // Bottom and right markers snap one scrollport early, which is `start`.
-      return inverted ? start + offset : offset;
-    });
-    const closed = inverted ? start + size : 0;
-
-    const visible = snaps
-      .map((snap) => Math.abs(snap - closed))
+    const offsets = Array.from(markers, (marker) =>
+      axis === "y" ? marker.offsetTop : marker.offsetLeft,
+    );
+    const visible = offsets
+      .map((offset) => (inverted ? size - offset : offset))
       .sort((a, b) => a - b);
+    const runway = dismissible ? Math.round(visible[0] * RUNWAY_RATIO) : 0;
     const { style } = scope;
+    style.setProperty("--drawer-runway", `${runway}px`);
     style.setProperty("--drawer-size", `${size}px`);
     style.setProperty("--drawer-first-snap", `${visible[0]}px`);
     style.setProperty("--drawer-last-snap", `${visible.at(-1)}px`);
     style.setProperty("--drawer-blur-start", `${visible.at(-2) ?? 0}px`);
 
+    // Read after the runway is set, since it moves bottom and right drawers.
+    const offset = axis === "y" ? slot.offsetTop : slot.offsetLeft;
+    const start = inverted ? offset : offset - runway;
+    const closed = inverted ? start + size : runway;
+
     geometryRef.current = {
-      snaps,
+      // Bottom and right markers snap one scrollport early, which is `start`.
+      snaps: offsets.map((snap) => (inverted ? start : runway) + snap),
       closed,
+      exit: inverted ? closed + runway : 0,
       start,
       size,
       viewport: viewportSize,
     };
     return geometryRef.current;
-  }, [viewportRef, axis, inverted]);
+  }, [viewportRef, axis, inverted, dismissible]);
 
   /**
    * Whether the drawer or its scrollport changed size since it was measured (the
@@ -275,6 +303,7 @@ export function useDrawerScroll(
       gesture.timer = undefined;
       gesture.goal = null;
       gesture.dismissRequested = false;
+      scopeRef.current?.removeAttribute("data-swiped");
       viewport.style.scrollSnapType = "";
 
       if (!isResizing()) {
@@ -435,7 +464,7 @@ export function useDrawerScroll(
     wasOpenRef.current = open;
 
     const size = getActiveSize(geometry);
-    const visible = Math.abs(getPosition() - geometry.closed);
+    const visible = getVisible(geometry);
     // The exit has to clear whatever is on screen, even mid-drag, and the space
     // the keyboard lifted the drawer by.
     const lift = inverted ? 0 : getLift(geometry);
@@ -456,6 +485,7 @@ export function useDrawerScroll(
     settleCount,
     inverted,
     getActiveSize,
+    getVisible,
     settleBodies,
     getPosition,
     isResizing,
@@ -483,7 +513,7 @@ export function useDrawerScroll(
     const handleScroll = (): void => {
       const geometry = geometryRef.current;
       if (!geometry || isResizing()) return;
-      const { snaps, closed } = geometry;
+      const { snaps, closed, exit } = geometry;
       const position = getPosition();
 
       if (gesture.timer !== undefined || !hasScrollEnd) scheduleSettle();
@@ -492,7 +522,7 @@ export function useDrawerScroll(
         const visible = snaps.map((snap) => Math.abs(snap - closed));
         const first = Math.min(...visible);
         const range = Math.max(...visible) - first || 1;
-        const progress = (Math.abs(position - closed) - first) / range;
+        const progress = (getVisible(geometry) - first) / range;
         const value = String(Math.max(0, Math.min(1, progress)));
         viewport
           .querySelectorAll<HTMLElement>("[data-drawer-progress]")
@@ -505,12 +535,16 @@ export function useDrawerScroll(
         reportState(true);
       }
 
+      // Not on the way back in from the runway, after a refused close.
+      const isReturning = gesture.goal !== null && gesture.goal !== exit;
       if (
         optionsRef.current.dismissible &&
         !gesture.dismissRequested &&
-        Math.abs(position - closed) < 1
+        !isReturning &&
+        getVisible(geometry) < 1
       ) {
         gesture.dismissRequested = true;
+        scopeRef.current?.toggleAttribute("data-swiped", true);
         optionsRef.current.onDismiss();
         scheduleSettle();
       }
@@ -645,7 +679,8 @@ export function useDrawerScroll(
           startIndex: dismissible ? startIndex + 1 : startIndex,
           sequential: sequentialSnap,
         });
-        scrollToPosition(positions[index], true);
+        const isClosing = positions[index] === geometry.closed;
+        scrollToPosition(isClosing ? geometry.exit : positions[index], true);
       };
 
       window.addEventListener("pointermove", handleMove, listener);
@@ -684,6 +719,7 @@ export function useDrawerScroll(
     axis,
     inverted,
     getPosition,
+    getVisible,
     isResizing,
     reportState,
     scheduleSettle,

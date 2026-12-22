@@ -570,7 +570,10 @@ function DrawerSurface({
           <BaseDialog.Backdrop
             data-slot="drawer-overlay"
             className={cn(
-              "absolute inset-0 z-50 touch-none backdrop-blur-sm before:absolute before:inset-0 before:bg-black/32",
+              // Only iOS shows the page behind its bars. Reaching behind Android's
+              // address bar blurs its black into the backdrop.
+              "fixed inset-0 min-h-dvh supports-[-webkit-touch-callout:none]:absolute",
+              "z-50 touch-none backdrop-blur-sm before:absolute before:inset-0 before:bg-black/32",
               "transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0",
             )}
           />

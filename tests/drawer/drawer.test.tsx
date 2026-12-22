@@ -71,14 +71,28 @@ function getVisible(): number {
   return getViewport().scrollTop - getRunway();
 }
 
-/** Scrolls the way a finger would: position first, then the settling event. */
-function swipeTo(visible: number): void {
+/** Moves the drawer without letting it settle. */
+function dragTo(visible: number): void {
   act(() => {
     const viewport = getViewport();
     viewport.scrollTop = getRunway() + visible;
     viewport.dispatchEvent(new Event("scroll"));
+  });
+}
+
+/** Scrolls the way a finger would: position first, then the settling event. */
+function swipeTo(visible: number): void {
+  const viewport = getViewport();
+  dragTo(visible);
+  act(() => {
     viewport.dispatchEvent(new Event("scrollend"));
   });
+}
+
+/** The extra scroll range that a partly open drawer gives its body. */
+function getReach(): string {
+  const scope = document.querySelector<HTMLElement>("[data-slot=drawer-scope]");
+  return scope!.style.getPropertyValue("--drawer-hidden");
 }
 
 function TestDrawer(props: DrawerProps): React.ReactElement {
@@ -235,6 +249,61 @@ describe("Drawer", () => {
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith(1);
+  });
+
+  it("fits the body's scroll range to a drawer that is still moving", () => {
+    render(
+      <TestDrawer defaultOpen snapPoints={[0.4, 1]} defaultSnapPoint={1} />,
+    );
+    // On the way down, so that the content scrolls before the drawer settles.
+    dragTo(400);
+    expect(getReach()).toBe("300px");
+    // On the way up, so that it can't scroll into range that is about to go.
+    dragTo(450);
+    expect(getReach()).toBe("300px");
+    fireEvent.touchStart(getViewport());
+    expect(getReach()).toBe("0px");
+  });
+
+  describe("touched while it moves to another snap point", () => {
+    function openHalfway(): ReturnType<typeof vi.fn> {
+      const scrollTo = vi.fn();
+      render(<TestDrawer defaultOpen snapPoints={[0.4, 1]} />);
+      getViewport().scrollTo = scrollTo;
+      fireEvent.click(screen.getByRole("button", { name: "Expand drawer" }));
+      dragTo(300);
+      expect(scrollTo).toHaveBeenLastCalledWith({
+        top: getRunway() + DRAWER,
+        behavior: "smooth",
+      });
+      return scrollTo;
+    }
+
+    it("stops, and carries on after a tap", () => {
+      const scrollTo = openHalfway();
+      fireEvent.touchStart(getViewport());
+      expect(scrollTo).toHaveBeenLastCalledWith({
+        top: getRunway() + 300,
+        behavior: "instant",
+      });
+      fireEvent.touchEnd(getViewport());
+      expect(scrollTo).toHaveBeenLastCalledWith({
+        top: getRunway() + DRAWER,
+        behavior: "smooth",
+      });
+    });
+
+    it("lets the finger take over", () => {
+      const scrollTo = openHalfway();
+      const now = performance.now();
+      fireEvent.touchStart(getViewport());
+      vi.spyOn(performance, "now").mockReturnValue(now + 1000);
+      dragTo(250);
+      expect(getViewport().style.scrollSnapType).toBe("");
+      scrollTo.mockClear();
+      fireEvent.touchEnd(getViewport());
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
   });
 
   it("returns to a controlled snap point that didn't change", () => {

@@ -46,6 +46,14 @@
   initial-value: 0px;
 }
 
+/* The part of that which the hook took out of the scroll position, because the
+ * content is touched while the drawer still opens. */
+@property --drawer-debt {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 /* Wraps the backdrop and the scroller, so both read the scroller's timeline and
  * the px lengths that `useDrawerScroll` measures. */
 [data-slot="drawer-scope"] {
@@ -435,6 +443,7 @@
    * scrolled into it holds still against the screen edge from that point on,
    * instead of riding up with the drawer. */
   [data-slot="drawer-body"][data-reach] [data-slot="drawer-body-content"] {
+    translate: 0 calc(-1 * var(--drawer-debt));
     animation-name: drawer-hold;
     animation-duration: auto;
     animation-timing-function: linear;

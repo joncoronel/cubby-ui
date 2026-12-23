@@ -261,8 +261,6 @@ describe("Drawer", () => {
     expect(getReach()).toBe("300px");
     // On the way up, so that it can't scroll into range that is about to go.
     dragTo(450);
-    expect(getReach()).toBe("300px");
-    fireEvent.touchStart(getViewport());
     expect(getReach()).toBe("0px");
   });
 
@@ -482,8 +480,10 @@ describe("DrawerBody", () => {
     const body = document.querySelector<HTMLElement>(
       "[data-slot=scroll-area-viewport]",
     )!;
-    vi.spyOn(body, "clientHeight", "get").mockReturnValue(200);
-    vi.spyOn(body, "scrollHeight", "get").mockReturnValue(500);
+    Object.defineProperties(body, {
+      clientHeight: { value: 200, configurable: true },
+      scrollHeight: { value: 500, configurable: true },
+    });
     body.scrollTop = scrollTop;
     fireEvent.scroll(body);
     return body.style.overscrollBehaviorY;
@@ -511,6 +511,18 @@ describe("DrawerBody", () => {
     expect(scrollBody(300)).toBe("contain");
     expect(scrollBody(150)).toBe("");
     expect(scrollBody(0)).toBe("");
+  });
+
+  it.each([
+    [0, "0px"],
+    // 100px past its own end, and 1 for rounding.
+    [400, "101px"],
+  ])("scrolled to %s, keeps %s of extra range on the way up", (top, reach) => {
+    renderBody();
+    expect(getReach()).toBe("300px");
+    scrollBody(top);
+    dragTo(300);
+    expect(getReach()).toBe(reach);
   });
 
   it.each([

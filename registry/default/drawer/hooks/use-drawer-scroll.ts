@@ -266,6 +266,21 @@ function publishHold({ content }: BodyScroller, hold: Hold): void {
   holds.set(content, hold);
 }
 
+/** The most that a body's scroll position uses of its extra range, in px. */
+function getUsedReach(root: HTMLElement): number {
+  const contents = root.querySelectorAll<HTMLElement>(
+    "[data-slot=drawer-body-content]",
+  );
+  return Math.max(
+    0,
+    ...Array.from(contents, (content) => {
+      const { excess, debt } = holds.get(content) ?? { excess: 0, debt: 0 };
+      // Measured in whole px, so it can be a little short.
+      return excess > debt ? excess - debt + 1 : 0;
+    }),
+  );
+}
+
 /**
  * Drives the drawer with native scrolling. `drawer.css` lays out the snap
  * markers and runs everything that follows the finger; this hook moves the
@@ -580,12 +595,30 @@ export function useDrawerScroll(
     return Math.abs(snap - geometry.closed);
   }, []);
 
+  /** Visible px at the snap point a drawer with `visible` px is opening to. */
+  const getNextSize = React.useCallback(
+    ({ snaps, closed, size }: Geometry, visible: number): number => {
+      const { goal } = gestureRef.current;
+      if (goal !== null) return Math.abs(goal - closed);
+      const sizes = snaps.map((snap) => Math.abs(snap - closed));
+      return Math.min(size, ...sizes.filter((s) => s >= visible - 2));
+    },
+    [],
+  );
+
   /** Px of the drawer off screen that the bodies' scroll range makes up for. */
   const reachRef = React.useRef(0);
   const setReach = React.useCallback((reach: number): void => {
     if (reachRef.current === reach) return;
     reachRef.current = reach;
     scopeRef.current?.style.setProperty("--drawer-hidden", `${reach}px`);
+  }, []);
+
+  /** Scrollbars only measure on scroll or resize, and a new reach is neither. */
+  const updateScrollbars = React.useCallback((): void => {
+    scopeRef.current
+      ?.querySelectorAll(BODY_VIEWPORT_SELECTOR)
+      .forEach((body) => body.dispatchEvent(new Event("scroll")));
   }, []);
 
   /**
@@ -598,14 +631,13 @@ export function useDrawerScroll(
     (geometry: Geometry, visible?: number) => {
       const scope = scopeRef.current;
       if (!scope) return;
-      const { snaps, closed, size } = geometry;
+      const { size } = geometry;
       const current = visible ?? getActiveSize(geometry);
-      const next = Math.min(
-        size,
-        ...snaps.map((s) => Math.abs(s - closed)).filter((s) => s >= current),
-      );
+      const next =
+        visible === undefined ? current : getNextSize(geometry, visible);
       const hidden = Math.max(0, size - current);
-      const reach = size - next;
+      const reach = Math.max(0, size - next);
+      const isNewReach = reach !== reachRef.current;
 
       const scrollers = getBodyScrollers(scope).map((scroller) => {
         // The extra range is only fitted below, so the browser may have cut it.
@@ -633,9 +665,10 @@ export function useDrawerScroll(
         );
       }
       if (visible === undefined) gestureRef.current.moving = false;
+      if (isNewReach) updateScrollbars();
       updateResting();
     },
-    [getActiveSize, setReach, updateResting],
+    [getActiveSize, getNextSize, setReach, updateResting, updateScrollbars],
   );
 
   const stretchRef = React.useRef<Animation[]>([]);
@@ -841,25 +874,32 @@ export function useDrawerScroll(
         }
       }
 
-      // On its way down, the content can already be scrolled as far as the next
-      // snap point allows. Waiting for the drawer to settle would send a quick
-      // swipe to the drawer instead.
+      // The content's scroll range already fits the snap point the drawer is
+      // moving to. Until it settles, a shorter one would send a quick swipe to the
+      // drawer, and a longer one would scroll the content out of view. What the
+      // content is already scrolled by stays, so nothing moves on screen.
       const visible = getVisible(geometry);
       gesture.rising = visible > gesture.visible;
       gesture.visible = visible;
-      if (!gesture.rising && size - visible > reachRef.current + 2) {
-        const sizes = snaps.map((snap) => Math.abs(snap - closed));
+      const sizes = snaps.map((snap) => Math.abs(snap - closed));
+      const reach = reachRef.current;
+      if (gesture.rising) {
+        const next = Math.max(0, size - getNextSize(geometry, visible));
+        if (next < reach) {
+          setReach(Math.min(reach, Math.max(next, getUsedReach(viewport))));
+        }
+      } else if (size - visible > reach + 2) {
         const next = Math.max(
           Math.min(...sizes),
           ...sizes.filter((s) => s <= visible + 2),
         );
         setReach(Math.max(0, size - next));
       }
+      if (reachRef.current !== reach) updateScrollbars();
 
       if (gesture.timer !== undefined || !hasScrollEnd) scheduleSettle();
 
       if (!hasTimeline && snaps.length > 1) {
-        const sizes = snaps.map((snap) => Math.abs(snap - closed));
         const first = Math.min(...sizes);
         const range = Math.max(...sizes) - first || 1;
         const progress = (visible - first) / range;
@@ -888,6 +928,16 @@ export function useDrawerScroll(
         optionsRef.current.onDismiss();
         scheduleSettle();
       }
+    };
+
+    /**
+     * Content that scrolls while `drawer-hold` moves it would shake, since the
+     * excess is published a frame late.
+     */
+    const settleOpeningBodies = (): void => {
+      const geometry = geometryRef.current;
+      if (!geometry || !gesture.rising || isResizing()) return;
+      settleBodies(geometry, getVisible(geometry));
     };
 
     // Scroll events don't bubble, but they can be captured on the way down.
@@ -926,6 +976,7 @@ export function useDrawerScroll(
       if (canScrollWithin(event.target, viewport, axis, delta)) {
         // What's left of a swipe through the content must not close the drawer.
         wheel.canClose = false;
+        settleOpeningBodies();
         return;
       }
       event.preventDefault();
@@ -975,12 +1026,7 @@ export function useDrawerScroll(
       gesture.held = true;
       updateResting();
       pause();
-      // Content that scrolls while `drawer-hold` moves it would shake, since the
-      // excess is published a frame late.
-      const geometry = geometryRef.current;
-      if (geometry && gesture.rising && !isResizing()) {
-        settleBodies(geometry, getVisible(geometry));
-      }
+      settleOpeningBodies();
     };
     const handleTouchEnd = (event: TouchEvent): void => {
       if (event.touches.length > 0) return;
@@ -1136,6 +1182,7 @@ export function useDrawerScroll(
     inverted,
     getPosition,
     getVisible,
+    getNextSize,
     isResizing,
     reportState,
     scheduleSettle,
@@ -1146,6 +1193,7 @@ export function useDrawerScroll(
     settle,
     settleBodies,
     updateResting,
+    updateScrollbars,
   ]);
 
   return { scopeRef, slotRef, frameRef };

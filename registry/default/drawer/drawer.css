@@ -302,8 +302,9 @@
 
 /* Extends the body's scroll range by the part of the drawer that is off screen
  * at the current snap point, so its last line can scroll into view. Out of flow,
- * so it never changes the drawer's own size. The hook updates it once the drawer
- * settles, never while it moves: a layout change can't keep up with a scroll. */
+ * so it never changes the drawer's own size. The hook fits it once to each snap
+ * point the drawer heads for, not on every frame: that would lay the content out
+ * again each time, and still lag behind the scroll. */
 [data-slot="drawer-reach"] {
   position: absolute;
   top: 100%;

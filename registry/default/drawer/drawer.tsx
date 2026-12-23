@@ -372,7 +372,7 @@ const drawerContentVariants = cva(
         variant: "default",
         direction: "bottom",
         class:
-          "max-h-[min(95dvh,calc(var(--drawer-room)-1rem))] rounded-t-2xl pb-(--safe-bottom)",
+          "max-h-[calc(var(--drawer-room)-5dvh)] rounded-t-2xl pb-(--safe-bottom)",
       },
       {
         variant: "default",

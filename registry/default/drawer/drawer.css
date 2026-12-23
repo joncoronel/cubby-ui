@@ -277,9 +277,12 @@
   }
 }
 
-/* Continues the surface past the screen edge while the drawer is overscrolled. */
+/* Continues the surface past the screen edge while the drawer is overscrolled.
+ * In a layer of its own, a plain color shows at once. Otherwise the backdrop
+ * flashes through where the keyboard cuts the drawer short. */
 [data-slot="drawer-bleed"] {
   position: absolute;
+  will-change: transform;
   background: inherit;
   pointer-events: none;
 
@@ -306,7 +309,7 @@
   top: 100%;
   left: 0;
   width: 1px;
-  height: var(--drawer-hidden, 0px);
+  height: calc(var(--drawer-hidden, 0px) + var(--drawer-round, 0px));
 }
 
 [data-slot="drawer-body"][data-reach]
@@ -437,6 +440,22 @@
     :is([data-direction="top"], [data-direction="left"]) & {
       animation-direction: normal;
       animation-range: calc(100% - 2 * var(--drawer-first-snap)) 100%;
+    }
+  }
+
+  /* When the drawer changes size (the keyboard), Chrome can paint a frame with the
+   * new range but the old scroll position, which stretches the drawer or fades
+   * the backdrop. At rest fully open, all of these look the same without their
+   * animation, so the hook turns them off until the drawer is touched. */
+  [data-slot="drawer-scope"][data-resting] {
+    [data-slot="drawer-overlay"],
+    [data-slot="drawer-overlay"]::before,
+    [data-slot="drawer-panel"],
+    [data-slot="drawer-frame"] {
+      animation-name: none;
+    }
+    [data-slot="drawer-panel"] {
+      will-change: transform;
     }
   }
 

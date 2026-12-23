@@ -7,6 +7,7 @@ import {
   getAxis,
   getKeyScrollDelta,
   isInverted,
+  type Axis,
   type DrawerDirection,
 } from "../lib/drawer-utils";
 
@@ -27,7 +28,10 @@ const RUNWAY_RATIO = 0.25;
 /** How long a cancelled smooth scroll may still move, a few frames at most. */
 const PAUSE_GRACE = 50;
 
-const EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
+const SLIDE: KeyframeAnimationOptions = {
+  duration: 300,
+  easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+};
 
 /** Pressing these with a mouse never starts a drag. */
 const NO_DRAG_SELECTOR = [
@@ -42,6 +46,9 @@ const NO_DRAG_SELECTOR = [
   "[data-slot=drawer-body]",
   "[data-drawer-no-drag]",
 ].join(",");
+
+const BODY_VIEWPORT_SELECTOR =
+  "[data-slot=scroll-area-viewport], [data-native-scroll]";
 
 const TYPING_SELECTOR = "input, textarea, select, [contenteditable]";
 
@@ -110,6 +117,7 @@ function getLift({ viewport, start }: Geometry): number {
 interface BodyScroller {
   viewport: HTMLElement;
   content: HTMLElement;
+  reach: HTMLElement;
   /** How far the content scrolls without the extra range. */
   max: number;
 }
@@ -120,14 +128,89 @@ function getBodyScrollers(root: HTMLElement): BodyScroller[] {
     "[data-slot=drawer-reach]",
   );
   return Array.from(reaches).flatMap((reach) => {
-    const viewport = reach.closest<HTMLElement>(
-      "[data-slot=scroll-area-viewport], [data-native-scroll]",
-    );
+    const viewport = reach.closest<HTMLElement>(BODY_VIEWPORT_SELECTOR);
     const content = reach.previousElementSibling;
     if (!viewport || !(content instanceof HTMLElement)) return [];
     const max =
       viewport.scrollHeight - viewport.clientHeight - reach.offsetHeight;
-    return [{ viewport, content, max: Math.max(0, max) }];
+    return [{ viewport, content, reach, max: Math.max(0, max) }];
+  });
+}
+
+/**
+ * Rounds a body's scroll range up to whole device pixels. It rests on those, so
+ * with a fraction left, Chrome gives the next swipe at the end to the body, and
+ * the drawer doesn't move.
+ */
+function roundRange({ viewport, reach }: BodyScroller, hidden: number): void {
+  const getHeight = (element: Element | null): number =>
+    element ? parseFloat(getComputedStyle(element).height) || 0 : 0;
+  const range =
+    (getHeight(reach.parentElement) + hidden - getHeight(viewport)) *
+    window.devicePixelRatio;
+  // Heights are only precise to 1/64px.
+  const missing = Math.ceil(range - 0.02) - range;
+  const round = Math.max(0, missing) / window.devicePixelRatio;
+  reach.style.setProperty("--drawer-round", `${round}px`);
+}
+
+/**
+ * Slides an element to its place from `offset` px away, or from wherever an
+ * earlier slide has left it by now. Returns how far away it starts.
+ */
+function slide(element: Element, axis: Axis, offset: number): number {
+  const [x, y = "0"] = getComputedStyle(element).translate.split(" ");
+  const from = offset + (parseFloat(axis === "y" ? y : x) || 0);
+  element.animate(
+    { translate: [axis === "y" ? `0 ${from}px` : `${from}px`, "0"] },
+    SLIDE,
+  );
+  return from;
+}
+
+/** Where each body was scrolled to, from before a resize cut it short. */
+const scrollPositions = new WeakMap<Element, number>();
+
+/** Where a body was scrolled to, if it only moved because its range got shorter. */
+function getUncutScrollTop(viewport: Element): number {
+  const { scrollTop, scrollHeight, clientHeight } = viewport;
+  const isAtEnd = scrollTop >= scrollHeight - clientHeight - 1;
+  const previous = scrollPositions.get(viewport) ?? 0;
+  return isAtEnd ? Math.max(previous, scrollTop) : scrollTop;
+}
+
+/**
+ * The keyboard resizes the drawer in one go, so this slides the footer along with
+ * it, and content that had to scroll. `offset` is how far below its new place the
+ * footer was. Returns what has to be cancelled before the next resize.
+ */
+function slideContents(root: HTMLElement, offset: number): Animation[] {
+  // The keyboard's height can arrive in steps, each one while the footer still
+  // slides from the last.
+  let gap = offset;
+  root.querySelectorAll("[data-slot=drawer-footer]").forEach((footer) => {
+    gap = Math.max(gap, slide(footer, "y", offset));
+  });
+
+  const bodies = root.querySelectorAll<HTMLElement>("[data-slot=drawer-body]");
+  return Array.from(bodies).flatMap((body) => {
+    const viewport = body.querySelector(BODY_VIEWPORT_SELECTOR);
+    const content = body.querySelector("[data-slot=drawer-body-content]");
+    if (!viewport || !content) return [];
+
+    const { scrollHeight, clientHeight, scrollTop } = viewport;
+    const scrolled = scrollTop - (scrollPositions.get(viewport) ?? 0);
+    scrollPositions.set(viewport, scrollTop);
+    if (Math.abs(scrolled) > 1) slide(content, "y", scrolled);
+
+    // The body has already shrunk, so it reaches down behind the footer until
+    // that arrives. No further than its content goes, or it would scroll.
+    const below = Math.min(gap, scrollHeight - clientHeight - scrollTop);
+    if (below <= 0) return [];
+    const marginBottom = `${-below}px`;
+    return [
+      body.animate({ marginBottom: [marginBottom, marginBottom] }, SLIDE),
+    ];
   });
 }
 
@@ -369,6 +452,19 @@ export function useDrawerScroll(
     gestureRef.current.timer = setTimeout(() => settle(true), SETTLE_DELAY);
   }, [settle]);
 
+  /** Marks a drawer that rests fully open, for `drawer.css`. */
+  const updateResting = React.useCallback((): void => {
+    const geometry = geometryRef.current;
+    const { held, moving, goal } = gestureRef.current;
+    const isResting =
+      geometry !== null &&
+      !held &&
+      !moving &&
+      goal === null &&
+      getVisible(geometry) >= geometry.size - 1;
+    scopeRef.current?.toggleAttribute("data-resting", isResting);
+  }, [getVisible]);
+
   const scrollToPosition = React.useCallback(
     (position: number, smooth: boolean) => {
       const viewport = viewportRef.current;
@@ -376,13 +472,14 @@ export function useDrawerScroll(
       const animate = smooth && !prefersReducedMotion();
 
       gestureRef.current.goal = animate ? position : null;
+      if (animate) updateResting();
       viewport.scrollTo({
         [axis === "y" ? "top" : "left"]: position,
         behavior: animate ? "smooth" : "instant",
       });
       scheduleSettle();
     },
-    [viewportRef, axis, scheduleSettle],
+    [viewportRef, axis, scheduleSettle, updateResting],
   );
 
   /** Visible px at the active snap point. */
@@ -419,7 +516,8 @@ export function useDrawerScroll(
       const reach = size - next;
 
       const scrollers = getBodyScrollers(scope).map((scroller) => {
-        const { scrollTop } = scroller.viewport;
+        // The extra range is only fitted below, so the browser may have cut it.
+        const scrollTop = getUncutScrollTop(scroller.viewport);
         const hold = getHold(scroller, gestureRef.current.moving);
         const held = Math.max(0, hold.excess - hidden);
         const shown = scrollTop + hold.debt - held;
@@ -429,6 +527,7 @@ export function useDrawerScroll(
       setReach(reach);
       for (const { scroller, hold, scrollTop, target } of scrollers) {
         const { viewport, max } = scroller;
+        if (visible === undefined) roundRange(scroller, reach);
         if (Math.abs(viewport.scrollTop - target) > 0.5) {
           viewport.scrollTop = target;
         }
@@ -442,12 +541,22 @@ export function useDrawerScroll(
         );
       }
       if (visible === undefined) gestureRef.current.moving = false;
+      updateResting();
     },
-    [getActiveSize, setReach],
+    [getActiveSize, setReach, updateResting],
   );
+
+  const stretchRef = React.useRef<Animation[]>([]);
+  const cancelStretch = React.useCallback((): void => {
+    stretchRef.current.forEach((animation) => animation.cancel());
+    stretchRef.current = [];
+  }, []);
 
   // Still the size from before the keyboard: nothing has been measured since.
   React.useLayoutEffect(() => {
+    // A body that still reaches behind the footer would throw that off.
+    cancelStretch();
+
     const style = scopeRef.current?.style;
     const size = geometryRef.current?.size;
     if (!isKeyboardOpen || !style || size === undefined) return;
@@ -455,7 +564,7 @@ export function useDrawerScroll(
     return () => {
       style.removeProperty("--drawer-full-size");
     };
-  }, [isKeyboardOpen]);
+  }, [isKeyboardOpen, cancelStretch]);
 
   // Keep the drawer on its snap point through every resize of its content or
   // of the viewport (rotation, keyboard), sliding to a new size when only the
@@ -480,7 +589,7 @@ export function useDrawerScroll(
 
       const size = getActiveSize(geometry);
       scopeRef.current?.style.setProperty("--drawer-offset", `${size}px`);
-      if (gestureRef.current.held) return;
+      if (gestureRef.current.held && gestureRef.current.moving) return;
 
       const target = geometry.snaps[optionsRef.current.activeIndex];
       if (Math.abs(getPosition() - target) > 1) scrollToPosition(target, false);
@@ -495,19 +604,24 @@ export function useDrawerScroll(
 
       // Slide from the old edge to the new one when the content or the keyboard
       // moved it, but not when the window did.
-      const wasLifted = getLift(previous) !== getLift(geometry);
+      const lift = getLift(geometry) - getLift(previous);
+      const wasLifted = lift !== 0;
       const wasWindow = previous.viewport !== geometry.viewport;
       if (!wasLifted && (isBurst || wasWindow)) return;
+      if (prefersReducedMotion()) return;
 
       const shift = inverted ? 0 : previous.start - geometry.start;
       const delta = size - previousSize + shift;
-      if (Math.abs(delta) < 8 || prefersReducedMotion()) return;
+      // What the drawer itself doesn't cover of the way.
+      if (wasLifted && !inverted) {
+        cancelStretch();
+        stretchRef.current = slideContents(slot, lift - delta);
+      }
+      if (Math.abs(delta) < 8) return;
 
-      const from = `${inverted ? -delta : delta}px`;
-      frameRef.current?.animate(
-        { translate: [axis === "y" ? `0 ${from}` : from, "0"] },
-        { duration: 300, easing: EASING },
-      );
+      if (frameRef.current) {
+        slide(frameRef.current, axis, inverted ? -delta : delta);
+      }
     };
 
     sync(false);
@@ -520,6 +634,7 @@ export function useDrawerScroll(
     axis,
     inverted,
     snapKey,
+    cancelStretch,
     measure,
     getActiveSize,
     settleBodies,
@@ -580,6 +695,7 @@ export function useDrawerScroll(
 
     const release = (): void => {
       gesture.held = false;
+      updateResting();
       if (gesture.settleOnRelease) {
         gesture.settleOnRelease = false;
         scheduleSettle();
@@ -620,6 +736,7 @@ export function useDrawerScroll(
       const { snaps, closed, exit, size } = geometry;
       const position = getPosition();
       gesture.moving = true;
+      updateResting();
 
       if (gesture.paused !== null) {
         if (!isPauseSettled()) {
@@ -684,6 +801,7 @@ export function useDrawerScroll(
     const handleBodyScroll = (event: Event): void => {
       const body = event.target;
       if (body === viewport) return;
+      if (body instanceof Element) scrollPositions.set(body, body.scrollTop);
       if (isPauseSettled()) resume();
       // Publishing lands a frame late, which shakes if the hold is in effect. So
       // it keeps still along with the drawer, and `settleBodies` catches up.
@@ -727,6 +845,7 @@ export function useDrawerScroll(
 
     const handleTouchStart = (): void => {
       gesture.held = true;
+      updateResting();
       pause();
       // Content that scrolls while `drawer-hold` moves it would shake, since the
       // excess is published a frame late.
@@ -770,6 +889,7 @@ export function useDrawerScroll(
           dragging = true;
           gesture.held = true;
           gesture.goal = null;
+          updateResting();
           popup.setPointerCapture(e.pointerId);
           viewport.dataset.dragging = "";
           viewport.style.scrollSnapType = "none";
@@ -873,6 +993,7 @@ export function useDrawerScroll(
     setReach,
     settle,
     settleBodies,
+    updateResting,
   ]);
 
   return { scopeRef, slotRef, frameRef };

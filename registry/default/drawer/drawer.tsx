@@ -58,6 +58,8 @@ interface DrawerContextValue {
   dismissible: boolean;
   overscroll: boolean;
   sequentialSnap: boolean;
+  mouseDrag: boolean;
+  wheelSnap: boolean;
   repositionInputs: boolean;
   snapPoints: SnapPoint[];
   activeSnapPoint: SnapPoint;
@@ -126,6 +128,13 @@ interface DrawerProps<Payload = unknown> extends Omit<
   overscroll?: boolean;
   /** Stops fast swipes at the next snap point. */
   sequentialSnap?: boolean;
+  /** Whether a mouse can drag the drawer. Touch always can. */
+  mouseDrag?: boolean;
+  /**
+   * Whether a mouse wheel or trackpad moves the drawer once the content can't
+   * scroll any further.
+   */
+  wheelSnap?: boolean;
   /** Lifts a bottom drawer above the software keyboard. */
   repositionInputs?: boolean;
   onOpenChange?: (
@@ -147,6 +156,8 @@ function Drawer<Payload = unknown>({
   dismissible = true,
   overscroll = true,
   sequentialSnap = false,
+  mouseDrag = true,
+  wheelSnap = true,
   repositionInputs = false,
   modal = true,
   actionsRef: actionsRefProp,
@@ -207,6 +218,8 @@ function Drawer<Payload = unknown>({
       dismissible,
       overscroll,
       sequentialSnap,
+      mouseDrag,
+      wheelSnap,
       repositionInputs,
       snapPoints,
       activeSnapPoint,
@@ -221,6 +234,8 @@ function Drawer<Payload = unknown>({
       dismissible,
       overscroll,
       sequentialSnap,
+      mouseDrag,
+      wheelSnap,
       repositionInputs,
       snapPoints,
       activeSnapPoint,
@@ -474,6 +489,8 @@ function DrawerSurface({
     dismissible,
     overscroll,
     sequentialSnap,
+    mouseDrag,
+    wheelSnap,
     repositionInputs,
     snapPoints,
     activeSnapPoint,
@@ -504,6 +521,8 @@ function DrawerSurface({
     activeIndex: activeSnapPointIndex,
     dismissible,
     sequentialSnap,
+    mouseDrag,
+    wheelSnap,
     isKeyboardOpen: keyboard.height > 0,
     onActiveIndexChange: (index) => setActiveSnapPoint(snapPoints[index]),
     onDismiss: dismissBySwipe,
@@ -703,6 +722,7 @@ function DrawerHandle({
 }: DrawerHandleProps) {
   const {
     direction,
+    mouseDrag,
     snapPoints,
     activeSnapPointIndex: index,
     setActiveSnapPoint,
@@ -743,7 +763,8 @@ function DrawerHandle({
         step(isGrowing ? 1 : -1);
       }}
       className={cn(
-        "bg-muted-foreground/30 hover:bg-muted-foreground/50 shrink-0 cursor-grab appearance-none rounded-full border-0 p-0 transition-colors active:cursor-grabbing",
+        "bg-muted-foreground/30 hover:bg-muted-foreground/50 shrink-0 appearance-none rounded-full border-0 p-0 transition-colors",
+        mouseDrag ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
         "focus-visible:outline-ring outline-0 outline-offset-2 outline-transparent outline-solid focus-visible:outline-2",
         // The bar is thin, so extend what can be pressed and dragged.
         "after:absolute",
@@ -857,8 +878,8 @@ function DrawerBody({
    */
   scrollLock?: boolean;
   /**
-   * Whether swiping up on content that is scrolled to its end opens a bottom
-   * drawer further. Otherwise the content stretches and the drawer stays put.
+   * Whether swiping up on content that is scrolled to its end, or scrolling on
+   * with the wheel, opens a bottom drawer further. Otherwise the drawer stays put.
    */
   expandAtEnd?: boolean;
 } & Pick<
@@ -868,6 +889,7 @@ function DrawerBody({
   const { direction, snapPoints, isExpanded } = useDrawer();
 
   const isLocked = scrollLock && !isExpanded;
+  const isContained = direction === "bottom" && !expandAtEnd;
   // A partly open bottom drawer hides the end of its body below the screen.
   const hasReach = direction === "bottom" && snapPoints.length > 1 && !isLocked;
 
@@ -875,9 +897,8 @@ function DrawerBody({
     <div
       data-slot="drawer-body"
       data-reach={hasReach || undefined}
-      onScrollCapture={
-        direction === "bottom" && !expandAtEnd ? containAtEnd : undefined
-      }
+      data-contain-end={isContained || undefined}
+      onScrollCapture={isContained ? containAtEnd : undefined}
       className={cn(
         // z-0: stays below sticky footer during iOS Safari enter animation.
         "relative z-0 flex min-h-0 flex-1 flex-col overflow-hidden",

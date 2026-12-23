@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import {
   canScrollWithin,
   findNearestIndex,
+  createGlide,
   findReleaseIndex,
   findSnapPointIndex,
   getKeyScrollDelta,
@@ -26,6 +27,37 @@ describe("snap points", () => {
     expect(findNearestIndex([0, 300, 800], 140)).toBe(0);
     expect(findNearestIndex([0, 300, 800], 160)).toBe(1);
     expect(findNearestIndex([0, 300, 800], 900)).toBe(2);
+  });
+});
+
+describe("createGlide", () => {
+  /** px per ms over the first ms. */
+  const getSpeed = (glide: (elapsed: number) => number): number =>
+    glide(1) - glide(0);
+
+  it("starts where it was let go, at the same speed", () => {
+    const glide = createGlide(100, 400, 1);
+    expect(glide(0)).toBe(100);
+    expect(getSpeed(glide)).toBeCloseTo(1, 1);
+    expect(glide(1000)).toBeCloseTo(400, 1);
+  });
+
+  it("never shoots past the target, however hard the flick", () => {
+    const glide = createGlide(390, 400, 5);
+    for (let elapsed = 0; elapsed < 500; elapsed += 4) {
+      expect(glide(elapsed)).toBeLessThanOrEqual(400);
+    }
+    expect(glide(500)).toBeCloseTo(400, 1);
+  });
+
+  it("turns around when let go while moving away", () => {
+    const glide = createGlide(350, 400, -0.5);
+    expect(glide(16)).toBeLessThan(350);
+    expect(glide(1000)).toBeCloseTo(400, 1);
+  });
+
+  it("stays put when it's already there", () => {
+    expect(createGlide(400, 400, 1)(16)).toBe(400);
   });
 });
 

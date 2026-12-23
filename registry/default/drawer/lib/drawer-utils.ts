@@ -68,6 +68,29 @@ export function findReleaseIndex({
   return Math.max(startIndex - 1, Math.min(startIndex + 1, index));
 }
 
+/** How quickly a glide settles, per ms. About 0.4s for most distances. */
+const GLIDE_RATE = 0.015;
+
+/**
+ * Carries a released drawer on to `to`, starting at the speed it was let go with
+ * and never overshooting. Returns its position after a number of ms.
+ */
+export function createGlide(
+  from: number,
+  to: number,
+  /** px per ms */
+  velocity: number,
+): (elapsed: number) => number {
+  const distance = from - to;
+  if (distance === 0) return () => to;
+  // A critically damped spring. Faster than its usual rate, it would shoot past
+  // `to`, so a hard flick settles sooner instead.
+  const rate = Math.max(GLIDE_RATE, -velocity / distance);
+  const drift = velocity + rate * distance;
+  return (elapsed) =>
+    to + (distance + drift * elapsed) * Math.exp(-rate * elapsed);
+}
+
 /**
  * Whether an element between `target` and `boundary` (exclusive) can still
  * scroll by `delta`, meaning the scroll won't reach the drawer.

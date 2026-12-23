@@ -259,6 +259,27 @@ Root component that manages drawer state and provides context to child component
 </ApiProp>
 
 <ApiProp
+  name="mouseDrag"
+  fullType="boolean"
+  simpleType="boolean"
+  defaultValue="true"
+>
+  Whether a mouse can drag the drawer by its handle, header, or footer. Touch
+  swipes always work.
+</ApiProp>
+
+<ApiProp
+  name="wheelSnap"
+  fullType="boolean"
+  simpleType="boolean"
+  defaultValue="true"
+>
+  Whether a mouse wheel or trackpad moves the drawer between snap points, and
+  closes it from the lowest one, once the content can't scroll any further. The
+  content scrolls either way.
+</ApiProp>
+
+<ApiProp
   name="repositionInputs"
   fullType="boolean"
   simpleType="boolean"
@@ -375,10 +396,11 @@ Scrollable content area with adaptive padding based on surrounding elements. Wra
 </ApiProp>
 
 <ApiProp name="expandAtEnd" fullType="boolean" defaultValue="true">
-  Whether swiping up on content that is already scrolled to its end opens a
-  bottom drawer further. When `false`, the content stretches and the drawer
-  stays at its snap point. Swiping down from the top of the content always moves
-  the drawer.
+  Whether swiping up on content that is already scrolled to its end, or scrolling
+  past its end with a mouse wheel or trackpad, opens a bottom drawer further. When
+  `false`, the drawer stays at its snap point, and the content stretches under a
+  finger. Going the other way, from the top of the content, still moves the
+  drawer.
 </ApiProp>
 
 </ApiPropsList>
@@ -455,9 +477,18 @@ const { activeSnapPoint, setActiveSnapPoint, isExpanded } = useDrawer();
 
 These change when the drawer settles, not while it moves. To follow the finger, use the CSS variable below.
 
-### Dragging with a Mouse
+### Mouse and Trackpad
 
-Touch swipes anywhere on the drawer move it. A mouse drags it by the handle, header, or footer, so text in `DrawerBody` stays selectable. Add `data-drawer-no-drag` to any other element that shouldn't start a drag.
+Touch swipes anywhere on the drawer move it. With a mouse or trackpad there are two ways, and you can turn off either one:
+
+- **Dragging** by the handle, header, or footer, so text in `DrawerBody` stays selectable. Add `data-drawer-no-drag` to any other element that shouldn't start a drag, or set `mouseDrag={false}` to turn it off.
+- **Scrolling** past either end of the content moves the drawer to its next snap point, or closes it from the lowest one. A scroll that started in the content never closes the drawer. Set `wheelSnap={false}` to turn it off.
+
+```tsx
+<Drawer snapPoints={[0.5, 1]} wheelSnap={false}>
+  {/* Only dragging moves the drawer. The wheel only scrolls its content. */}
+</Drawer>
+```
 
 ### Animating Content Based on Snap Position
 

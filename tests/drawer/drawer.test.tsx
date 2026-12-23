@@ -394,12 +394,86 @@ describe("Drawer", () => {
     expect(press("a")).toBe(true);
   });
 
-  it("keeps the wheel from closing the drawer", () => {
-    render(<TestDrawer defaultOpen />);
-    const wasAllowed = fireEvent.wheel(screen.getByRole("dialog"), {
-      deltaY: -100,
+  describe("wheel", () => {
+    /** Returns whether the browser's own scroll was left alone. */
+    const wheel = (deltaY: number, target?: Element): boolean =>
+      fireEvent.wheel(target ?? screen.getByRole("dialog"), { deltaY });
+
+    it("steps up to the next snap point", () => {
+      const onSnap = vi.fn();
+      render(
+        <TestDrawer
+          defaultOpen
+          snapPoints={[0.4, 1]}
+          activeSnapPoint={0.4}
+          onActiveSnapPointChange={onSnap}
+        />,
+      );
+      expect(wheel(100)).toBe(false);
+      expect(onSnap).toHaveBeenLastCalledWith(1);
     });
-    expect(wasAllowed).toBe(false);
+
+    it("steps back down", () => {
+      const onSnap = vi.fn();
+      const onOpenChange = vi.fn();
+      render(
+        <TestDrawer
+          defaultOpen
+          snapPoints={[0.4, 1]}
+          activeSnapPoint={1}
+          onActiveSnapPointChange={onSnap}
+          onOpenChange={onOpenChange}
+        />,
+      );
+      wheel(-100);
+      expect(onSnap).toHaveBeenLastCalledWith(0.4);
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    /** Where the wheel sent the drawer, or undefined if it stayed put. */
+    function getWheelTarget(
+      props: React.ComponentProps<typeof TestDrawer>,
+      scroll: () => void,
+    ): number | undefined {
+      render(<TestDrawer defaultOpen {...props} />);
+      const scrollTo = vi.fn();
+      getViewport().scrollTo = scrollTo;
+      scroll();
+      return scrollTo.mock.lastCall?.[0].top;
+    }
+
+    it("closes from the lowest snap point", () => {
+      expect(getWheelTarget({}, () => wheel(-100))).toBe(0);
+    });
+
+    it("ignores the small movements of a resting finger", () => {
+      expect(getWheelTarget({}, () => wheel(-5))).toBeUndefined();
+    });
+
+    it("doesn't close a drawer that isn't dismissible", () => {
+      const props = { dismissible: false };
+      expect(getWheelTarget(props, () => wheel(-100))).toBeUndefined();
+    });
+
+    it("doesn't move with `wheelSnap={false}`", () => {
+      const props = { wheelSnap: false };
+      expect(getWheelTarget(props, () => wheel(-100))).toBeUndefined();
+    });
+
+    it("doesn't close with the rest of a swipe through the content", () => {
+      const target = getWheelTarget({}, () => {
+        const content = document.createElement("div");
+        content.style.overflowY = "auto";
+        vi.spyOn(content, "clientHeight", "get").mockReturnValue(100);
+        vi.spyOn(content, "scrollHeight", "get").mockReturnValue(300);
+        screen.getByRole("dialog").append(content);
+        content.scrollTop = 50;
+        expect(wheel(-100, content)).toBe(true);
+        content.scrollTop = 0;
+        expect(wheel(-100, content)).toBe(false);
+      });
+      expect(target).toBeUndefined();
+    });
   });
 });
 
@@ -419,6 +493,7 @@ describe("DrawerBody", () => {
     render(
       <Drawer defaultOpen snapPoints={[0.4, 1]}>
         <DrawerContent>
+          <DrawerHandle />
           <DrawerTitle>Title</DrawerTitle>
           <DrawerBody expandAtEnd={expandAtEnd}>Content</DrawerBody>
         </DrawerContent>
@@ -436,6 +511,16 @@ describe("DrawerBody", () => {
     expect(scrollBody(300)).toBe("contain");
     expect(scrollBody(150)).toBe("");
     expect(scrollBody(0)).toBe("");
+  });
+
+  it.each([
+    [true, "Close drawer"],
+    [false, "Expand drawer"],
+  ])("`expandAtEnd={%s}` also decides for the wheel", (expandAtEnd, label) => {
+    renderBody(expandAtEnd);
+    scrollBody(300);
+    fireEvent.wheel(screen.getByText("Content"), { deltaY: 100 });
+    expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
   });
 });
 

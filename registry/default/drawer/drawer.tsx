@@ -6,6 +6,8 @@ import {
   type DialogRootActions,
   type DialogRootChangeEventDetails,
 } from "@base-ui/react/dialog";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Button } from "@/registry/default/button/button";
@@ -435,6 +437,7 @@ const SafariNavColorDetectors = (
 
 interface DrawerContentProps extends BaseDialog.Popup.Props {
   footerVariant?: "default" | "inset";
+  /** Adds a close button in the top corner. The header makes room for it. */
   showCloseButton?: boolean;
   /** Surface elevation level for the drawer bg (1-8). Defaults to 5, the dialog/sheet/drawer tier. */
   level?: SurfaceLevel;
@@ -643,6 +646,7 @@ function DrawerSurface({
                     ref={popupRef}
                     data-slot="drawer-content"
                     data-footer-variant={footerVariant}
+                    data-close-button={showCloseButton || undefined}
                     data-level={level}
                     dir={pageDirection}
                     initialFocus={initialFocus ?? popupRef}
@@ -682,14 +686,29 @@ function DrawerSurface({
                     )}
                     {isFlush && <div data-slot="drawer-bleed" aria-hidden />}
                     {children}
-                    {showCloseButton && (
+                    {showCloseButton ? (
                       <DrawerClose
                         aria-label="Close"
-                        className="absolute end-2 top-2"
+                        className={cn(
+                          // In line with the title, and its icon with the
+                          // content's edge.
+                          "absolute end-4 top-4",
+                          "in-data-[direction=bottom]:in-[[data-slot=drawer-content]:has([data-slot=drawer-handle])]:top-6",
+                        )}
                         render={<Button size="icon_sm" variant="ghost" />}
                       >
                         <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
                       </DrawerClose>
+                    ) : (
+                      // Screen readers on a phone have no Escape key, and can't
+                      // swipe the drawer away.
+                      dismissible && (
+                        <DrawerClose
+                          aria-label="Close"
+                          tabIndex={-1}
+                          className="sr-only top-0"
+                        />
+                      )
                     )}
                   </BaseDialog.Popup>
                 </div>
@@ -704,22 +723,16 @@ function DrawerSurface({
   );
 }
 
-interface DrawerHandleProps extends BaseDialog.Close.Props {
-  /** Keeps a press on the expanded drawer's handle from closing it. */
-  preventClose?: boolean;
-}
-
 /**
- * Grab bar and button in one. Pressing it moves to the next snap point, then
- * closes from the last one. Arrow keys move between snap points.
+ * Grab bar. With several snap points it's also a button, so that resizing takes
+ * no dragging: a press moves to the next one, and from the last to the first.
+ * Arrow keys move between them.
  */
 function DrawerHandle({
   className,
-  preventClose = false,
-  onClick,
-  onKeyDown,
+  render,
   ...props
-}: DrawerHandleProps) {
+}: useRender.ComponentProps<"button">) {
   const {
     direction,
     mouseDrag,
@@ -727,57 +740,59 @@ function DrawerHandle({
     activeSnapPointIndex: index,
     setActiveSnapPoint,
   } = useDrawerContext();
+  const isResizable = snapPoints.length > 1;
   const isExpanded = index === snapPoints.length - 1;
   const isVertical = getAxis(direction) === "y";
 
-  const step = (offset: number): void => {
-    const next = snapPoints[index + offset];
-    if (next !== undefined) setActiveSnapPoint(next);
+  const defaultProps = {
+    "data-slot": "drawer-handle" as const,
+    className: cn(
+      "bg-muted-foreground/30 shrink-0 appearance-none rounded-full border-0 p-0 transition-colors",
+      (isResizable || mouseDrag) && "hover:bg-muted-foreground/50",
+      isResizable && "cursor-pointer",
+      mouseDrag && "cursor-grab active:cursor-grabbing",
+      "focus-visible:outline-ring outline-0 outline-offset-2 outline-transparent outline-solid focus-visible:outline-2",
+      // The bar is thin, so extend what can be pressed and dragged.
+      "after:absolute",
+      isVertical
+        ? "relative mx-auto my-3 h-1 w-12 after:-inset-x-6 after:-top-3 after:-bottom-5"
+        : "absolute inset-y-0 my-auto h-12 w-1 after:-inset-x-2.5 after:-inset-y-6",
+      direction === "right" && "left-2.5",
+      direction === "left" && "right-2.5",
+      className,
+    ),
   };
 
-  let label = "Expand drawer";
-  if (isExpanded) label = preventClose ? "Drawer handle" : "Close drawer";
+  const buttonProps: React.ComponentProps<"button"> = {
+    type: "button",
+    "aria-label": isExpanded ? "Collapse drawer" : "Expand drawer",
+    onClick: (event) => {
+      if (event.defaultPrevented) return;
+      setActiveSnapPoint(snapPoints[isExpanded ? 0 : index + 1]);
+    },
+    onKeyDown: (event) => {
+      const [shrink, grow] = isVertical
+        ? ["ArrowDown", "ArrowUp"]
+        : ["ArrowRight", "ArrowLeft"];
+      if (event.defaultPrevented) return;
+      if (event.key !== shrink && event.key !== grow) return;
 
-  return (
-    <BaseDialog.Close
-      data-slot="drawer-handle"
-      aria-label={label}
-      onClick={(event) => {
-        onClick?.(event);
-        if (event.defaultPrevented) event.preventBaseUIHandler();
-        if (event.baseUIHandlerPrevented) return;
+      event.preventDefault();
+      const isGrowing = (event.key === grow) !== isInverted(direction);
+      const next = snapPoints[index + (isGrowing ? 1 : -1)];
+      if (next !== undefined) setActiveSnapPoint(next);
+    },
+  };
 
-        if (!isExpanded) step(1);
-        if (!isExpanded || preventClose) event.preventBaseUIHandler();
-      }}
-      onKeyDown={(event) => {
-        onKeyDown?.(event);
-        const [shrink, grow] = isVertical
-          ? ["ArrowDown", "ArrowUp"]
-          : ["ArrowRight", "ArrowLeft"];
-        if (event.defaultPrevented) return;
-        if (event.key !== shrink && event.key !== grow) return;
-
-        event.preventDefault();
-        const isGrowing = (event.key === grow) !== isInverted(direction);
-        step(isGrowing ? 1 : -1);
-      }}
-      className={cn(
-        "bg-muted-foreground/30 hover:bg-muted-foreground/50 shrink-0 appearance-none rounded-full border-0 p-0 transition-colors",
-        mouseDrag ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
-        "focus-visible:outline-ring outline-0 outline-offset-2 outline-transparent outline-solid focus-visible:outline-2",
-        // The bar is thin, so extend what can be pressed and dragged.
-        "after:absolute",
-        isVertical
-          ? "relative mx-auto my-3 h-1 w-12 after:-inset-x-6 after:-top-3 after:-bottom-5"
-          : "absolute inset-y-0 my-auto h-12 w-1 after:-inset-x-2.5 after:-inset-y-6",
-        direction === "right" && "left-2.5",
-        direction === "left" && "right-2.5",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return useRender({
+    defaultTagName: isResizable ? "button" : "div",
+    render,
+    props: mergeProps<"button">(
+      defaultProps,
+      isResizable ? buttonProps : { "aria-hidden": true },
+      props,
+    ),
+  });
 }
 
 // Padding rules use ancestor `:has()` on `[data-slot=drawer-content]` instead of
@@ -790,6 +805,7 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="drawer-header"
       className={cn(
         "flex flex-col gap-2 px-6 pt-6 pb-3",
+        "in-data-close-button:pe-14",
         "in-data-[direction=bottom]:in-[[data-slot=drawer-content]:has([data-slot=drawer-handle])]:pt-1",
         // Header alone (with or without footer, no body): expand bottom padding.
         "in-[[data-slot=drawer-content]:not(:has([data-slot=drawer-body])):has([data-slot=drawer-footer])]:pb-6",
@@ -903,6 +919,8 @@ function DrawerBody({
         // z-0: stays below sticky footer during iOS Safari enter animation.
         "relative z-0 flex min-h-0 flex-1 flex-col overflow-hidden",
         "in-[[data-slot=drawer-content]:not(:has([data-slot=drawer-header]))]:pt-5",
+        // Nothing else keeps the content clear of the close button.
+        "in-[[data-close-button]:not(:has([data-slot=drawer-header]))]:mt-8",
         "in-[[data-slot=drawer-content]:not(:has([data-slot=drawer-footer]))]:pb-5",
         // Inset footer: still pad body bottom so content doesn't crowd the footer's top border.
         "in-data-[footer-variant=inset]:in-[[data-slot=drawer-content]:has([data-slot=drawer-footer])]:pb-5",

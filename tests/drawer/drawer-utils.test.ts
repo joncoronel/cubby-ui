@@ -64,7 +64,6 @@ describe("createGlide", () => {
 describe("findReleaseIndex", () => {
   const base = {
     positions: [0, 300, 800],
-    startIndex: 1,
     velocity: 0,
     sequential: false,
   };
@@ -78,10 +77,20 @@ describe("findReleaseIndex", () => {
     expect(findReleaseIndex({ ...base, position: 250, velocity: -2 })).toBe(0);
   });
 
-  it("goes no further than one stop when sequential", () => {
-    const flick = { ...base, startIndex: 2, position: 600, velocity: -5 };
-    expect(findReleaseIndex(flick)).toBe(0);
-    expect(findReleaseIndex({ ...flick, sequential: true })).toBe(1);
+  it("stops a flick at the first stop it reaches when sequential", () => {
+    const down = { ...base, position: 600, velocity: -5 };
+    expect(findReleaseIndex(down)).toBe(0);
+    expect(findReleaseIndex({ ...down, sequential: true })).toBe(1);
+
+    const up = { ...base, position: 20, velocity: 5 };
+    expect(findReleaseIndex(up)).toBe(2);
+    expect(findReleaseIndex({ ...up, sequential: true })).toBe(1);
+  });
+
+  it("settles where it was dragged to when sequential", () => {
+    const drag = { ...base, sequential: true };
+    expect(findReleaseIndex({ ...drag, position: 850 })).toBe(2);
+    expect(findReleaseIndex({ ...drag, position: 40 })).toBe(0);
   });
 });
 

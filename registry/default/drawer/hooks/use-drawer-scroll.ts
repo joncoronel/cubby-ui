@@ -30,6 +30,8 @@ const RUNWAY_RATIO = 0.25;
 const PAUSE_GRACE = 50;
 /** A gap in the wheel events longer than this starts a new swipe. */
 const WHEEL_PAUSE = 150;
+/** The most a glide moves on per frame, in ms, so a hiccup can't skip it. */
+const GLIDE_MAX_STEP = 34;
 /** Wheel travel that closes the drawer. Less is a finger resting on a trackpad. */
 const WHEEL_CLOSE_DISTANCE = 40;
 
@@ -441,7 +443,7 @@ export function useDrawerScroll(
         return;
       }
       // Each step of a glide ends a scroll of its own.
-      if (gesture.glide !== 0 && !fromTimer) return;
+      if (gesture.glide !== 0) return;
       const position = getPosition();
       // A `scrollend` left over from before the current programmatic scroll.
       if (
@@ -454,7 +456,6 @@ export function useDrawerScroll(
 
       clearTimeout(gesture.timer);
       gesture.timer = undefined;
-      stopGlide();
       gesture.goal = null;
       gesture.dismissRequested = false;
       gesture.rising = false;
@@ -474,13 +475,26 @@ export function useDrawerScroll(
       reportState(false);
       setSettleCount((count) => count + 1);
     },
-    [viewportRef, getPosition, isResizing, reportState, stopGlide],
+    [viewportRef, getPosition, isResizing, reportState],
   );
 
   const scheduleSettle = React.useCallback(() => {
-    clearTimeout(gestureRef.current.timer);
-    gestureRef.current.timer = setTimeout(() => settle(true), SETTLE_DELAY);
-  }, [settle]);
+    const gesture = gestureRef.current;
+    const wait = (last: number | null): void => {
+      clearTimeout(gesture.timer);
+      gesture.timer = setTimeout(() => {
+        const position = getPosition();
+        const { goal } = gesture;
+        // When the page hangs, a smooth scroll goes on without scroll events. It
+        // has only stopped short if it's still in the same place the next time.
+        const isUnderway =
+          goal !== null && Math.abs(position - goal) > 2 && position !== last;
+        if (isUnderway) wait(position);
+        else settle(true);
+      }, SETTLE_DELAY);
+    };
+    wait(null);
+  }, [getPosition, settle]);
 
   /** Marks a drawer that rests fully open, for `drawer.css`. */
   const updateResting = React.useCallback((): void => {
@@ -532,20 +546,23 @@ export function useDrawerScroll(
       stopGlide();
       const gesture = gestureRef.current;
       const getGlidePosition = createGlide(from, position, velocity);
-      const start = performance.now();
+      let last = performance.now();
+      let elapsed = 0;
       gesture.goal = position;
 
       const step = (now: number): void => {
-        const next = getGlidePosition(Math.max(0, now - start));
+        elapsed += Math.max(0, Math.min(now - last, GLIDE_MAX_STEP));
+        last = now;
+        const next = getGlidePosition(elapsed);
         const isDone = Math.abs(next - position) < 0.5;
         gesture.glide = isDone ? 0 : requestAnimationFrame(step);
         viewport.scrollTo({
           [axis === "y" ? "top" : "left"]: isDone ? position : next,
           behavior: "instant",
         });
+        if (isDone) scheduleSettle();
       };
       gesture.glide = requestAnimationFrame(step);
-      scheduleSettle();
     },
     [
       viewportRef,
@@ -990,7 +1007,6 @@ export function useDrawerScroll(
         axis === "y" ? e.clientY : e.clientX;
       const origin = getPointer(event);
       const startPosition = getPosition();
-      const startIndex = optionsRef.current.activeIndex;
       let samples = [{ time: event.timeStamp, position: startPosition }];
       let dragging = false;
 
@@ -1012,9 +1028,8 @@ export function useDrawerScroll(
           viewport.style.scrollSnapType = "none";
           window.getSelection()?.removeAllRanges();
         }
-        const position = startPosition + travel;
         viewport.scrollTo({
-          [axis === "y" ? "top" : "left"]: position,
+          [axis === "y" ? "top" : "left"]: startPosition + travel,
           behavior: "instant",
         });
         // Keeps the latest one even so: after a hiccup, it's all there is to
@@ -1023,7 +1038,8 @@ export function useDrawerScroll(
           (s, i) =>
             i === samples.length - 1 || e.timeStamp - s.time < VELOCITY_WINDOW,
         );
-        samples.push({ time: e.timeStamp, position });
+        // Not where the pointer is: the drawer stops at the end of its range.
+        samples.push({ time: e.timeStamp, position: getPosition() });
       };
 
       const handleUp = (e: PointerEvent): void => {
@@ -1056,7 +1072,7 @@ export function useDrawerScroll(
         let first = samples.find(isRecent) ?? last;
         if (first === last) first = samples.at(-2) ?? last;
         const elapsed = e.timeStamp - first.time;
-        const velocity =
+        let velocity =
           isRecent(last) && elapsed > 0
             ? (last.position - first.position) / elapsed
             : 0;
@@ -1067,9 +1083,15 @@ export function useDrawerScroll(
           positions,
           position: getPosition(),
           velocity,
-          startIndex: dismissible ? startIndex + 1 : startIndex,
           sequential: sequentialSnap,
         });
+        // Past the end, a hand that already moves back would cut the stretch short.
+        const stretch = getPosition() - positions[index];
+        const isPastEnd =
+          index === positions.length - 1 &&
+          stretch * (positions[index] - geometry.closed) > 0;
+        if (isPastEnd && velocity * stretch < 0) velocity = 0;
+
         const isClosing = positions[index] === geometry.closed;
         glideToPosition(isClosing ? geometry.exit : positions[index], velocity);
       };

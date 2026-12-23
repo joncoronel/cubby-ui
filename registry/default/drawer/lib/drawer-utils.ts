@@ -52,20 +52,23 @@ export function findReleaseIndex({
   positions,
   position,
   velocity,
-  startIndex,
   sequential,
 }: {
   positions: number[];
   position: number;
   /** px per ms */
   velocity: number;
-  startIndex: number;
-  /** Limits the release to the stops next to `startIndex`. */
+  /** Keeps a flick from carrying past a stop. Dragging past one still can. */
   sequential: boolean;
 }): number {
-  const index = findNearestIndex(positions, position + velocity * MOMENTUM_MS);
-  if (!sequential) return index;
-  return Math.max(startIndex - 1, Math.min(startIndex + 1, index));
+  let target = position + velocity * MOMENTUM_MS;
+  if (sequential) {
+    const passed = positions.filter(
+      (stop) => (stop - position) * (stop - target) < 0,
+    );
+    if (passed.length > 0) target = passed[findNearestIndex(passed, position)];
+  }
+  return findNearestIndex(positions, target);
 }
 
 /** How quickly a glide settles, per ms. About 0.4s for most distances. */

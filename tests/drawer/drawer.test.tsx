@@ -514,7 +514,7 @@ describe("DrawerBody", () => {
   });
 
   it.each([
-    [true, "Close drawer"],
+    [true, "Collapse drawer"],
     [false, "Expand drawer"],
   ])("`expandAtEnd={%s}` also decides for the wheel", (expandAtEnd, label) => {
     renderBody(expandAtEnd);
@@ -525,25 +525,25 @@ describe("DrawerBody", () => {
 });
 
 describe("DrawerHandle", () => {
-  it("steps through the snap points, then closes", () => {
+  it("steps through the snap points and starts over, without closing", () => {
     const onOpenChange = vi.fn();
     render(
       <TestDrawer
         defaultOpen
-        snapPoints={[0.4, 1]}
+        snapPoints={["120px", 0.5, 1]}
         onOpenChange={onOpenChange}
       />,
     );
+    const handle = screen.getByRole("button", { name: "Expand drawer" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Expand drawer" }));
-    expect(onOpenChange).not.toHaveBeenCalled();
+    fireEvent.click(handle);
+    expect(getVisible()).toBe(250);
+    fireEvent.click(handle);
     expect(getVisible()).toBe(500);
-
-    fireEvent.click(screen.getByRole("button", { name: "Close drawer" }));
-    expect(onOpenChange).toHaveBeenCalledWith(
-      false,
-      expect.objectContaining({ reason: "close-press" }),
-    );
+    expect(handle).toHaveAccessibleName("Collapse drawer");
+    fireEvent.click(handle);
+    expect(getVisible()).toBe(120);
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   it("moves between snap points with the arrow keys", () => {
@@ -557,16 +557,45 @@ describe("DrawerHandle", () => {
     expect(getVisible()).toBe(120);
   });
 
-  it("doesn't close with `preventClose`", () => {
+  it("is only decoration with a single snap point", () => {
+    const onOpenChange = vi.fn();
+    render(<TestDrawer defaultOpen onOpenChange={onOpenChange} />);
+    const handle = document.querySelector("[data-slot=drawer-handle]")!;
+
+    expect(handle.tagName).toBe("DIV");
+    expect(handle).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(handle);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("close button", () => {
+  function getCloseButton(): HTMLElement | null {
+    return screen.queryByRole("button", { name: "Close" });
+  }
+
+  it("closes the drawer", () => {
     const onOpenChange = vi.fn();
     render(
       <Drawer defaultOpen onOpenChange={onOpenChange}>
-        <DrawerContent>
-          <DrawerHandle preventClose />
-        </DrawerContent>
+        <DrawerContent showCloseButton />
       </Drawer>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Drawer handle" }));
-    expect(onOpenChange).not.toHaveBeenCalled();
+    fireEvent.click(getCloseButton()!);
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: "close-press" }),
+    );
+  });
+
+  it("is left to screen readers by default", () => {
+    render(<TestDrawer defaultOpen />);
+    expect(getCloseButton()).toHaveClass("sr-only");
+    expect(getCloseButton()).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("is left out of a drawer that isn't dismissible", () => {
+    render(<TestDrawer defaultOpen dismissible={false} />);
+    expect(getCloseButton()).toBeNull();
   });
 });

@@ -124,6 +124,12 @@ Add `className="sticky bottom-0"` to `DrawerFooter` to keep it on screen at ever
 
 <ComponentPreview component="drawer" example="drawer-sticky-footer" />
 
+### Close Button
+
+Set `showCloseButton` on `DrawerContent` to add a close button. It lines up with the title, and the header makes room for it.
+
+<ComponentPreview component="drawer" example="drawer-close-button" />
+
 ### Nested
 
 Open a drawer from inside another; the parent scales down, dims, and lines up behind the nested drawer.
@@ -148,9 +154,9 @@ Include a `DrawerTitle` (and ideally a `DrawerDescription`) inside every `Drawer
 
 ### Without swiping
 
-`DrawerHandle` is a real button, so nothing needs a gesture. Pressing it moves to the next snap point ("Expand drawer"), then closes the drawer from the last one ("Close drawer"). While it has focus, the arrow keys move between snap points.
+With several snap points, `DrawerHandle` is a real button, so resizing doesn't need a gesture. Pressing it moves to the next snap point ("Expand drawer"), and from the last one back to the first ("Collapse drawer"). While it has focus, the arrow keys move between snap points. With a single snap point it's only something to drag, and hidden from screen readers.
 
-If you leave the handle out, include a `DrawerClose` or set `showCloseButton`, so touch screen reader users can close the drawer.
+Screen reader users on a phone can't press Escape or swipe the drawer away, so without `showCloseButton` the drawer includes a close button that only they can reach. A drawer with `dismissible={false}` leaves it out. If people should still be able to close that drawer, include a `DrawerClose`.
 
 ## API Reference
 
@@ -343,7 +349,8 @@ Top and bottom drawers are at most `max-w-2xl` wide, and side drawers `sm:max-w-
 </ApiProp>
 
 <ApiProp name="showCloseButton" fullType="boolean" defaultValue="false">
-  Adds a close button in the top corner.
+  Adds a close button in the top corner, in line with the title. `DrawerHeader`
+  makes room for it.
 </ApiProp>
 
 <ApiProp name="level" fullType="1 | 2 | 3 | 4 | 5 | 6 | 7 | 8" defaultValue="5">
@@ -407,18 +414,14 @@ Scrollable content area with adaptive padding based on surrounding elements. Wra
 
 #### DrawerHandle
 
-Grab bar that doubles as a button. Pressing it moves to the next snap point, then closes the drawer from the last one. It sits along the inner edge of side drawers.
+Grab bar for dragging the drawer. With several snap points it's also a button: pressing it moves to the next one, and from the last one back to the first. It never closes the drawer. It sits along the inner edge of side drawers.
 
 <ApiPropsList>
-
-<ApiProp name="preventClose" fullType="boolean" defaultValue="false">
-  When true, pressing the handle at the last snap point doesn't close the drawer.
-</ApiProp>
 
 <ApiProp
   name="aria-label"
   fullType="string"
-  defaultValue='"Expand drawer" | "Close drawer"'
+  defaultValue='"Expand drawer" | "Collapse drawer"'
 >
   Defaults to what a press will do. Override it for internationalization.
 </ApiProp>

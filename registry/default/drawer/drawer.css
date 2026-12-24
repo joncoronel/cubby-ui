@@ -127,6 +127,25 @@
   pointer-events: none;
 }
 
+/* A sticky footer only sticks down to the lowest snap point. Below that it leaves
+ * with the drawer, or the header would slide down behind it. A margin limits how
+ * far up an element can stick, and the spacer before it takes the same amount
+ * back, so nothing moves in the layout. */
+[data-slot="drawer-footer-spacer"] {
+  display: none;
+}
+[data-direction="bottom"] [data-slot="drawer-footer-spacer"][data-sticky] {
+  display: block;
+  margin-top: auto;
+  margin-bottom: calc(
+    -1 * max(0px, var(--drawer-first-snap) - var(--drawer-footer-size))
+  );
+
+  + [data-slot="drawer-footer"] {
+    margin-top: max(0px, var(--drawer-first-snap) - var(--drawer-footer-size));
+  }
+}
+
 /* The scrollport can still resize during the exit, and must not snap. */
 [data-slot="drawer-viewport"][data-closed] {
   scroll-snap-type: none !important;

@@ -737,6 +737,30 @@ describe("DrawerBody", () => {
   });
 
   it.each([
+    // Its own size, and 1 for rounding.
+    ["sticky", "0px", "77px"],
+    ["sticky", "16px", "93px"],
+    ["static", "0px", ""],
+  ])("limits a %s footer, %s above the edge, by %s", (style, bottom, size) => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(76);
+    render(
+      <Drawer defaultOpen>
+        <DrawerContent>
+          <DrawerTitle>Title</DrawerTitle>
+          <DrawerFooter style={{ position: style as "sticky", bottom }}>
+            Done
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>,
+    );
+    const footer = screen.getByText("Done");
+    expect(footer.previousElementSibling!.hasAttribute("data-sticky")).toBe(
+      style === "sticky",
+    );
+    expect(footer.style.getPropertyValue("--drawer-footer-size")).toBe(size);
+  });
+
+  it.each([
     [true, "Collapse drawer"],
     [false, "Expand drawer"],
   ])("`expandAtEnd={%s}` also decides for the wheel", (expandAtEnd, label) => {

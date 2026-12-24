@@ -945,22 +945,66 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+/**
+ * Lets a sticky footer leave with the drawer below its lowest snap point, instead
+ * of staying on screen while the header slides down behind it. `drawer.css` keeps
+ * it from sticking any higher than there, which takes its size.
+ */
+function useStickyFooter(): React.RefObject<HTMLDivElement | null> {
+  const spacerRef = React.useRef<HTMLDivElement>(null);
+
+  React.useLayoutEffect(() => {
+    const spacer = spacerRef.current;
+    const footer = spacer?.nextElementSibling;
+    const parent = footer?.parentElement;
+    const popup = footer?.closest("[data-slot=drawer-content]");
+    if (!spacer || !(footer instanceof HTMLElement) || !parent || !popup)
+      return;
+
+    const measure = (): void => {
+      const { position, bottom } = getComputedStyle(footer);
+      const isSticky = position === "sticky";
+      spacer.toggleAttribute("data-sticky", isSticky);
+      if (!isSticky) return;
+      // It sticks within its parent, which can be a form below the header.
+      const above =
+        parent.getBoundingClientRect().top - popup.getBoundingClientRect().top;
+      // 1 for rounding, or a sliver of it could end up below the screen edge.
+      const size = above + footer.offsetHeight + (parseFloat(bottom) || 0) + 1;
+      spacer.style.setProperty("--drawer-footer-size", `${size}px`);
+      footer.style.setProperty("--drawer-footer-size", `${size}px`);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    [footer, parent, popup].forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
+
+  return spacerRef;
+}
+
 function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
+  const spacerRef = useStickyFooter();
+
   return (
-    <div
-      data-slot="drawer-footer"
-      className={cn(
-        // z-1 above DrawerBody(z-0); translateZ(0) is Safari-only GPU promotion to fix
-        // sticky/transform compositing flash during enter animation.
-        "z-1 mt-auto flex flex-col-reverse gap-2 bg-(--popup-surface,var(--popover)) px-6 pt-4 pb-6 sm:flex-row sm:justify-end",
-        "[@supports(-webkit-touch-callout:none)]:transform-[translateZ(0)]",
-        "in-[[data-slot=drawer-content]:not(:has([data-slot=drawer-header])):not(:has([data-slot=drawer-body]))]:pt-6",
-        "not-in-data-[footer-variant=inset]:in-[[data-slot=drawer-content]:has([data-slot=drawer-body])]:pt-3",
-        "in-data-[footer-variant=inset]:bg-muted in-data-[footer-variant=inset]:border-t in-data-[footer-variant=inset]:border-transparent in-data-[footer-variant=inset]:pt-4 in-data-[footer-variant=inset]:pb-4",
-        className,
-      )}
-      {...props}
-    />
+    <>
+      <div ref={spacerRef} data-slot="drawer-footer-spacer" aria-hidden />
+      <div
+        data-slot="drawer-footer"
+        className={cn(
+          // z-1 above DrawerBody(z-0); translateZ(0) is Safari-only GPU promotion to fix
+          // sticky/transform compositing flash during enter animation.
+          "z-1 mt-auto flex flex-col-reverse gap-2 bg-(--popup-surface,var(--popover)) px-6 pt-4 pb-6 sm:flex-row sm:justify-end",
+          "[@supports(-webkit-touch-callout:none)]:transform-[translateZ(0)]",
+          "in-[[data-slot=drawer-content]:not(:has([data-slot=drawer-header])):not(:has([data-slot=drawer-body]))]:pt-6",
+          "not-in-data-[footer-variant=inset]:in-[[data-slot=drawer-content]:has([data-slot=drawer-body])]:pt-3",
+          "in-data-[footer-variant=inset]:bg-muted in-data-[footer-variant=inset]:border-t in-data-[footer-variant=inset]:border-transparent in-data-[footer-variant=inset]:pt-4 in-data-[footer-variant=inset]:pb-4",
+          className,
+        )}
+        {...props}
+      />
+    </>
   );
 }
 

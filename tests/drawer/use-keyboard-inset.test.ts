@@ -97,6 +97,30 @@ describe("useKeyboardInset", () => {
     expect(result.current).toEqual({ height: 0, room: 0, inset: 0 });
   });
 
+  it("goes down along with a closing keyboard, which Safari only reports later", () => {
+    const { result } = renderHook(() => useKeyboardInset(true, true));
+    // Without a panned page, there is nothing to wait for.
+    step({ inner: 714, client: 714, visual: 411 });
+    expect(result.current).toEqual({ height: 303, room: 411, inset: 303 });
+    act(() => {
+      document.querySelector("input")!.blur();
+      vi.advanceTimersByTime(20);
+    });
+    expect(result.current).toEqual({ height: 0, room: 0, inset: 0 });
+  });
+
+  it("stays up while the focus moves on to another field", () => {
+    const other = document.createElement("input");
+    document.body.append(other);
+    const { result } = renderHook(() => useKeyboardInset(true, true));
+    step({ inner: 714, client: 714, visual: 411 });
+    act(() => {
+      other.focus();
+      vi.advanceTimersByTime(20);
+    });
+    expect(result.current.height).toBe(303);
+  });
+
   it("reports the keyboard once it opens", () => {
     const { result } = renderHook(() => useKeyboardInset(true, true));
     expect(result.current).toEqual({ height: 0, room: 0, inset: 0 });
@@ -224,7 +248,7 @@ describe("useKeyboardInset", () => {
       return useKeyboardInset(true, true);
     });
     const before = renders;
-    for (const offsetTop of [0, 24, 92, 257]) {
+    for (const offsetTop of [8, 24, 92, 257]) {
       step({ client: 798, visual: 401, offsetTop });
       act(() => {
         vi.advanceTimersByTime(16);

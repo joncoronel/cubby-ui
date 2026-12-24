@@ -3,7 +3,11 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import type { DrawerScrollState } from "./hooks/use-drawer-scroll";
-import { followTrack, unfollowTrack } from "./lib/drawer-track";
+import {
+  followTrack,
+  unfollowTrack,
+  watchTransitions,
+} from "./lib/drawer-track";
 
 type IndentState = Pick<DrawerScrollState, "expansion" | "track">;
 
@@ -94,7 +98,9 @@ function DrawerIndent({
             : [],
         };
       }
+      const playTransitions = track ? null : watchTransitions(scaled);
       sink(sunk);
+      playTransitions?.();
 
       if (sunk > 0 || !isActive) return;
       // Anything `position: fixed` in the page follows the page while this is

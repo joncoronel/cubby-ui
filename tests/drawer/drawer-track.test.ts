@@ -3,6 +3,7 @@ import {
   followTrack,
   mapTrack,
   unfollowTrack,
+  watchTransitions,
   type DrawerTrack,
 } from "@/registry/default/drawer/lib/drawer-track";
 
@@ -98,5 +99,34 @@ describe("unfollowTrack", () => {
     unfollowTrack(animations);
     vi.unstubAllGlobals();
     expect(calls).toEqual(["cancel", "cancel", "read", "read"]);
+  });
+});
+
+describe("watchTransitions", () => {
+  function createTransition(currentTime: number): Animation {
+    return { transitionProperty: "scale", currentTime } as unknown as Animation;
+  }
+
+  it("rewinds new transitions to their start, and leaves others alone", () => {
+    let frame = (): void => {};
+    vi.stubGlobal("requestAnimationFrame", (callback: () => void) => {
+      frame = callback;
+    });
+    const element = document.createElement("div");
+    const running = createTransition(120);
+    const animation = { currentTime: 80 } as Animation;
+    let animations = [running, animation];
+    element.getAnimations = () => animations;
+
+    const play = watchTransitions([element]);
+    const started = createTransition(250);
+    animations = [running, animation, started];
+    play();
+    // Safari has already counted what the page needed until this frame.
+    frame();
+    expect(started.currentTime).toBe(0);
+    expect(running.currentTime).toBe(120);
+    expect(animation.currentTime).toBe(80);
+    vi.unstubAllGlobals();
   });
 });

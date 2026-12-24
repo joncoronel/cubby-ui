@@ -75,3 +75,29 @@ export function unfollowTrack(animations: Animation[]): void {
     if (target) void getComputedStyle(target).opacity;
   }
 }
+
+function getTransitions(elements: Element[]): Animation[] {
+  return elements
+    .flatMap((element) => element.getAnimations?.() ?? [])
+    .filter((animation) => "transitionProperty" in animation);
+}
+
+/**
+ * Makes transitions play from their start. Safari counts from the last frame before
+ * the styles changed. Whatever the page needs until the next one is cut off then,
+ * which can be all of it.
+ *
+ * Call it before the styles change, and what it returns afterwards.
+ */
+export function watchTransitions(elements: Element[]): () => void {
+  const previous = new Set(getTransitions(elements));
+  return () => {
+    requestAnimationFrame(() => {
+      for (const transition of getTransitions(elements)) {
+        if (!previous.has(transition) && Number(transition.currentTime) > 0) {
+          transition.currentTime = 0;
+        }
+      }
+    });
+  };
+}

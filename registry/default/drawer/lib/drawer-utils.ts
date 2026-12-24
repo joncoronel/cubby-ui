@@ -149,3 +149,8 @@ export function getKeyScrollDelta(event: KeyboardEvent, axis: Axis): number {
       return 0;
   }
 }
+
+/** Every browser on iPhones and iPads. */
+export function isMobileSafari(): boolean {
+  return CSS.supports("-webkit-touch-callout", "none");
+}

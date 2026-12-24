@@ -12,6 +12,7 @@ import {
   TYPING_SELECTOR,
   type Axis,
   type DrawerDirection,
+  isMobileSafari,
 } from "../lib/drawer-utils";
 
 /** How long scrolling must pause to count as settled when `scrollend` can't tell us. */
@@ -132,11 +133,6 @@ function prefersReducedMotion(): boolean {
 
 function supportsScrollTimeline(): boolean {
   return CSS.supports("animation-timeline", "scroll()");
-}
-
-/** Every browser on iPhones and iPads. */
-function isMobileSafari(): boolean {
-  return CSS.supports("-webkit-touch-callout", "none");
 }
 
 /**
@@ -304,6 +300,19 @@ function slide(element: Element, axis: Axis, offset: number): number {
     SLIDE,
   );
   return from;
+}
+
+/**
+ * Hides the text cursor while its field slides. iOS draws that by itself, and only
+ * moves it once the field has arrived.
+ */
+function hideCaret(root: HTMLElement): void {
+  const field = document.activeElement;
+  if (!field || !root.contains(field) || !isMobileSafari()) return;
+  field.animate(
+    { caretColor: ["transparent", "transparent"] },
+    { duration: Number(SLIDE.duration) + 50 },
+  );
 }
 
 /** Where each body was scrolled to, from before a resize cut it short. */
@@ -943,7 +952,22 @@ export function useDrawerScroll(
       if (scopeRef.current) paintBackdrop(scopeRef.current, geometry, size);
 
       const target = geometry.snaps[activeIndex];
-      if (Math.abs(getPosition() - target) > 1) scrollToPosition(target, false);
+      const isOff = Math.abs(getPosition() - target) > 1;
+      const hasNewLift = previous && getLift(previous) !== getLift(geometry);
+      // Safari has already moved it there, but on iOS 26 goes back to the old
+      // position a frame later. Only a scroll of our own is final, and that has to
+      // start from somewhere else.
+      if (!isOff && hasNewLift && isMobileSafari()) {
+        viewport.style.scrollSnapType = "none";
+        viewport.scrollTo({
+          [axis === "y" ? "top" : "left"]: target - 1,
+          behavior: "instant",
+        });
+        scrollToPosition(target, false);
+        viewport.style.scrollSnapType = "";
+      } else if (isOff) {
+        scrollToPosition(target, false);
+      }
       gestureRef.current.visible = size;
       settleBodies(geometry);
       reportState(false);
@@ -969,6 +993,7 @@ export function useDrawerScroll(
       if (wasKeyboard && !inverted) {
         cancelStretch();
         stretchRef.current = slideContents(slot, lift - delta);
+        hideCaret(slot);
       }
       if (Math.abs(delta) < 8) return;
 

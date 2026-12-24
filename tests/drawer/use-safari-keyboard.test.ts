@@ -1,6 +1,9 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, fireEvent, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useSafariKeyboard } from "@/registry/default/drawer/hooks/use-safari-keyboard";
+import {
+  useSafariKeyboard,
+  useStillFocus,
+} from "@/registry/default/drawer/hooks/use-safari-keyboard";
 
 let popup: HTMLElement;
 let backing: HTMLDivElement;
@@ -77,6 +80,19 @@ describe("useSafariKeyboard", () => {
     expect(backing.style.height).toBe("370px");
   });
 
+  it("doesn't stick out above a drawer that is lower than the keyboard", () => {
+    renderKeyboard();
+    act(() => getInput().focus());
+    // The page doesn't move, and the keyboard's edge is 400px down the screen.
+    popup.getBoundingClientRect = () => ({ top: 440 }) as DOMRect;
+    popup.style.borderTopLeftRadius = "20px";
+    setViewport(400, 100);
+    expect(backing.style.top).toBe("560px");
+    popup.getBoundingClientRect = () => ({ top: 140 }) as DOMRect;
+    setViewport(400, 100);
+    expect(backing.style.top).toBe("500px");
+  });
+
   it("puts the page back once the keyboard has closed", () => {
     renderKeyboard();
     act(() => getInput().focus());
@@ -124,5 +140,85 @@ describe("useSafariKeyboard", () => {
     act(() => getInput().focus());
     setViewport(400, 380);
     expect(backing.hidden).toBe(true);
+  });
+});
+
+describe("useStillFocus", () => {
+  const scrollIntoView = vi.fn();
+  /** Where each field was when it got focus, and with which options. */
+  let focused: [id: string, transform: string, options?: FocusOptions][];
+
+  function renderStillFocus(): void {
+    renderHook(() => useStillFocus({ current: popup }, true));
+  }
+
+  function getField(id: string): HTMLElement {
+    return document.getElementById(id)!;
+  }
+
+  beforeEach(() => {
+    popup.innerHTML = `
+      <label for="name" id="label">Name</label>
+      <input id="name" style="opacity: 0.9">
+      <textarea id="notes"></textarea>
+      <input id="terms" type="checkbox">
+    `;
+    focused = [];
+    scrollIntoView.mockClear();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    const focus = HTMLElement.prototype.focus;
+    vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (
+      this: HTMLElement,
+      options,
+    ) {
+      focused.push([this.id, this.style.transform, options]);
+      focus.call(this, options);
+    });
+  });
+
+  it("focuses a tapped field off screen, so Safari doesn't move the page", () => {
+    renderStillFocus();
+    // False once the default is prevented.
+    expect(fireEvent.mouseDown(getField("name"))).toBe(false);
+    expect(focused).toEqual([
+      ["name", "translateY(-2000px)", { preventScroll: true }],
+    ]);
+    expect(document.activeElement).toBe(getField("name"));
+    expect(getField("name").style.transform).toBe("");
+    expect(getField("name").style.opacity).toBe("0.9");
+    // A second tap is Safari's, to place the cursor.
+    expect(fireEvent.mouseDown(getField("name"))).toBe(true);
+    expect(focused).toHaveLength(1);
+  });
+
+  it("does the same for a tapped label", () => {
+    renderStillFocus();
+    fireEvent.click(getField("label"));
+    expect(focused[0][1]).toBe("translateY(-2000px)");
+    expect(document.activeElement).toBe(getField("name"));
+  });
+
+  it("does the same for the keyboard's arrows, and reveals the field", () => {
+    renderStillFocus();
+    fireEvent.mouseDown(getField("name"));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    setViewport(400, 100);
+    fireEvent.focusOut(getField("name"), { relatedTarget: getField("notes") });
+    expect(focused[1][0]).toBe("notes");
+    expect(document.activeElement).toBe(getField("notes"));
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+  });
+
+  it("leaves everything alone that doesn't open the keyboard", () => {
+    renderStillFocus();
+    expect(fireEvent.mouseDown(getField("terms"))).toBe(true);
+    expect(focused).toEqual([]);
+  });
+
+  it("leaves taps to other browsers", () => {
+    stubSafari(false);
+    renderStillFocus();
+    expect(fireEvent.mouseDown(getField("name"))).toBe(true);
+    expect(focused).toEqual([]);
   });
 });

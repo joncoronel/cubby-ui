@@ -167,22 +167,38 @@ export function useKeyboardInset(
       });
     };
 
-    // Everywhere else the browser pans in small steps while the keyboard opens,
-    // and following each one would throw the drawer around.
+    // Everywhere else the browser can pan the page in small steps while the keyboard
+    // opens, and following each one would throw the drawer around.
     let timer: ReturnType<typeof setTimeout>;
     const handleChange = (): void => {
       clearTimeout(timer);
-      if (probe) update();
+      if (probe || visualViewport.offsetTop < 1) update();
       else timer = setTimeout(update, SETTLE_DELAY);
+    };
+
+    // Safari only reports a closing keyboard once it's gone. The drawer goes down
+    // along with it, as soon as no field has focus anymore.
+    let frame = 0;
+    const handleFocusChange = (): void => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(handleChange);
     };
 
     queueMicrotask(update);
     visualViewport.addEventListener("resize", handleChange);
     visualViewport.addEventListener("scroll", handleChange);
     const observer = probe && new ResizeObserver(update);
-    if (probe) observer?.observe(probe.element);
+    if (probe) {
+      observer?.observe(probe.element);
+    } else {
+      document.addEventListener("focusin", handleFocusChange);
+      document.addEventListener("focusout", handleFocusChange);
+    }
     return () => {
       clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      document.removeEventListener("focusin", handleFocusChange);
+      document.removeEventListener("focusout", handleFocusChange);
       observer?.disconnect();
       visualViewport.removeEventListener("resize", handleChange);
       visualViewport.removeEventListener("scroll", handleChange);

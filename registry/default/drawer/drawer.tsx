@@ -33,11 +33,12 @@ import {
   type DrawerScrollState,
 } from "./hooks/use-drawer-scroll";
 import { useKeyboardInset } from "./hooks/use-keyboard-inset";
-import { useSafariKeyboard } from "./hooks/use-safari-keyboard";
+import { useSafariKeyboard, useStillFocus } from "./hooks/use-safari-keyboard";
 import {
   followTrack,
   mapTrack,
   unfollowTrack,
+  watchTransitions,
   type DrawerTrack,
 } from "./lib/drawer-track";
 import {
@@ -387,6 +388,7 @@ function useDrawerStack(
     const isNewTrack =
       follow.from !== from || (child !== null && follow.size !== own.size);
     if (isNewTrack) unfollowTrack(follow.animations);
+    const playTransitions = from ? null : watchTransitions([popup, shade]);
 
     popup.toggleAttribute("data-stacked", child !== null);
     popup.toggleAttribute("data-nested-dragging", child?.track != null);
@@ -428,6 +430,7 @@ function useDrawerStack(
       popup.style.removeProperty("--drawer-depth");
       shade.style.removeProperty("--drawer-depth");
     }
+    playTransitions?.();
     if (isOpen) parent?.update({ ...place, track: followRef.current.track });
   }, [parent, popupRef, shadeRef]);
 
@@ -617,14 +620,12 @@ function DrawerSurface({
   const popupRef = React.useRef<HTMLDivElement>(null);
   const shadeRef = React.useRef<HTMLDivElement>(null);
 
-  const keyboard = useKeyboardInset(
-    repositionInputs && direction === "bottom",
-    open,
-  );
-  const hasBacking = open && isFlush && direction === "bottom";
+  const makesRoom = repositionInputs && direction === "bottom";
+  const keyboard = useKeyboardInset(makesRoom, open);
+  useStillFocus(popupRef, makesRoom && open);
   const backingRef = useSafariKeyboard({
     popupRef,
-    enabled: hasBacking,
+    enabled: open && direction === "bottom",
     isPageLocked: modal === true,
   });
   const { isIndented, reportIndent } = useDrawerIndent(open, modal === true);
@@ -726,7 +727,7 @@ function DrawerSurface({
           />
         )}
 
-        {hasBacking && (
+        {open && isFlush && direction === "bottom" && (
           <div
             ref={backingRef}
             aria-hidden

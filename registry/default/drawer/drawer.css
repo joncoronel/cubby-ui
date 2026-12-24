@@ -30,12 +30,35 @@
   initial-value: 0;
 }
 
-/* Written to the parent popup on every scroll frame while a nested drawer
- * moves. Not inherited, so a write doesn't restyle the popup's contents. */
-@property --nested-drag-progress {
+/* How many drawers are in front of this one, with fractions while one is swiped
+ * away, and how much further than this one the frontmost reaches. Written on
+ * every scroll frame, so neither they nor what follows from them is inherited:
+ * that would restyle the popup's contents each time. */
+@property --drawer-depth {
   syntax: "<number>";
   inherits: false;
   initial-value: 0;
+}
+@property --drawer-ahead {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --drawer-scale {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-lead {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-rise {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-cut {
+  syntax: "*";
+  inherits: false;
 }
 
 /* How far the content is scrolled past its own end, in the extra range that
@@ -228,26 +251,16 @@
 }
 
 /* Enter and exit slide by the visible size: `--drawer-enter` in CSS lengths, and
- * `--drawer-offset` measured, since a drag may be under way. Behind a nested
- * drawer, the popup lines up with the front drawer's edge (`--nested-front`)
- * and peeks out by one step per level.
+ * `--drawer-offset` measured, since a drag may be under way.
  *
  * `translate` is set here and not with Tailwind's utilities: those go through a
  * registered `--tw-translate-*` property, and WebKit then skips the enter
  * transition while the panel around the popup has a scroll-driven animation. */
 [data-slot="drawer-content"] {
-  --drawer-depth: max(
-    0,
-    var(--nested-dialogs, 0) - var(--nested-drag-progress)
-  );
-  --drawer-scale: calc(1 - 0.05 * var(--drawer-depth));
-  /* Positive toward the screen edge the drawer is attached to. */
-  --drawer-shift: calc(
-    var(--drawer-offset, 0px) * var(--drawer-scale) - 1.5rem *
-      var(--drawer-depth) - var(--nested-front, var(--drawer-offset, 0px))
-  );
+  /* Toward the screen edge the drawer is attached to. */
+  --drawer-shift: 0px;
 
-  scale: var(--drawer-scale);
+  scale: 1;
 
   &[data-starting-style] {
     --drawer-shift: var(--drawer-enter);
@@ -274,6 +287,93 @@
   }
   [data-direction="left"] & {
     translate: calc(-1 * var(--drawer-shift)) 0;
+  }
+}
+
+/* Behind a nested drawer, the popup lines up with the front drawer's edge
+ * (`--drawer-ahead`) and peeks out by one step per level. Apart from the rules
+ * above, since WebKit also skips the enter transition with these variables. */
+[data-slot="drawer-content"][data-stacked]:not([data-ending-style]) {
+  --drawer-scale: calc(
+    1 - var(--drawer-stack-shrink, 0.05) * var(--drawer-depth)
+  );
+  --drawer-lead: calc(var(--drawer-stack-peek, 1.5rem) * var(--drawer-depth));
+  /* Away from the screen edge. The last part is how far scaling moves the
+   * drawer's own edge, since it goes by its full size and not by what is on
+   * screen. */
+  --drawer-rise: calc(
+    var(--drawer-ahead) + var(--drawer-lead) + (1 - var(--drawer-scale)) * 100%
+  );
+
+  scale: var(--drawer-scale);
+
+  [data-direction="bottom"] & {
+    translate: 0 calc(-1 * var(--drawer-rise));
+  }
+  [data-direction="top"] & {
+    translate: 0 var(--drawer-rise);
+  }
+  [data-direction="right"] & {
+    translate: calc(-1 * var(--drawer-rise)) 0;
+  }
+  [data-direction="left"] & {
+    translate: var(--drawer-rise) 0;
+  }
+}
+
+/* Swiping the front drawer away scales this one and lifts the shade over it on
+ * every frame. Without layers for both, Chrome would redraw all of it each time.
+ * On phones it then falls behind, and the front drawer shows with pieces missing. */
+[data-slot="drawer-content"][data-stacked] {
+  will-change: transform;
+
+  &::before {
+    --drawer-depth: inherit;
+    opacity: min(1, var(--drawer-depth));
+    will-change: opacity;
+  }
+}
+
+/* Until then, only its edge peeks out, so the shade hides the content too. That
+ * fades on its own time: in step with the finger, the text would come and go. */
+[data-slot="drawer-content"][data-stacked]:not([data-revealed])::before {
+  background-color: color-mix(
+    in srgb,
+    black 15%,
+    var(--popup-surface, var(--popover))
+  );
+}
+
+/* A floating drawer leaves a gap to the screen edge, where a larger one behind it
+ * would show. This cuts that off a little above the front drawer's far edge, and
+ * leaves room for the shadow everywhere else. Once swiping has closed the gap,
+ * there's nothing to cut, and changing it on every frame would mean redrawing. */
+[data-slot="drawer-content"][data-variant="floating"] {
+  --drawer-cut: -4rem;
+
+  &[data-stacked]:not([data-revealed], [data-ending-style]) {
+    --drawer-cut: max(
+      -4rem,
+      100% + 1rem -
+        (
+          var(--drawer-offset, 0px) + var(--drawer-ahead) + var(--drawer-lead) -
+            2rem
+        ) /
+        var(--drawer-scale)
+    );
+  }
+
+  [data-direction="bottom"] & {
+    clip-path: inset(-4rem -4rem var(--drawer-cut) -4rem);
+  }
+  [data-direction="top"] & {
+    clip-path: inset(var(--drawer-cut) -4rem -4rem -4rem);
+  }
+  [data-direction="right"] & {
+    clip-path: inset(-4rem var(--drawer-cut) -4rem -4rem);
+  }
+  [data-direction="left"] & {
+    clip-path: inset(-4rem -4rem -4rem var(--drawer-cut));
   }
 }
 

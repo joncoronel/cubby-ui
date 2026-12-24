@@ -17,6 +17,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
   createDrawerHandle,
+  type DrawerDirection,
   type DrawerProps,
 } from "@/registry/default/drawer/drawer";
 
@@ -472,6 +473,58 @@ describe("Drawer", () => {
       });
       expect(target).toBeUndefined();
     });
+  });
+});
+
+describe("nested drawers", () => {
+  function renderNested(...directions: DrawerDirection[]): HTMLElement[] {
+    render(
+      directions.reduceRight<React.ReactElement | null>(
+        (nested, direction) => (
+          <Drawer defaultOpen direction={direction}>
+            <DrawerContent>{nested}</DrawerContent>
+          </Drawer>
+        ),
+        null,
+      )!,
+    );
+    return Array.from(
+      document.querySelectorAll<HTMLElement>("[data-slot=drawer-content]"),
+    );
+  }
+
+  function getDepth(popup: HTMLElement): string {
+    return popup.style.getPropertyValue("--drawer-depth");
+  }
+
+  it("counts the drawers in front", () => {
+    const popups = renderNested("bottom", "bottom", "bottom");
+    expect(popups.map(getDepth)).toEqual(["2", "1", ""]);
+    expect(popups[0]).toHaveAttribute("data-stacked");
+    expect(popups[2]).not.toHaveAttribute("data-stacked");
+  });
+
+  it("follows the front drawer as it is swiped away", () => {
+    const popups = renderNested("bottom", "bottom", "bottom");
+    const front = popups[2].closest<HTMLElement>(
+      "[data-slot=drawer-viewport]",
+    )!;
+    const scope = front.closest<HTMLElement>("[data-slot=drawer-scope]")!;
+    const runway = parseFloat(scope.style.getPropertyValue("--drawer-runway"));
+    act(() => {
+      front.scrollTop = runway + DRAWER / 2;
+      front.dispatchEvent(new Event("scroll"));
+    });
+    expect(popups.map(getDepth)).toEqual(["1.5", "0.5", ""]);
+    // Only the one right behind it comes into view.
+    expect(popups[0]).not.toHaveAttribute("data-revealed");
+    expect(popups[1]).toHaveAttribute("data-revealed");
+  });
+
+  it("doesn't stack drawers from different edges", () => {
+    const popups = renderNested("bottom", "right");
+    expect(popups.map(getDepth)).toEqual(["", ""]);
+    expect(popups[0]).not.toHaveAttribute("data-stacked");
   });
 });
 

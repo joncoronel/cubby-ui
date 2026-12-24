@@ -78,7 +78,7 @@ interface Geometry {
 }
 
 export interface DrawerScrollState {
-  /** Visible px of the drawer at its active snap point. */
+  /** Visible px of the drawer, but never less than at its lowest snap point. */
   size: number;
   /** 0 = at or above the lowest snap point, 1 = off screen. */
   progress: number;
@@ -358,10 +358,13 @@ export function useDrawerScroll(
       const geometry = geometryRef.current;
       if (!geometry) return;
       const { snaps, closed } = geometry;
-      const lowest = Math.min(...snaps.map((snap) => Math.abs(snap - closed)));
+      const sizes = snaps.map((snap) => Math.abs(snap - closed));
+      const lowest = Math.min(...sizes);
       const visible = getVisible(geometry);
       optionsRef.current.onScrollStateChange({
-        size: Math.abs(snaps[optionsRef.current.activeIndex] - closed),
+        size: moving
+          ? Math.max(lowest, Math.min(visible, Math.max(...sizes)))
+          : sizes[optionsRef.current.activeIndex],
         progress: moving ? Math.max(0, 1 - visible / (lowest || 1)) : 0,
         moving,
       });

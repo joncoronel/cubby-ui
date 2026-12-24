@@ -279,10 +279,27 @@ function DrawerPortal(props: BaseDialog.Portal.Props) {
   return <BaseDialog.Portal data-slot="drawer-portal" {...props} />;
 }
 
-/** How a nested drawer tells the ones behind it where the front edge is. */
-interface DrawerStackContextValue {
-  update: (child: DrawerScrollState | null) => void;
+/** What a drawer tells the one behind it. */
+interface DrawerStackState {
+  /** Visible px of the frontmost drawer. */
+  front: number;
+  /** How many drawers are in front of this one. */
+  depth: number;
+  /** How far this one has been swiped away, 0-1. */
+  leaving: number;
+  moving: boolean;
 }
+
+interface DrawerStackContextValue {
+  direction: DrawerDirection;
+  update: (child: DrawerStackState | null) => void;
+}
+
+/**
+ * Px that the front drawer is swiped away before the one behind shows itself. By
+ * then, a floating one has closed its gap to the screen edge.
+ */
+const REVEAL_DISTANCE = 16;
 
 const DrawerStackContext = React.createContext<DrawerStackContextValue | null>(
   null,
@@ -295,13 +312,16 @@ const DrawerStackContext = React.createContext<DrawerStackContextValue | null>(
 function useDrawerStack(
   popupRef: React.RefObject<HTMLDivElement | null>,
   open: boolean,
+  direction: DrawerDirection,
 ): {
   stackValue: DrawerStackContextValue;
   reportOwnState: (state: DrawerScrollState) => void;
 } {
-  const parent = React.useContext(DrawerStackContext);
+  const context = React.useContext(DrawerStackContext);
+  // Drawers from different edges have no edge in common to line up.
+  const parent = context?.direction === direction ? context : null;
   const ownRef = React.useRef<DrawerScrollState | null>(null);
-  const childRef = React.useRef<DrawerScrollState | null>(null);
+  const childRef = React.useRef<DrawerStackState | null>(null);
   const isOpenRef = React.useRef(open);
 
   const publish = React.useCallback(() => {
@@ -312,20 +332,31 @@ function useDrawerStack(
 
     // As the nested drawer leaves, the front edge travels back to this one.
     const front = child
-      ? child.size + (own.size - child.size) * Math.min(1, child.progress)
+      ? child.front + (own.size - child.front) * child.leaving
       : own.size;
+    const depth = child ? child.depth + 1 - child.leaving : 0;
 
     if (child) {
-      popup.style.setProperty("--nested-front", `${front}px`);
-      popup.style.setProperty("--nested-drag-progress", `${child.progress}`);
+      popup.style.setProperty("--drawer-ahead", `${front - own.size}px`);
+      popup.style.setProperty("--drawer-depth", `${depth}`);
     } else {
-      popup.style.removeProperty("--nested-front");
-      popup.style.removeProperty("--nested-drag-progress");
+      popup.style.removeProperty("--drawer-ahead");
+      popup.style.removeProperty("--drawer-depth");
     }
+    popup.toggleAttribute("data-stacked", child !== null);
     popup.toggleAttribute("data-nested-dragging", child?.moving ?? false);
+    popup.toggleAttribute(
+      "data-revealed",
+      child !== null && child.leaving * child.front >= REVEAL_DISTANCE,
+    );
 
     if (isOpenRef.current) {
-      parent?.update(child ? { ...child, size: front } : own);
+      parent?.update({
+        front,
+        depth,
+        leaving: child ? 0 : Math.min(1, own.progress),
+        moving: child?.moving ?? own.moving,
+      });
     }
   }, [parent, popupRef]);
 
@@ -339,12 +370,13 @@ function useDrawerStack(
 
   const stackValue = React.useMemo<DrawerStackContextValue>(
     () => ({
+      direction,
       update: (child) => {
         childRef.current = child;
         publish();
       },
     }),
-    [publish],
+    [direction, publish],
   );
 
   React.useLayoutEffect(() => {
@@ -367,15 +399,16 @@ const drawerContentVariants = cva(
     // `drawer.css` sets both for entering, exiting and sitting behind a nested drawer.
     "data-nested-dragging:transition-none",
     // Dims the drawer behind a nested one. On ::before, since ::after is the elevation rim.
-    "before:pointer-events-none before:absolute before:inset-0 before:z-50 before:hidden before:rounded-[inherit] before:bg-black/15 before:opacity-0 before:transition-[opacity,display] before:transition-discrete before:duration-300",
-    "data-nested-dialog-open:before:block data-nested-dialog-open:before:opacity-100",
-    "starting:data-nested-dialog-open:before:opacity-0",
+    // Behind another drawer, `drawer.css` makes it cover the content too.
+    "before:pointer-events-none before:absolute before:inset-0 before:z-50 before:rounded-[inherit] before:bg-black/15 before:opacity-0 before:transition-[opacity,background-color] before:duration-300",
+    "data-nested-dragging:before:transition-[background-color] data-nested-dialog-open:before:opacity-100",
   ],
   {
     variants: {
       variant: {
         default: "",
-        floating: "m-4 overflow-clip rounded-2xl",
+        floating:
+          "m-4 overflow-clip rounded-2xl transition-[translate,scale,clip-path]",
       },
       direction: {
         bottom: "mx-auto w-full max-w-2xl origin-bottom",
@@ -514,7 +547,11 @@ function DrawerSurface({
     repositionInputs && direction === "bottom",
     open,
   );
-  const { stackValue, reportOwnState } = useDrawerStack(popupRef, open);
+  const { stackValue, reportOwnState } = useDrawerStack(
+    popupRef,
+    open,
+    direction,
+  );
 
   const { scopeRef, slotRef, frameRef } = useDrawerScroll({
     viewportRef,
@@ -595,7 +632,7 @@ function DrawerSurface({
               // Only iOS shows the page behind its bars. Reaching behind Android's
               // address bar blurs its black into the backdrop.
               "fixed inset-0 min-h-dvh supports-[-webkit-touch-callout:none]:absolute",
-              "z-50 touch-none backdrop-blur-sm before:absolute before:inset-0 before:bg-black/32",
+              "touch-none backdrop-blur-sm before:absolute before:inset-0 before:bg-black/32",
               "transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0",
             )}
           />
@@ -606,7 +643,8 @@ function DrawerSurface({
           data-slot="drawer-viewport"
           data-keyboard-visible={keyboard.height > 0 || undefined}
           className={cn(
-            "group/drawer fixed inset-x-0 z-50 outline-hidden",
+            // No z-index: like Dialog and Sheet, whichever opens last is on top.
+            "group/drawer fixed inset-x-0 outline-hidden",
             modal !== true && "pointer-events-none",
             // Only the swipe axis pans. Dragging across it would pull the
             // browser's toolbar in and resize the page.
@@ -645,6 +683,7 @@ function DrawerSurface({
                   <BaseDialog.Popup
                     ref={popupRef}
                     data-slot="drawer-content"
+                    data-variant={variant}
                     data-footer-variant={footerVariant}
                     data-close-button={showCloseButton || undefined}
                     data-level={level}

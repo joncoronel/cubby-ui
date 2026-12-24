@@ -132,9 +132,16 @@ Set `showCloseButton` on `DrawerContent` to add a close button. It lines up with
 
 ### Nested
 
-Open a drawer from inside another; the parent scales down, dims, and lines up behind the nested drawer.
+Open a drawer from inside another; the parent scales down, dims, and lines up behind the nested drawer, whichever of the two is taller. Its content is hidden until you start swiping the front drawer away. Drawers from different edges don't stack: the parent only dims.
 
 <ComponentPreview component="drawer" example="drawer-nested" />
+
+Set these CSS variables on `DrawerContent` to change how a drawer looks behind others:
+
+| Variable                | Default  | Description                                          |
+| ----------------------- | -------- | ---------------------------------------------------- |
+| `--drawer-stack-peek`   | `1.5rem` | How far it peeks out, for each drawer in front.      |
+| `--drawer-stack-shrink` | `0.05`   | How much it shrinks, for each drawer in front (0-1). |
 
 ### Non-Modal
 

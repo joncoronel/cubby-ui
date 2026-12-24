@@ -325,6 +325,40 @@ describe("Drawer", () => {
     await waitFor(() => expect(viewport.style.scrollSnapType).toBe(""));
   });
 
+  it("bounces back again when caught on its way in mobile Safari", async () => {
+    stubSupport({ isMobileSafari: true });
+    render(<TestDrawer defaultOpen />);
+    const viewport = getViewport();
+    fireEvent.touchStart(viewport);
+    dragTo(DRAWER + 100);
+    fireEvent.touchEnd(viewport);
+    await waitFor(() => expect(getVisible()).toBeLessThan(DRAWER + 80));
+
+    fireEvent.touchStart(viewport);
+    // Past the time in which a finger only stops the drawer.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    dragTo(DRAWER + 90);
+    dragTo(DRAWER + 110);
+    // Snapping would make it jump on release.
+    expect(viewport.style.scrollSnapType).toBe("none");
+    fireEvent.touchEnd(viewport);
+    expect(getVisible()).toBe(DRAWER + 110);
+    await waitFor(() => expect(getVisible()).toBe(DRAWER));
+    await waitFor(() => expect(viewport.style.scrollSnapType).toBe(""));
+  });
+
+  it("goes back when a swipe in mobile Safari carries it below full size", async () => {
+    stubSupport({ isMobileSafari: true });
+    render(<TestDrawer defaultOpen />);
+    const viewport = getViewport();
+    fireEvent.touchStart(viewport);
+    dragTo(DRAWER + 60);
+    fireEvent.touchEnd(viewport);
+    dragTo(DRAWER - 40);
+    expect(viewport.style.scrollSnapType).toBe("");
+    await waitFor(() => expect(getVisible()).toBe(DRAWER));
+  });
+
   it("snaps again in mobile Safari once pulled back below full size", () => {
     stubSupport({ isMobileSafari: true });
     render(<TestDrawer defaultOpen />);
@@ -781,9 +815,15 @@ describe("DrawerBody", () => {
     const body = document.querySelector<HTMLElement>(
       "[data-slot=scroll-area-viewport]",
     )!;
+    const reach = body.querySelector("[data-slot=drawer-reach]")!;
+    const getReachHeight = (): number => parseFloat(getReach()) || 0;
     Object.defineProperties(body, {
       clientHeight: { value: 200, configurable: true },
-      scrollHeight: { value: 500, configurable: true },
+      scrollHeight: { get: () => 500 + getReachHeight(), configurable: true },
+    });
+    Object.defineProperty(reach.parentElement, "offsetHeight", {
+      value: 500,
+      configurable: true,
     });
     body.scrollTop = scrollTop;
     fireEvent.scroll(body);
@@ -804,12 +844,13 @@ describe("DrawerBody", () => {
 
   it("hands a swipe past its end to the drawer", () => {
     renderBody();
-    expect(scrollBody(300)).toBe("");
+    expect(scrollBody(600)).toBe("");
   });
 
   it("keeps it with `expandAtEnd={false}`, but only at the end", () => {
     renderBody(false);
-    expect(scrollBody(300)).toBe("contain");
+    // 300px of its own, and 300 that the drawer has off screen.
+    expect(scrollBody(600)).toBe("contain");
     expect(scrollBody(150)).toBe("");
     expect(scrollBody(0)).toBe("");
   });
@@ -826,6 +867,21 @@ describe("DrawerBody", () => {
     scrollBody(top);
     dragTo(300);
     expect(getReach()).toBe(reach);
+  });
+
+  it("doesn't hold content that bounces past its range on iOS", () => {
+    renderBody();
+    const content = document.querySelector<HTMLElement>(
+      "[data-slot=drawer-body-content]",
+    )!;
+    scrollBody(601);
+    const excess = content.style.getPropertyValue("--drawer-excess");
+    scrollBody(640);
+    expect(content.style.getPropertyValue("--drawer-excess")).toBe(excess);
+
+    swipeTo(DRAWER);
+    scrollBody(340);
+    expect(content.style.getPropertyValue("--drawer-excess")).toBe("0px");
   });
 
   it("scrolls from its own end when touched while the drawer bounces back", () => {

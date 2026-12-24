@@ -96,7 +96,9 @@ export default function DrawerNested() {
                       </div>
                     </DrawerBody>
                     <DrawerFooter>
-                      <Button variant="destructive">Delete Account</Button>
+                      <DrawerClose render={<Button variant="destructive" />}>
+                        Delete Account
+                      </DrawerClose>
                       <DrawerClose render={<Button variant="outline" />}>
                         Back
                       </DrawerClose>

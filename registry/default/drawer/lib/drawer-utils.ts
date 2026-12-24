@@ -1,3 +1,6 @@
+/** What opens a software keyboard when it gets focus. */
+export const TYPING_SELECTOR = "input, textarea, select, [contenteditable]";
+
 export type DrawerDirection = "top" | "right" | "bottom" | "left";
 
 /** Visible amount of the drawer: a 0-1 fraction of its size, or pixels. */

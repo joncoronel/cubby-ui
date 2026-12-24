@@ -33,6 +33,7 @@ import {
   type DrawerScrollState,
 } from "./hooks/use-drawer-scroll";
 import { useKeyboardInset } from "./hooks/use-keyboard-inset";
+import { useSafariKeyboard } from "./hooks/use-safari-keyboard";
 import {
   followTrack,
   mapTrack,
@@ -620,6 +621,12 @@ function DrawerSurface({
     repositionInputs && direction === "bottom",
     open,
   );
+  const hasBacking = open && isFlush && direction === "bottom";
+  const backingRef = useSafariKeyboard({
+    popupRef,
+    enabled: hasBacking,
+    isPageLocked: modal === true,
+  });
   const { isIndented, reportIndent } = useDrawerIndent(open, modal === true);
   const { stackValue, reportOwnState } = useDrawerStack(
     popupRef,
@@ -716,6 +723,16 @@ function DrawerSurface({
               "before:absolute before:inset-0 before:bg-black/32",
               "transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0",
             )}
+          />
+        )}
+
+        {hasBacking && (
+          <div
+            ref={backingRef}
+            aria-hidden
+            hidden
+            data-slot="drawer-keyboard-backing"
+            className="pointer-events-none absolute inset-x-0 top-0"
           />
         )}
 
@@ -875,6 +892,8 @@ function DrawerHandle({
     "data-slot": "drawer-handle" as const,
     className: cn(
       "bg-muted-foreground/30 shrink-0 appearance-none rounded-full border-0 p-0 transition-colors",
+      // Safari starts selecting text when a finger rests on it before dragging.
+      "select-none [-webkit-touch-callout:none]",
       (isResizable || mouseDrag) && "hover:bg-muted-foreground/50",
       isResizable && "cursor-pointer",
       mouseDrag && "cursor-grab active:cursor-grabbing",

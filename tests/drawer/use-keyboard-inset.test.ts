@@ -59,17 +59,44 @@ beforeEach(() => {
   });
   vi.stubGlobal("visualViewport", visualViewport);
   apply(TOOLBAR_SHOWN);
+  const input = document.createElement("input");
+  document.body.append(input);
+  input.focus();
   // Not Chromium: the probe for the keyboard's height keeps its 1px fallback.
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(1);
 });
 
 afterEach(() => {
+  document.body.replaceChildren();
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
 describe("useKeyboardInset", () => {
+  it("notices the keyboard in Safari, where `innerHeight` shrinks too", () => {
+    apply({ inner: 714, client: 714, visual: 714 });
+    const { result } = renderHook(() => useKeyboardInset(true, true));
+    // An iPhone 18 Pro that panned the page all the way up.
+    resizeTo({ inner: 411, client: 714, visual: 411, offsetTop: 303 });
+    expect(result.current).toEqual({ height: 303, room: 411, inset: 0 });
+    // Only as far as the focused field needs.
+    resizeTo({ inner: 437, client: 714, visual: 411, offsetTop: 277 });
+    expect(result.current).toEqual({ height: 303, room: 411, inset: 26 });
+    resizeTo({ inner: 714, client: 714, visual: 714 });
+    expect(result.current).toEqual({ height: 0, room: 0, inset: 0 });
+  });
+
+  it("counts it as closed once no field has focus, before Safari says so", () => {
+    const { result } = renderHook(() => useKeyboardInset(true, true));
+    resizeTo({ inner: 411, client: 727, visual: 411, offsetTop: 303 });
+    expect(result.current.height).toBe(316);
+    act(() => document.querySelector("input")!.blur());
+    // The page is back down, but the keyboard still on screen.
+    resizeTo({ inner: 727, client: 727, visual: 411, offsetTop: 0 });
+    expect(result.current).toEqual({ height: 0, room: 0, inset: 0 });
+  });
+
   it("reports the keyboard once it opens", () => {
     const { result } = renderHook(() => useKeyboardInset(true, true));
     expect(result.current).toEqual({ height: 0, room: 0, inset: 0 });

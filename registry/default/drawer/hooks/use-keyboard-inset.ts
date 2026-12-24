@@ -1,6 +1,8 @@
 import * as React from "react";
 import { flushSync } from "react-dom";
 
+import { TYPING_SELECTOR } from "../lib/drawer-utils";
+
 /** Smaller differences are the browser's own bars, not a keyboard. */
 const MIN_KEYBOARD_HEIGHT = 100;
 /** How long a panning page has to hold still before the drawer follows it. */
@@ -123,13 +125,18 @@ export function useKeyboardInset(
       // Pinch zoom shrinks the visual viewport too.
       if (visualViewport.scale > 1.01) return;
 
+      // Safari on iPhones shrinks `innerHeight` along with the visual viewport.
+      const pageHeight = probe
+        ? window.innerHeight
+        : Math.max(window.innerHeight, documentElement.clientHeight);
       const covered = Math.round(
-        Math.max(
-          window.innerHeight - visualViewport.height,
-          probe?.getHeight() ?? 0,
-        ),
+        Math.max(pageHeight - visualViewport.height, probe?.getHeight() ?? 0),
       );
-      const isOpen = covered > MIN_KEYBOARD_HEIGHT;
+      // When it closes, Safari moves the page back down right away, but reports the
+      // keyboard's height until it's gone. The drawer would go up once more.
+      const isClosing =
+        !probe && !document.activeElement?.matches(TYPING_SELECTOR);
+      const isOpen = covered > MIN_KEYBOARD_HEIGHT && !isClosing;
       if (!isOpen || window.innerWidth !== closedWidth) {
         closedHeight = documentElement.clientHeight;
         closedWidth = window.innerWidth;
@@ -143,7 +150,7 @@ export function useKeyboardInset(
       const next = isOpen
         ? {
             height,
-            room: window.innerHeight - height,
+            room: pageHeight - height,
             inset: Math.max(0, height - Math.round(visualViewport.offsetTop)),
           }
         : CLOSED;

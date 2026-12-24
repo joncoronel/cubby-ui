@@ -292,6 +292,9 @@
   --drawer-shift: 0px;
 
   scale: 1;
+  /* A layer of its own at all times. Chrome redraws a drawer a fraction of a pixel
+   * off when that ends with the enter transition, which shows as a flicker. */
+  will-change: transform;
 
   &[data-starting-style] {
     --drawer-shift: var(--drawer-enter);
@@ -358,11 +361,10 @@
 }
 
 /* Swiping the front drawer away scales this one and lifts the shade over it on
- * every frame. Without layers for both, Chrome would redraw all of it each time.
- * On phones it then falls behind, and the front drawer shows with pieces missing. */
+ * every frame. Without a layer for the shade too, Chrome would redraw all of it
+ * each time. On phones it then falls behind, and the front drawer shows with
+ * pieces missing. */
 [data-slot="drawer-content"][data-stacked] {
-  will-change: transform;
-
   > [data-slot="drawer-shade"] {
     opacity: min(1, var(--drawer-depth));
     will-change: opacity;
@@ -543,45 +545,61 @@
   margin-bottom: calc(var(--drawer-hidden, 0px) + 0.25rem);
 }
 
+/* The hook sets how strong the backdrop is where the animations below can't. */
+@supports (-webkit-touch-callout: none) or (not (animation-timeline: scroll())) {
+  [data-slot="drawer-overlay"] {
+    --tw-backdrop-blur: blur(calc(var(--drawer-blur, 1) * var(--blur-sm, 8px)));
+
+    &::before {
+      opacity: var(--drawer-tint, 1);
+    }
+  }
+}
+
 @supports (animation-timeline: scroll()) {
   [data-slot="drawer-viewport"] {
     overscroll-behavior: none;
   }
 
-  [data-slot="drawer-scope"][data-overscroll] {
+  /* Not while the hook has moved a drawer that was still gliding from a swipe. The
+   * browser carries on to where that was headed, which can be past the new end. */
+  [data-slot="drawer-scope"][data-overscroll]:not([data-caught]) {
     --drawer-overscroll: 200px;
   }
 
   /* Backdrop: the tint tracks how far the drawer is open. The blur only starts
    * past the second-to-last snap point, so the page stays readable behind a
    * partly open drawer. */
-  [data-slot="drawer-overlay"],
-  [data-slot="drawer-overlay"]::before {
-    animation-duration: auto;
-    animation-timing-function: linear;
-    animation-fill-mode: both;
-    animation-timeline: --drawer;
-  }
-  [data-slot="drawer-overlay"] {
-    animation-name: drawer-blur;
-    animation-range: calc(var(--drawer-runway) + var(--drawer-blur-start))
-      calc(100% - var(--drawer-overscroll));
-  }
-  [data-slot="drawer-overlay"]::before {
-    animation-name: drawer-tint;
-    animation-timing-function: linear(0, var(--drawer-tint-stop, 0 0%), 1);
-    animation-range: var(--drawer-runway) calc(100% - var(--drawer-overscroll));
-  }
-  :is([data-direction="top"], [data-direction="left"])
-    > [data-slot="drawer-overlay"] {
-    animation-direction: reverse;
-    animation-range: var(--drawer-overscroll)
-      calc(100% - var(--drawer-runway) - var(--drawer-blur-start));
-
-    &::before {
+  @supports not (-webkit-touch-callout: none) {
+    [data-slot="drawer-overlay"],
+    [data-slot="drawer-overlay"]::before {
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --drawer;
+    }
+    [data-slot="drawer-overlay"] {
+      animation-name: drawer-blur;
+      animation-range: calc(var(--drawer-runway) + var(--drawer-blur-start))
+        calc(100% - var(--drawer-overscroll));
+    }
+    [data-slot="drawer-overlay"]::before {
+      animation-name: drawer-tint;
+      animation-timing-function: linear(0, var(--drawer-tint-stop, 0 0%), 1);
+      animation-range: var(--drawer-runway)
+        calc(100% - var(--drawer-overscroll));
+    }
+    :is([data-direction="top"], [data-direction="left"])
+      > [data-slot="drawer-overlay"] {
       animation-direction: reverse;
       animation-range: var(--drawer-overscroll)
-        calc(100% - var(--drawer-runway));
+        calc(100% - var(--drawer-runway) - var(--drawer-blur-start));
+
+      &::before {
+        animation-direction: reverse;
+        animation-range: var(--drawer-overscroll)
+          calc(100% - var(--drawer-runway));
+      }
     }
   }
 
@@ -672,16 +690,22 @@
   /* When the drawer changes size (the keyboard), Chrome can paint a frame with the
    * new range but the old scroll position, which stretches the drawer or fades
    * the backdrop. At rest fully open, all of these look the same without their
-   * animation, so the hook turns them off until the drawer is touched. */
-  [data-slot="drawer-scope"][data-resting] {
-    [data-slot="drawer-overlay"],
-    [data-slot="drawer-overlay"]::before,
-    [data-slot="drawer-panel"],
-    [data-slot="drawer-frame"] {
-      animation-name: none;
-    }
-    [data-slot="drawer-panel"] {
-      will-change: transform;
+   * animation, so the hook turns them off until the drawer moves. Not on iPhones
+   * and iPads: turning them on again there stops the touch from scrolling the
+   * content, and the drawer moves instead. */
+  @supports not (-webkit-touch-callout: none) {
+    [data-slot="drawer-scope"][data-resting] {
+      [data-slot="drawer-overlay"],
+      [data-slot="drawer-overlay"]::before {
+        animation-name: none;
+      }
+      /* These keep theirs, but don't move. Without it, Chrome loses the footer for a
+       * frame whenever a button is pressed or another field gets focus. */
+      [data-slot="drawer-panel"],
+      [data-slot="drawer-frame"] {
+        --drawer-band-x: 0;
+        --drawer-band-y: 0;
+      }
     }
   }
 

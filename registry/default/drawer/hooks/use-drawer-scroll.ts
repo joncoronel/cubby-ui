@@ -9,12 +9,15 @@ import {
   getAxis,
   getKeyScrollDelta,
   isInverted,
+  TYPING_SELECTOR,
   type Axis,
   type DrawerDirection,
 } from "../lib/drawer-utils";
 
 /** How long scrolling must pause to count as settled when `scrollend` can't tell us. */
 const SETTLE_DELAY = 150;
+/** The same for a drawer pulled past its full size, which shouldn't hang there. */
+const STRETCH_DELAY = 50;
 /** Pointer travel before a mouse press becomes a drag. */
 const DRAG_THRESHOLD = 4;
 /** Window for measuring the release velocity of a mouse drag. */
@@ -61,8 +64,6 @@ const BODY_VIEWPORT_SELECTOR =
 /** A body with `expandAtEnd={false}`. */
 const CONTAINED_BODY_SELECTOR = "[data-slot=drawer-body][data-contain-end]";
 
-const TYPING_SELECTOR = "input, textarea, select, [contenteditable]";
-
 interface Geometry {
   /** Scroll position of each snap point, in `snapPoints` order. */
   snaps: number[];
@@ -78,6 +79,9 @@ interface Geometry {
   bodyEnd: number;
   /** Size of the scrollport along the swipe axis. */
   viewport: number;
+  hasKeyboard: boolean;
+  /** `size` without the keyboard, which can squeeze the drawer. */
+  fullSize: number;
 }
 
 export interface DrawerExtent {
@@ -128,6 +132,35 @@ function prefersReducedMotion(): boolean {
 
 function supportsScrollTimeline(): boolean {
   return CSS.supports("animation-timeline", "scroll()");
+}
+
+/** Every browser on iPhones and iPads. */
+function isMobileSafari(): boolean {
+  return CSS.supports("-webkit-touch-callout", "none");
+}
+
+/**
+ * Has the backdrop follow the drawer where `drawer.css` can't. Safari on iPhones
+ * mostly leaves out a blur that is tied to scrolling, and then flashes it.
+ */
+function paintBackdrop(
+  scope: HTMLElement,
+  geometry: Geometry,
+  visible: number,
+): void {
+  if (supportsScrollTimeline() && !isMobileSafari()) return;
+  const backdrop = scope.querySelector<HTMLElement>(
+    ":scope > [data-slot=drawer-overlay]",
+  );
+  const { snaps, closed, fullSize } = geometry;
+  const { expansion } = getExtent(geometry, visible);
+  const sizes = snaps.map((snap) => Math.abs(snap - closed));
+  const before = sizes.sort((a, b) => b - a)[1] ?? 0;
+  // As `--drawer-tint-stop` has it for the animation.
+  const stop = Math.min(visible, before) / (fullSize || 1);
+  const tint = stop + (1 - stop) * expansion;
+  backdrop?.style.setProperty("--drawer-tint", tint.toFixed(3));
+  backdrop?.style.setProperty("--drawer-blur", expansion.toFixed(3));
 }
 
 /** What a drawer is like with `visible` px on screen. */
@@ -409,6 +442,12 @@ export function useDrawerScroll(
     moving: false,
     /** Opening further while it moves. */
     rising: false,
+    /** Whether what follows the drawer was last told that it moves. */
+    reported: false,
+    /** A text field in the drawer had focus, so the keyboard can open or close. */
+    typed: false,
+    /** A finger pulled it past its full size, with snapping off to bounce back. */
+    stretched: false,
   });
 
   // Bumped each time scrolling settles, so the scroll position is checked
@@ -449,6 +488,7 @@ export function useDrawerScroll(
     (moving: boolean) => {
       const geometry = geometryRef.current;
       if (!geometry) return;
+      gestureRef.current.reported = moving;
       const { activeIndex, onScrollStateChange } = optionsRef.current;
       const { snaps, closed } = geometry;
       const viewport = viewportRef.current;
@@ -521,6 +561,8 @@ export function useDrawerScroll(
       size,
       bodyEnd: size - spaceAfterBody,
       viewport: viewportSize,
+      hasKeyboard: optionsRef.current.isKeyboardOpen,
+      fullSize,
     };
     return geometryRef.current;
   }, [viewportRef, axis, inverted, dismissible]);
@@ -548,6 +590,9 @@ export function useDrawerScroll(
     gestureRef.current.glide = 0;
   }, []);
 
+  // Assigned below, since gliding ends by settling.
+  const bounceBackRef = React.useRef((): void => {});
+
   const settle = React.useCallback(
     (fromTimer: boolean) => {
       const viewport = viewportRef.current;
@@ -561,6 +606,11 @@ export function useDrawerScroll(
       }
       // Each step of a glide ends a scroll of its own.
       if (gesture.glide !== 0) return;
+      if (gesture.stretched) {
+        gesture.stretched = false;
+        bounceBackRef.current();
+        return;
+      }
       const position = getPosition();
       // A `scrollend` left over from before the current programmatic scroll.
       if (
@@ -598,25 +648,33 @@ export function useDrawerScroll(
     const gesture = gestureRef.current;
     const wait = (last: number | null): void => {
       clearTimeout(gesture.timer);
-      gesture.timer = setTimeout(() => {
-        const position = getPosition();
-        const { goal } = gesture;
-        // When the page hangs, a smooth scroll goes on without scroll events. It
-        // has only stopped short if it's still in the same place the next time.
-        const isUnderway =
-          goal !== null && Math.abs(position - goal) > 2 && position !== last;
-        if (isUnderway) wait(position);
-        else settle(true);
-      }, SETTLE_DELAY);
+      gesture.timer = setTimeout(
+        () => {
+          const position = getPosition();
+          const { goal } = gesture;
+          // When the page hangs, a smooth scroll goes on without scroll events. It
+          // has only stopped short if it's still in the same place the next time.
+          const isUnderway =
+            goal !== null && Math.abs(position - goal) > 2 && position !== last;
+          if (isUnderway) wait(position);
+          else settle(true);
+        },
+        gesture.stretched && !gesture.held ? STRETCH_DELAY : SETTLE_DELAY,
+      );
     };
     wait(null);
   }, [getPosition, settle]);
 
-  /** Marks a drawer that rests fully open, for `drawer.css`. */
+  /**
+   * Marks a drawer that rests fully open, for `drawer.css`. Chrome redraws the
+   * drawer a fraction of a pixel off each time this changes, which shows as a
+   * flicker. So it's only for drawers that need it, and tapping them leaves it on.
+   */
   const updateResting = React.useCallback((): void => {
     const geometry = geometryRef.current;
-    const { held, moving, goal } = gestureRef.current;
+    const { typed, held, moving, goal } = gestureRef.current;
     const isResting =
+      typed &&
       geometry !== null &&
       !held &&
       !moving &&
@@ -710,6 +768,31 @@ export function useDrawerScroll(
         : Math.max(lowest, ...sizes.filter((s) => s <= visible + 2));
     },
     [],
+  );
+
+  /**
+   * Takes the range for overscrolling away, or gives it back. The browser may
+   * still be carrying on with a swipe that the drawer was taken out of, and
+   * nothing else stops it. See `drawer.css`.
+   */
+  const setCaught = React.useCallback((isCaught: boolean): void => {
+    const scope = scopeRef.current;
+    if (!scope || scope.hasAttribute("data-caught") === isCaught) return;
+    scope.toggleAttribute("data-caught", isCaught);
+    // Made for another scroll range.
+    trackRef.current = null;
+  }, []);
+
+  /** The snap point that a moving drawer is on its way to. */
+  const getTargetIndex = React.useCallback(
+    (geometry: Geometry | null): number => {
+      if (!geometry) return optionsRef.current.activeIndex;
+      const { visible } = gestureRef.current;
+      const { snaps, closed } = geometry;
+      const sizes = snaps.map((snap) => Math.abs(snap - closed));
+      return findNearestIndex(sizes, getNextSize(geometry, visible));
+    },
+    [getNextSize],
   );
 
   /** Px of the drawer off screen that the bodies' scroll range makes up for. */
@@ -815,15 +898,30 @@ export function useDrawerScroll(
       // pull it back in the middle of a swipe.
       if (animate && axis === "x" && !isResizing()) return;
       const previous = geometryRef.current;
-      const previousSize = previous && getActiveSize(previous);
+      const { held, moving, visible } = gestureRef.current;
+      const previousSize =
+        previous &&
+        (moving ? Math.min(visible, previous.size) : getActiveSize(previous));
+      // The keyboard can open in the middle of a swipe. State only follows once
+      // that settles, and would send the drawer back to where it came from.
+      const isCaught = moving && !held && isResizing();
+      const activeIndex = isCaught
+        ? getTargetIndex(previous)
+        : optionsRef.current.activeIndex;
+      if (isCaught && !inverted) setCaught(true);
       const geometry = measure();
       if (!geometry) return;
+      if (activeIndex !== optionsRef.current.activeIndex) {
+        optionsRef.current.onActiveIndexChange(activeIndex);
+        optionsRef.current = { ...optionsRef.current, activeIndex };
+      }
 
       const size = getActiveSize(geometry);
       scopeRef.current?.style.setProperty("--drawer-offset", `${size}px`);
-      if (gestureRef.current.held && gestureRef.current.moving) return;
+      if (held && moving) return;
+      if (scopeRef.current) paintBackdrop(scopeRef.current, geometry, size);
 
-      const target = geometry.snaps[optionsRef.current.activeIndex];
+      const target = geometry.snaps[activeIndex];
       if (Math.abs(getPosition() - target) > 1) scrollToPosition(target, false);
       gestureRef.current.visible = size;
       settleBodies(geometry);
@@ -837,15 +935,17 @@ export function useDrawerScroll(
       // Slide from the old edge to the new one when the content or the keyboard
       // moved it, but not when the window did.
       const lift = getLift(geometry) - getLift(previous);
-      const wasLifted = lift !== 0;
+      // Safari pans the page instead of leaving it to the drawer to move up.
+      const wasKeyboard =
+        lift !== 0 || previous.hasKeyboard !== geometry.hasKeyboard;
       const wasWindow = previous.viewport !== geometry.viewport;
-      if (!wasLifted && (isBurst || wasWindow)) return;
+      if (!wasKeyboard && (isBurst || wasWindow)) return;
       if (prefersReducedMotion()) return;
 
       const shift = inverted ? 0 : previous.start - geometry.start;
       const delta = size - previousSize + shift;
       // What the drawer itself doesn't cover of the way.
-      if (wasLifted && !inverted) {
+      if (wasKeyboard && !inverted) {
         cancelStretch();
         stretchRef.current = slideContents(slot, lift - delta);
       }
@@ -869,6 +969,8 @@ export function useDrawerScroll(
     cancelStretch,
     measure,
     getActiveSize,
+    getTargetIndex,
+    setCaught,
     settleBodies,
     getPosition,
     isResizing,
@@ -925,6 +1027,10 @@ export function useDrawerScroll(
     const gesture = gestureRef.current;
     const hasScrollEnd = "onscrollend" in window;
     const hasTimeline = supportsScrollTimeline();
+    // Without scroll timelines, the drawer can't be pulled past its full size.
+    // And where it can, Safari on iPhones jumps back from there instead of
+    // scrolling.
+    const isSnapAbrupt = hasTimeline && isMobileSafari();
     const controller = new AbortController();
     const { signal } = controller;
 
@@ -933,8 +1039,14 @@ export function useDrawerScroll(
       updateResting();
       if (gesture.settleOnRelease) {
         gesture.settleOnRelease = false;
-        scheduleSettle();
+        if (gesture.stretched) settle(true);
+        else scheduleSettle();
       }
+    };
+
+    bounceBackRef.current = () => {
+      const position = geometryRef.current?.snaps.at(-1);
+      if (position !== undefined) glideToPosition(position, 0);
     };
 
     // A finger can't move the drawer during a programmatic smooth scroll: Chrome
@@ -992,6 +1104,16 @@ export function useDrawerScroll(
       gesture.rising = visible > gesture.visible;
       gesture.visible = visible;
       const sizes = snaps.map((snap) => Math.abs(snap - closed));
+      if (scopeRef.current) paintBackdrop(scopeRef.current, geometry, visible);
+
+      if (isSnapAbrupt && gesture.held && !("dragging" in viewport.dataset)) {
+        const isStretched = visible > Math.max(...sizes) + 1;
+        if (isStretched !== gesture.stretched) {
+          gesture.stretched = isStretched;
+          viewport.style.scrollSnapType = isStretched ? "none" : "";
+        }
+      }
+
       const reach = reachRef.current;
       if (gesture.rising) {
         const next = Math.max(0, bodyEnd - getNextSize(geometry, visible));
@@ -1017,9 +1139,10 @@ export function useDrawerScroll(
           );
       }
 
-      if (Math.abs(position - snaps[optionsRef.current.activeIndex]) > 2) {
-        reportState(true);
-      }
+      // Up to the very end once it has started. Stopping short, whatever follows
+      // would have a bit of the way left when the drawer comes to rest.
+      const travel = position - snaps[optionsRef.current.activeIndex];
+      if (gesture.reported || Math.abs(travel) > 2) reportState(true);
 
       // Not on the way back in from the runway, after a refused close.
       const isReturning = gesture.goal !== null && gesture.goal !== exit;
@@ -1131,9 +1254,19 @@ export function useDrawerScroll(
 
     const handleTouchStart = (): void => {
       gesture.held = true;
-      updateResting();
       pause();
       settleMovingBodies();
+    };
+    // Only comes once a finger has moved too far for a tap.
+    const handleTouchMove = (): void => {
+      setCaught(false);
+      updateResting();
+    };
+    const handleFocus = ({ target }: FocusEvent): void => {
+      if (!(target instanceof Element)) return;
+      if (gesture.typed || !target.closest(TYPING_SELECTOR)) return;
+      gesture.typed = true;
+      updateResting();
     };
     const handleTouchEnd = (event: TouchEvent): void => {
       if (event.touches.length > 0) return;
@@ -1175,6 +1308,7 @@ export function useDrawerScroll(
           gesture.held = true;
           gesture.goal = null;
           gesture.paused = null;
+          setCaught(false);
           updateResting();
           popup.setPointerCapture(e.pointerId);
           viewport.dataset.dragging = "";
@@ -1262,8 +1396,10 @@ export function useDrawerScroll(
     });
     viewport.addEventListener("scrollend", () => settle(false), { signal });
     viewport.addEventListener("touchstart", handleTouchStart, passive);
+    viewport.addEventListener("touchmove", handleTouchMove, passive);
     viewport.addEventListener("touchend", handleTouchEnd, passive);
     viewport.addEventListener("touchcancel", handleTouchEnd, passive);
+    viewport.addEventListener("focusin", handleFocus, { signal });
     viewport.addEventListener("pointerdown", handlePointerDown, { signal });
     viewport.addEventListener("wheel", handleWheel, { passive: false, signal });
     window.addEventListener("keydown", handleKeyDown, { signal });
@@ -1278,6 +1414,9 @@ export function useDrawerScroll(
       gesture.moving = false;
       gesture.held = false;
       gesture.settleOnRelease = false;
+      setCaught(false);
+      gesture.stretched = false;
+      gesture.typed = false;
       gesture.dismissRequested = false;
       delete viewport.dataset.dragging;
       viewport.style.scrollSnapType = "";
@@ -1299,6 +1438,7 @@ export function useDrawerScroll(
     setReach,
     settle,
     settleBodies,
+    setCaught,
     updateResting,
     updateScrollbars,
   ]);

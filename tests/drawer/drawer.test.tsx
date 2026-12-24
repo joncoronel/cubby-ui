@@ -60,6 +60,15 @@ function mockLayout(): void {
   });
 }
 
+/** Every CSS feature, except for the one that tells iPhones and iPads apart. */
+function stubSupport({ isMobileSafari = false } = {}): void {
+  vi.stubGlobal("CSS", {
+    supports: (property: string) =>
+      property !== "-webkit-touch-callout" || isMobileSafari,
+    escape: (value: string) => value,
+  });
+}
+
 function getViewport(): HTMLElement {
   return document.querySelector<HTMLElement>("[data-slot=drawer-viewport]")!;
 }
@@ -124,7 +133,7 @@ beforeEach(() => {
     },
   );
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
-  vi.stubGlobal("CSS", { supports: () => true, escape: (s: string) => s });
+  stubSupport();
   // Present in every current browser, but not in jsdom.
   vi.stubGlobal("onscrollend", null);
   Element.prototype.scrollTo = function (
@@ -222,6 +231,115 @@ describe("Drawer", () => {
     rerender(<TestDrawer defaultOpen dismissible={false} />);
     expect(getRunway()).toBe(0);
     expect(getVisible()).toBe(DRAWER);
+  });
+
+  it("carries on to where a swipe was headed when the keyboard resizes it", () => {
+    let resize = (): void => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    render(<TestDrawer defaultOpen snapPoints={[0.4, 1]} />);
+    const scope = document.querySelector("[data-slot=drawer-scope]")!;
+    // Let go already, and still on its way up.
+    dragTo(DRAWER - 150);
+    act(() => resize());
+    // Nothing changed size, as when a drawer has just opened.
+    expect(scope).not.toHaveAttribute("data-caught");
+
+    dragTo(DRAWER - 150);
+    dragTo(DRAWER - 100);
+    drawerSize = 300;
+    act(() => resize());
+    expect(getVisible()).toBe(300);
+    // No range for overscrolling, which the swipe would carry on into.
+    expect(scope).toHaveAttribute("data-caught");
+    fireEvent.touchMove(getViewport());
+    expect(scope).not.toHaveAttribute("data-caught");
+    expect(
+      screen.getByRole("button", { name: "Collapse drawer" }),
+    ).toBeInTheDocument();
+  });
+
+  it("only marks a resting drawer once a text field had focus", () => {
+    render(
+      <Drawer defaultOpen>
+        <DrawerContent>
+          <DrawerTitle>Title</DrawerTitle>
+          <button>Tap</button>
+          <input aria-label="Name" />
+        </DrawerContent>
+      </Drawer>,
+    );
+    const scope = document.querySelector("[data-slot=drawer-scope]")!;
+    act(() => screen.getByText("Tap").focus());
+    expect(scope.hasAttribute("data-resting")).toBe(false);
+    act(() => screen.getByLabelText("Name").focus());
+    expect(scope.hasAttribute("data-resting")).toBe(true);
+    // A tap leaves it alone, and a finger that moves on doesn't.
+    fireEvent.touchStart(getViewport());
+    expect(scope.hasAttribute("data-resting")).toBe(true);
+    fireEvent.touchMove(getViewport());
+    expect(scope.hasAttribute("data-resting")).toBe(false);
+  });
+
+  it("sets the backdrop itself in mobile Safari, which paints it wrong", () => {
+    const getBackdrop = (name: string): string =>
+      document
+        .querySelector<HTMLElement>("[data-slot=drawer-overlay]")!
+        .style.getPropertyValue(name);
+    stubSupport({ isMobileSafari: true });
+    render(<TestDrawer defaultOpen snapPoints={[0.4, 1]} />);
+    // Only blurs past the second-to-last snap point.
+    expect(getBackdrop("--drawer-tint")).toBe("0.400");
+    expect(getBackdrop("--drawer-blur")).toBe("0.000");
+    dragTo(DRAWER * 0.7);
+    expect(getBackdrop("--drawer-tint")).toBe("0.700");
+    expect(getBackdrop("--drawer-blur")).toBe("0.500");
+    dragTo(DRAWER * 0.1);
+    expect(getBackdrop("--drawer-tint")).toBe("0.100");
+    dragTo(DRAWER);
+    expect(getBackdrop("--drawer-tint")).toBe("1.000");
+    expect(getBackdrop("--drawer-blur")).toBe("1.000");
+  });
+
+  it("bounces back by itself in mobile Safari, which would jump", async () => {
+    stubSupport({ isMobileSafari: true });
+    render(<TestDrawer defaultOpen />);
+    const viewport = getViewport();
+    fireEvent.touchStart(viewport);
+    dragTo(DRAWER + 60);
+    expect(viewport.style.scrollSnapType).toBe("none");
+    // Let go, but still carried on by the swipe.
+    fireEvent.touchEnd(viewport);
+    swipeTo(DRAWER + 80);
+    expect(getVisible()).toBe(DRAWER + 80);
+    await waitFor(() => expect(getVisible()).toBe(DRAWER));
+    await waitFor(() => expect(viewport.style.scrollSnapType).toBe(""));
+  });
+
+  it("snaps again in mobile Safari once pulled back below full size", () => {
+    stubSupport({ isMobileSafari: true });
+    render(<TestDrawer defaultOpen />);
+    const viewport = getViewport();
+    fireEvent.touchStart(viewport);
+    dragTo(DRAWER + 60);
+    dragTo(DRAWER - 40);
+    expect(viewport.style.scrollSnapType).toBe("");
+  });
+
+  it("leaves the bounce to the browser everywhere else", () => {
+    render(<TestDrawer defaultOpen />);
+    fireEvent.touchStart(getViewport());
+    dragTo(DRAWER + 60);
+    expect(getViewport().style.scrollSnapType).toBe("");
   });
 
   it("leaves a swiped side drawer alone when only its height changes", () => {
@@ -559,21 +677,32 @@ describe("nested drawers", () => {
     expect(popups[2]).not.toHaveAttribute("data-stacked");
   });
 
-  it("follows the front drawer as it is swiped away", () => {
-    const popups = renderNested("bottom", "bottom", "bottom");
-    const front = popups[2].closest<HTMLElement>(
-      "[data-slot=drawer-viewport]",
-    )!;
+  /** Moves the front drawer without letting it settle. */
+  function dragFront(popup: HTMLElement, visible: number): void {
+    const front = popup.closest<HTMLElement>("[data-slot=drawer-viewport]")!;
     const scope = front.closest<HTMLElement>("[data-slot=drawer-scope]")!;
     const runway = parseFloat(scope.style.getPropertyValue("--drawer-runway"));
     act(() => {
-      front.scrollTop = runway + DRAWER / 2;
+      front.scrollTop = runway + visible;
       front.dispatchEvent(new Event("scroll"));
     });
+  }
+
+  it("follows the front drawer as it is swiped away", () => {
+    const popups = renderNested("bottom", "bottom", "bottom");
+    dragFront(popups[2], DRAWER / 2);
     expect(popups.map(getDepth)).toEqual(["1.5", "0.5", ""]);
     // Only the one right behind it comes into view.
     expect(popups[0]).not.toHaveAttribute("data-revealed");
     expect(popups[1]).toHaveAttribute("data-revealed");
+  });
+
+  it("follows it all the way back, so nothing moves once it rests", () => {
+    const popups = renderNested("bottom", "bottom", "bottom");
+    dragFront(popups[2], DRAWER - 20);
+    dragFront(popups[2], DRAWER - 1);
+    dragFront(popups[2], DRAWER);
+    expect(popups.map(getDepth)).toEqual(["2", "1", ""]);
   });
 
   it("doesn't stack drawers from different edges", () => {

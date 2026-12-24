@@ -776,6 +776,11 @@
           "target": "components/ui/cubby-ui/drawer/lib/drawer-utils.ts"
         },
         {
+          "path": "registry/default/drawer/hooks/use-close-watcher.ts",
+          "type": "registry:hook",
+          "target": "components/ui/cubby-ui/drawer/hooks/use-close-watcher.ts"
+        },
+        {
           "path": "registry/default/drawer/hooks/use-drawer-scroll.ts",
           "type": "registry:hook",
           "target": "components/ui/cubby-ui/drawer/hooks/use-drawer-scroll.ts"

@@ -26,6 +26,7 @@ import {
 import "./drawer.css";
 
 import { DrawerIndent, useDrawerIndent } from "./drawer-indent";
+import { useCloseWatcher } from "./hooks/use-close-watcher";
 import {
   useDrawerScroll,
   type DrawerExtent,
@@ -47,9 +48,12 @@ import { Cancel01Icon } from "@hugeicons/core-free-icons";
 
 type DrawerVariant = "default" | "floating";
 
-/** Base UI's dialog details, plus `"swipe"` for a drawer dragged off screen. */
+/** Dragged off screen, or closed with Android's back button. */
+type DrawerCloseReason = "swipe" | "close-watcher";
+
+/** Base UI's dialog details, plus the drawer's own reasons. */
 type DrawerChangeEventDetails = Omit<DialogRootChangeEventDetails, "reason"> & {
-  reason: DialogRootChangeEventDetails["reason"] | "swipe";
+  reason: DialogRootChangeEventDetails["reason"] | DrawerCloseReason;
 };
 
 const createDrawerHandle = BaseDialog.createHandle;
@@ -70,7 +74,7 @@ interface DrawerContextValue {
   activeSnapPoint: SnapPoint;
   activeSnapPointIndex: number;
   setActiveSnapPoint: (snapPoint: SnapPoint) => void;
-  dismissBySwipe: () => void;
+  close: (reason: DrawerCloseReason) => void;
 }
 
 const DrawerContext = React.createContext<DrawerContextValue | null>(null);
@@ -192,21 +196,24 @@ function Drawer<Payload = unknown>({
 
   const ownActionsRef = React.useRef<DialogRootActions | null>(null);
   const actionsRef = actionsRefProp ?? ownActionsRef;
-  const isSwipingRef = React.useRef(false);
+  const closeReasonRef = React.useRef<DrawerCloseReason | null>(null);
 
-  const dismissBySwipe = React.useCallback(() => {
-    isSwipingRef.current = true;
-    actionsRef.current?.close();
-    isSwipingRef.current = false;
-  }, [actionsRef]);
+  const close = React.useCallback(
+    (reason: DrawerCloseReason) => {
+      closeReasonRef.current = reason;
+      actionsRef.current?.close();
+      closeReasonRef.current = null;
+    },
+    [actionsRef],
+  );
 
   const handleOpenChange = (
     open: boolean,
     eventDetails: DialogRootChangeEventDetails,
   ): void => {
     const details = eventDetails as DrawerChangeEventDetails;
-    // A swipe closes through `actionsRef`, which only knows "imperative-action".
-    if (isSwipingRef.current) details.reason = "swipe";
+    // `close` goes through `actionsRef`, which only knows "imperative-action".
+    if (closeReasonRef.current) details.reason = closeReasonRef.current;
     onOpenChange?.(open, details);
   };
 
@@ -230,7 +237,7 @@ function Drawer<Payload = unknown>({
       activeSnapPoint,
       activeSnapPointIndex,
       setActiveSnapPoint,
-      dismissBySwipe,
+      close,
     }),
     [
       direction,
@@ -246,7 +253,7 @@ function Drawer<Payload = unknown>({
       activeSnapPoint,
       activeSnapPointIndex,
       setActiveSnapPoint,
-      dismissBySwipe,
+      close,
     ],
   );
 
@@ -544,11 +551,12 @@ function DrawerContent(props: DrawerContentProps) {
     <DrawerPortal>
       <BaseDialog.Viewport
         ref={viewportRef}
-        render={(viewportProps, { open }) => (
+        render={(viewportProps, { open, nestedDialogOpen }) => (
           <DrawerSurface
             viewportRef={viewportRef}
             viewportProps={viewportProps}
             open={open}
+            isInFront={open && !nestedDialogOpen}
             contentProps={props}
           />
         )}
@@ -561,6 +569,7 @@ function DrawerSurface({
   viewportRef,
   viewportProps: { style: viewportStyle, ...viewportProps },
   open,
+  isInFront,
   contentProps: {
     className,
     children,
@@ -576,6 +585,8 @@ function DrawerSurface({
   /** What Base UI passes its viewport element, `viewportRef` included. */
   viewportProps: React.ComponentPropsWithRef<"div">;
   open: boolean;
+  /** Open, with no other drawer or dialog opened from it. */
+  isInFront: boolean;
   contentProps: DrawerContentProps;
 }) {
   const {
@@ -592,8 +603,9 @@ function DrawerSurface({
     activeSnapPoint,
     activeSnapPointIndex,
     setActiveSnapPoint,
-    dismissBySwipe,
+    close,
   } = useDrawerContext();
+  useCloseWatcher(isInFront, () => close("close-watcher"));
 
   // Known before anything is measured. The measured offset would arrive after
   // the first style pass, and the popup would animate to it instead of from it.
@@ -628,7 +640,7 @@ function DrawerSurface({
     wheelSnap,
     isKeyboardOpen: keyboard.height > 0,
     onActiveIndexChange: (index) => setActiveSnapPoint(snapPoints[index]),
-    onDismiss: dismissBySwipe,
+    onDismiss: () => close("swipe"),
     onScrollStateChange: (state) => {
       reportOwnState(state);
       reportIndent(state);

@@ -11,6 +11,8 @@ const DrawerIndentContext = React.createContext<
   ((id: string, state: IndentState | null) => void) | null
 >(null);
 
+const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
+
 /**
  * Wraps the page, and lets it sink back behind the drawers opened from inside
  * it. Runs on every scroll frame of a drawer, so it writes to the element
@@ -22,8 +24,7 @@ function DrawerIndent({
   ...props
 }: Omit<React.ComponentProps<"div">, "ref">) {
   const rootRef = React.useRef<HTMLDivElement>(null);
-  const backgroundRef = React.useRef<HTMLDivElement>(null);
-  const pageRef = React.useRef<HTMLDivElement>(null);
+  const sheetRef = React.useRef<HTMLDivElement>(null);
   const statesRef = React.useRef(new Map<string, IndentState>());
   const followRef = React.useRef<{
     track: IndentState["track"];
@@ -44,9 +45,8 @@ function DrawerIndent({
   const update = React.useCallback(
     (id: string, state: IndentState | null): void => {
       const root = rootRef.current;
-      const background = backgroundRef.current;
-      const page = pageRef.current;
-      if (!root || !background || !page) return;
+      const sheet = sheetRef.current;
+      if (!root || !sheet) return;
       const states = statesRef.current;
       if (state) states.set(id, state);
       else states.delete(id);
@@ -61,13 +61,18 @@ function DrawerIndent({
         measure();
         root.setAttribute("data-active", "");
         // So that the page starts out at its full size, and slides from there.
-        page.getBoundingClientRect();
+        sheet.getBoundingClientRect();
       }
 
-      // On each of the two, since WebKit misses changes to a value they inherit.
+      const corners = sheet.querySelectorAll<HTMLElement>(
+        ":scope > [data-slot=drawer-indent-corner]",
+      );
+      const scaled = [sheet, ...corners];
+      // On each of them, since WebKit misses changes to a value they inherit.
       const sink = (value: number): void => {
-        background.style.setProperty("--drawer-sunk", `${value}`);
-        page.style.setProperty("--drawer-sunk", `${value}`);
+        for (const element of scaled) {
+          element.style.setProperty("--drawer-sunk", `${value}`);
+        }
       };
       const follow = followRef.current;
       // The page has no styles to follow with until it's active.
@@ -82,10 +87,7 @@ function DrawerIndent({
           animations: track
             ? followTrack(
                 track,
-                [
-                  [background, ["opacity"]],
-                  [page, ["scale"]],
-                ],
+                scaled.map((element) => [element, ["scale"]]),
                 ({ expansion }) => sink(Math.max(expansion, ...others)),
               )
             : [],
@@ -96,7 +98,7 @@ function DrawerIndent({
       if (sunk > 0 || !isActive) return;
       // Anything `position: fixed` in the page follows the page while this is
       // on, so it's only on for as long as it shows.
-      const animations = page.getAnimations?.() ?? [];
+      const animations = sheet.getAnimations?.() ?? [];
       void Promise.allSettled(animations.map(({ finished }) => finished)).then(
         () => {
           const isStillUp = Array.from(states.values()).every(
@@ -118,18 +120,30 @@ function DrawerIndent({
     <DrawerIndentContext.Provider value={update}>
       <div ref={rootRef} data-slot="drawer-indent" className="relative">
         <div
-          ref={backgroundRef}
           aria-hidden
           data-slot="drawer-indent-background"
           className="absolute inset-0 bg-black"
         />
         <div
-          {...props}
-          ref={pageRef}
-          data-slot="drawer-indent-page"
-          className={cn("bg-background relative", className)}
+          ref={sheetRef}
+          data-slot="drawer-indent-sheet"
+          className="relative"
         >
-          {children}
+          <div
+            {...props}
+            data-slot="drawer-indent-page"
+            className={cn("bg-background relative", className)}
+          >
+            {children}
+          </div>
+          {CORNERS.map((corner) => (
+            <div
+              key={corner}
+              aria-hidden
+              data-slot="drawer-indent-corner"
+              data-corner={corner}
+            />
+          ))}
         </div>
       </div>
     </DrawerIndentContext.Provider>

@@ -181,6 +181,8 @@ With several snap points, `DrawerHandle` is a real button, so resizing doesn't n
 
 Screen reader users on a phone can't press Escape or swipe the drawer away, so without `showCloseButton` the drawer includes a close button that only they can reach. A drawer with `dismissible={false}` leaves it out. If people should still be able to close that drawer, include a `DrawerClose`.
 
+On Android, the back button or gesture closes the drawer instead of leaving the page, where the browser supports it. It works like Escape: with nested drawers only the front one closes, and `dismissible={false}` doesn't prevent it. If you keep the drawer open with `eventDetails.cancel()`, pressing back again leaves the page, unless something was tapped in between.
+
 ## API Reference
 
 The Drawer component is built on top of [Base UI's Dialog](https://base-ui.com/react/components/dialog). All Base UI props are supported. The documentation below only covers custom props specific to our implementation.
@@ -338,8 +340,9 @@ Root component that manages drawer state and provides context to child component
   simpleType="function"
 >
   Called when the drawer opens or closes. `eventDetails.reason` is Base UI's, plus
-  `"swipe"` for a drawer dragged off screen. Call `eventDetails.cancel()` to keep
-  the drawer open; it springs back if it was swiped away.
+  `"swipe"` for a drawer dragged off screen and `"close-watcher"` for Android's
+  back button. Call `eventDetails.cancel()` to keep the drawer open; it springs
+  back if it was swiped away.
 </ApiProp>
 
 <ApiProp

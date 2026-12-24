@@ -75,6 +75,12 @@
   initial-value: 0px;
 }
 
+/* When in the `drawer-hold` animation the content is done being held. */
+@property --drawer-hold-stop {
+  syntax: "*";
+  inherits: false;
+}
+
 /* The part of that which the hook took out of the scroll position, because the
  * content is touched while the drawer still opens. */
 @property --drawer-debt {
@@ -392,39 +398,86 @@
   }
 }
 
-/* The page sinks back around the middle of what is on screen. Its corners are cut
- * for as long as that shows, since changing the cut on every frame would mean
- * redrawing the page. They appear along with the black behind them. */
-[data-slot="drawer-indent-background"] {
+/* The page sinks back around the middle of what is on screen, and its corners get
+ * rounder on the way. Changing a corner radius on every frame would mean
+ * redrawing the page, so four pieces in the color behind it cover the corners,
+ * and only scale. */
+[data-slot="drawer-indent-background"],
+[data-slot="drawer-indent-corner"] {
   visibility: hidden;
+}
+
+[data-slot="drawer-indent-corner"] {
+  --size: var(--drawer-indent-radius, 1rem);
+
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  scale: var(--drawer-sunk);
+  pointer-events: none;
+
+  &[data-corner^="top"] {
+    top: var(--drawer-indent-top, 0px);
+    transform-origin: var(--x) 0%;
+    --center-y: calc(100% - 1px);
+  }
+  &[data-corner^="bottom"] {
+    bottom: var(--drawer-indent-bottom, 0px);
+    transform-origin: var(--x) 100%;
+    --center-y: 1px;
+  }
+  &[data-corner$="left"] {
+    left: 0;
+    --x: 0%;
+    --center-x: calc(100% - 1px);
+  }
+  &[data-corner$="right"] {
+    right: 0;
+    --x: 100%;
+    --center-x: 1px;
+  }
+
+  /* The round cut is centered on the inner corner, and scales from the outer. It's
+   * a border image so that it can reach 1px over the page's edge, which shows as
+   * a thin line otherwise. The piece itself must not: phones zoom out to fit a
+   * page that is even 1px wider than the screen, and the drawer takes that for a
+   * resize. */
+  border-image: radial-gradient(
+      circle at var(--center-x) var(--center-y),
+      transparent calc(var(--size) - 0.25px),
+      black calc(var(--size) + 0.25px)
+    )
+    0 fill / 0 / 1px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   [data-slot="drawer-indent"][data-active] {
     > [data-slot="drawer-indent-background"],
-    > [data-slot="drawer-indent-page"] {
-      transition: 400ms cubic-bezier(0.32, 0.72, 0, 1);
-    }
-    > [data-slot="drawer-indent-background"] {
+    > [data-slot="drawer-indent-sheet"] > [data-slot="drawer-indent-corner"] {
       visibility: visible;
-      opacity: var(--drawer-sunk);
-      transition-property: opacity;
-      will-change: opacity;
     }
-    > [data-slot="drawer-indent-page"] {
+    > [data-slot="drawer-indent-sheet"] {
       scale: calc(1 - var(--drawer-indent-shrink, 0.05) * var(--drawer-sunk));
       transform-origin: 50%
         calc(
           (var(--drawer-indent-top) + 100% - var(--drawer-indent-bottom)) / 2
         );
-      clip-path: inset(
-        var(--drawer-indent-top) 0 var(--drawer-indent-bottom) round
-          var(--drawer-indent-radius, 1rem)
-      );
-      transition-property: scale;
+
+      > [data-slot="drawer-indent-page"] {
+        clip-path: inset(
+          var(--drawer-indent-top) 0 var(--drawer-indent-bottom)
+        );
+      }
+    }
+    > [data-slot="drawer-indent-sheet"],
+    > [data-slot="drawer-indent-sheet"] > [data-slot="drawer-indent-corner"] {
+      transition: scale 400ms cubic-bezier(0.32, 0.72, 0, 1);
       will-change: transform;
     }
-    &[data-moving] > * {
+    &[data-moving] > [data-slot="drawer-indent-sheet"],
+    &[data-moving]
+      > [data-slot="drawer-indent-sheet"]
+      > [data-slot="drawer-indent-corner"] {
       transition: none;
     }
   }
@@ -615,16 +668,18 @@
 
   /* As the drawer opens, the extra range from `drawer-reach` runs out. Content
    * scrolled into it holds still against the screen edge from that point on,
-   * instead of riding up with the drawer. */
+   * instead of riding up with the drawer, until the footer comes in and pushes it
+   * up. */
   [data-slot="drawer-body"][data-reach] [data-slot="drawer-body-content"] {
     translate: 0 calc(-1 * var(--drawer-debt));
     animation-name: drawer-hold;
     animation-duration: auto;
-    animation-timing-function: linear;
+    animation-timing-function: linear(0, var(--drawer-hold-stop, 1 50%), 1);
     animation-fill-mode: both;
     animation-timeline: --drawer;
     animation-range: calc(
-        100% - var(--drawer-overscroll) - var(--drawer-excess)
+        100% - var(--drawer-overscroll) - var(--drawer-after-body, 0px) -
+          var(--drawer-excess)
       )
       calc(100% - var(--drawer-overscroll) + var(--drawer-excess));
   }
@@ -682,7 +737,6 @@
   from {
     transform: translateY(0px);
   }
-  50%,
   to {
     transform: translateY(var(--drawer-excess));
   }

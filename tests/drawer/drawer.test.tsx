@@ -13,6 +13,7 @@ import {
   DrawerBody,
   DrawerClose,
   DrawerContent,
+  DrawerFooter,
   DrawerHandle,
   DrawerIndent,
   DrawerTitle,
@@ -158,6 +159,59 @@ describe("Drawer", () => {
       expect.objectContaining({ reason: "swipe" }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("closes the front drawer with Android's back button", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Android");
+    const watchers = new Set<EventTarget>();
+    vi.stubGlobal(
+      "CloseWatcher",
+      class extends EventTarget {
+        constructor() {
+          super();
+          watchers.add(this);
+        }
+        destroy(): void {
+          watchers.delete(this);
+        }
+      },
+    );
+    const goBack = (): void => {
+      expect(watchers.size).toBe(1);
+      const [watcher] = watchers;
+      watchers.delete(watcher);
+      act(() => {
+        watcher.dispatchEvent(new Event("close"));
+      });
+    };
+
+    const onOpenChange = vi.fn();
+    const onNestedOpenChange = vi.fn((open: boolean, details) => {
+      if (onNestedOpenChange.mock.calls.length === 1) details.cancel();
+    });
+    render(
+      <Drawer defaultOpen onOpenChange={onOpenChange}>
+        <DrawerContent>
+          <TestDrawer defaultOpen onOpenChange={onNestedOpenChange} />
+        </DrawerContent>
+      </Drawer>,
+    );
+
+    // It refuses to close, and then lets the browser go back until the next tap.
+    goBack();
+    expect(watchers.size).toBe(0);
+    fireEvent.pointerUp(document.body);
+    goBack();
+    expect(onNestedOpenChange).toHaveBeenCalledTimes(2);
+    expect(onNestedOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: "close-watcher" }),
+    );
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    goBack();
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(watchers.size).toBe(0));
   });
 
   it("has room to keep moving once it's off screen", () => {
@@ -532,7 +586,7 @@ describe("nested drawers", () => {
 describe("DrawerIndent", () => {
   function getSunk(): string {
     return document
-      .querySelector<HTMLElement>("[data-slot=drawer-indent-page]")!
+      .querySelector<HTMLElement>("[data-slot=drawer-indent-sheet]")!
       .style.getPropertyValue("--drawer-sunk");
   }
 
@@ -633,6 +687,8 @@ describe("DrawerBody", () => {
 
   it.each([
     [0, "0px"],
+    // 1px past its own end, which is only rounding.
+    [301, "0px"],
     // 100px past its own end, and 1 for rounding.
     [400, "101px"],
   ])("scrolled to %s, keeps %s of extra range on the way up", (top, reach) => {
@@ -640,6 +696,43 @@ describe("DrawerBody", () => {
     expect(getReach()).toBe("300px");
     scrollBody(top);
     dragTo(300);
+    expect(getReach()).toBe(reach);
+  });
+
+  it("scrolls from its own end when touched while the drawer bounces back", () => {
+    renderBody();
+    scrollBody(400);
+    dragTo(DRAWER + 60);
+    dragTo(DRAWER + 20);
+    fireEvent.touchStart(getViewport());
+    expect(
+      document.querySelector("[data-slot=scroll-area-viewport]")!.scrollTop,
+    ).toBe(300);
+  });
+
+  it.each([
+    // The 500px drawer is 200px open. Its body ends 76px before it does, and
+    // keeps 16px clear of the screen edge.
+    ["", "240px"],
+    ["sticky", "300px"],
+  ])("with a footer (%s), gives the body %s of extra range", (style, reach) => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const isBody = getSlot(this) === "scroll-area-viewport";
+        return { bottom: isBody ? 424 : 500, height: 0 } as DOMRect;
+      },
+    );
+    render(
+      <Drawer defaultOpen snapPoints={[0.4, 1]}>
+        <DrawerContent>
+          <DrawerTitle>Title</DrawerTitle>
+          <DrawerBody>Content</DrawerBody>
+          <DrawerFooter style={{ position: style as "sticky" }}>
+            Done
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>,
+    );
     expect(getReach()).toBe(reach);
   });
 

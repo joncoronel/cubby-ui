@@ -15,6 +15,7 @@ import {
 import { Button } from "@/registry/default/button/button";
 import { Input } from "@/registry/default/input/input";
 import { Label } from "@/registry/default/label/label";
+import { Textarea } from "@/registry/default/textarea/textarea";
 
 export default function DrawerNested() {
   return (
@@ -58,19 +59,50 @@ export default function DrawerNested() {
                   permanently removed.
                 </DrawerDescription>
               </DrawerHeader>
-              <DrawerBody>
-                <p className="text-muted-foreground text-sm">
-                  Please type{" "}
-                  <span className="text-foreground font-medium">delete</span> to
-                  confirm.
-                </p>
-                <Input
-                  className="mt-2"
-                  placeholder="Type 'delete' to confirm"
-                />
-              </DrawerBody>
               <DrawerFooter>
-                <Button variant="destructive">Delete</Button>
+                <Drawer>
+                  <DrawerTrigger render={<Button variant="destructive" />}>
+                    Continue
+                  </DrawerTrigger>
+                  <DrawerContent>
+                    <DrawerHandle />
+                    <DrawerHeader>
+                      <DrawerTitle>Before You Go</DrawerTitle>
+                      <DrawerDescription>
+                        Tell us why you&apos;re leaving, then confirm.
+                      </DrawerDescription>
+                    </DrawerHeader>
+                    <DrawerBody className="space-y-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="reason">Reason</Label>
+                        <Textarea
+                          id="reason"
+                          placeholder="What could we have done better?"
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label htmlFor="contact">Contact Email</Label>
+                        <Input
+                          id="contact"
+                          type="email"
+                          defaultValue="jane@example.com"
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label htmlFor="confirm">
+                          Type &quot;delete&quot; to confirm
+                        </Label>
+                        <Input id="confirm" autoComplete="off" />
+                      </div>
+                    </DrawerBody>
+                    <DrawerFooter>
+                      <Button variant="destructive">Delete Account</Button>
+                      <DrawerClose render={<Button variant="outline" />}>
+                        Back
+                      </DrawerClose>
+                    </DrawerFooter>
+                  </DrawerContent>
+                </Drawer>
                 <DrawerClose render={<Button variant="outline" />}>
                   Cancel
                 </DrawerClose>

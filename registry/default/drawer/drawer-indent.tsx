@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import type { DrawerScrollState } from "./hooks/use-drawer-scroll";
-import { followTrack } from "./lib/drawer-track";
+import { followTrack, unfollowTrack } from "./lib/drawer-track";
 
 type IndentState = Pick<DrawerScrollState, "expansion" | "track">;
 
@@ -54,9 +54,14 @@ function DrawerIndent({
       const all = Array.from(states.values());
       const sunk = Math.max(0, ...all.map(({ expansion }) => expansion));
       const moving = all.find((other) => other.track !== null);
+      const isActive = root.hasAttribute("data-active");
+      // The page has no styles to follow with until it's active.
+      const track = sunk > 0 || isActive ? (moving?.track ?? null) : null;
+      const follow = followRef.current;
+      const isNewTrack = follow.track !== track;
+      if (isNewTrack) unfollowTrack(follow.animations);
       root.toggleAttribute("data-moving", moving !== undefined);
 
-      const isActive = root.hasAttribute("data-active");
       if (sunk > 0 && !isActive) {
         measure();
         root.setAttribute("data-active", "");
@@ -74,11 +79,7 @@ function DrawerIndent({
           element.style.setProperty("--drawer-sunk", `${value}`);
         }
       };
-      const follow = followRef.current;
-      // The page has no styles to follow with until it's active.
-      const track = sunk > 0 || isActive ? (moving?.track ?? null) : null;
-      if (follow.track !== track) {
-        follow.animations.forEach((animation) => animation.cancel());
+      if (isNewTrack) {
         const others = all
           .filter((other) => other !== moving)
           .map(({ expansion }) => expansion);

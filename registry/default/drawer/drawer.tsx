@@ -33,7 +33,12 @@ import {
   type DrawerScrollState,
 } from "./hooks/use-drawer-scroll";
 import { useKeyboardInset } from "./hooks/use-keyboard-inset";
-import { followTrack, mapTrack, type DrawerTrack } from "./lib/drawer-track";
+import {
+  followTrack,
+  mapTrack,
+  unfollowTrack,
+  type DrawerTrack,
+} from "./lib/drawer-track";
 import {
   findSnapPointIndex,
   getAxis,
@@ -380,12 +385,7 @@ function useDrawerStack(
     const follow = followRef.current;
     const isNewTrack =
       follow.from !== from || (child !== null && follow.size !== own.size);
-    if (isNewTrack && follow.animations.length > 0) {
-      follow.animations.forEach((animation) => animation.cancel());
-      // Chrome only starts transitions again from a style it has seen without the
-      // animation. Otherwise the shade flashes as a nested drawer goes.
-      void getComputedStyle(shade).opacity;
-    }
+    if (isNewTrack) unfollowTrack(follow.animations);
 
     popup.toggleAttribute("data-stacked", child !== null);
     popup.toggleAttribute("data-nested-dragging", child?.track != null);

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   followTrack,
   mapTrack,
+  unfollowTrack,
   type DrawerTrack,
 } from "@/registry/default/drawer/lib/drawer-track";
 
@@ -73,5 +74,29 @@ describe("followTrack", () => {
     expect(followTrack(createTrack(), [[element, ["opacity"]]], apply)).toEqual(
       [],
     );
+  });
+});
+
+describe("unfollowTrack", () => {
+  it("reads each element's style once all animations are canceled", () => {
+    const calls: string[] = [];
+    class FakeEffect {
+      target = document.createElement("div");
+    }
+    vi.stubGlobal("KeyframeEffect", FakeEffect);
+    vi.stubGlobal("getComputedStyle", () => {
+      calls.push("read");
+      return {};
+    });
+    const animations = [new FakeEffect(), new FakeEffect()].map(
+      (effect) =>
+        ({
+          effect,
+          cancel: () => calls.push("cancel"),
+        }) as unknown as Animation,
+    );
+    unfollowTrack(animations);
+    vi.unstubAllGlobals();
+    expect(calls).toEqual(["cancel", "cancel", "read", "read"]);
   });
 });

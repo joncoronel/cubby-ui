@@ -62,3 +62,16 @@ export function followTrack<T>(
     element.animate(keyframes[index], { timeline, fill: "both" }),
   );
 }
+
+/**
+ * Ends what `followTrack` started. Call it before the styles change: Chrome only
+ * starts transitions again from a style it has seen without the animation, and
+ * the elements would jump to their new place otherwise.
+ */
+export function unfollowTrack(animations: Animation[]): void {
+  animations.forEach((animation) => animation.cancel());
+  for (const { effect } of animations) {
+    const target = effect instanceof KeyframeEffect ? effect.target : null;
+    if (target) void getComputedStyle(target).opacity;
+  }
+}

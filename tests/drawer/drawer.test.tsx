@@ -568,6 +568,21 @@ describe("DrawerIndent", () => {
     expect(getSunk()).toBe("0.5");
   });
 
+  it("stays sunk once a swipe settles on the last snap point", () => {
+    render(
+      <DrawerIndent>
+        <TestDrawer defaultOpen snapPoints={[0.4, 1]} />
+      </DrawerIndent>,
+    );
+    swipeTo(DRAWER);
+    expect(getSunk()).toBe("1");
+    expect(
+      document.querySelector("[data-slot=drawer-indent]"),
+    ).not.toHaveAttribute("data-moving");
+    swipeTo(DRAWER * 0.4);
+    expect(getSunk()).toBe("0");
+  });
+
   it("stays put for a drawer that isn't modal", () => {
     render(
       <DrawerIndent>

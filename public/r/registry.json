@@ -766,6 +766,11 @@
           "target": "components/ui/cubby-ui/drawer/drawer.tsx"
         },
         {
+          "path": "registry/default/drawer/lib/drawer-track.ts",
+          "type": "registry:lib",
+          "target": "components/ui/cubby-ui/drawer/lib/drawer-track.ts"
+        },
+        {
           "path": "registry/default/drawer/lib/drawer-utils.ts",
           "type": "registry:lib",
           "target": "components/ui/cubby-ui/drawer/lib/drawer-utils.ts"

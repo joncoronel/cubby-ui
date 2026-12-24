@@ -3,8 +3,9 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import type { DrawerScrollState } from "./hooks/use-drawer-scroll";
+import { followTrack } from "./lib/drawer-track";
 
-type IndentState = Pick<DrawerScrollState, "expansion" | "moving">;
+type IndentState = Pick<DrawerScrollState, "expansion" | "track">;
 
 const DrawerIndentContext = React.createContext<
   ((id: string, state: IndentState | null) => void) | null
@@ -24,6 +25,10 @@ function DrawerIndent({
   const backgroundRef = React.useRef<HTMLDivElement>(null);
   const pageRef = React.useRef<HTMLDivElement>(null);
   const statesRef = React.useRef(new Map<string, IndentState>());
+  const followRef = React.useRef<{
+    track: IndentState["track"];
+    animations: Animation[];
+  }>({ track: null, animations: [] });
 
   /** Keeps to the part of the page on screen, however far that is scrolled. */
   const measure = React.useCallback((): void => {
@@ -48,10 +53,8 @@ function DrawerIndent({
 
       const all = Array.from(states.values());
       const sunk = Math.max(0, ...all.map(({ expansion }) => expansion));
-      root.toggleAttribute(
-        "data-moving",
-        all.some(({ moving }) => moving),
-      );
+      const moving = all.find((other) => other.track !== null);
+      root.toggleAttribute("data-moving", moving !== undefined);
 
       const isActive = root.hasAttribute("data-active");
       if (sunk > 0 && !isActive) {
@@ -60,9 +63,35 @@ function DrawerIndent({
         // So that the page starts out at its full size, and slides from there.
         page.getBoundingClientRect();
       }
+
       // On each of the two, since WebKit misses changes to a value they inherit.
-      background.style.setProperty("--drawer-sunk", `${sunk}`);
-      page.style.setProperty("--drawer-sunk", `${sunk}`);
+      const sink = (value: number): void => {
+        background.style.setProperty("--drawer-sunk", `${value}`);
+        page.style.setProperty("--drawer-sunk", `${value}`);
+      };
+      const follow = followRef.current;
+      // The page has no styles to follow with until it's active.
+      const track = sunk > 0 || isActive ? (moving?.track ?? null) : null;
+      if (follow.track !== track) {
+        follow.animations.forEach((animation) => animation.cancel());
+        const others = all
+          .filter((other) => other !== moving)
+          .map(({ expansion }) => expansion);
+        followRef.current = {
+          track,
+          animations: track
+            ? followTrack(
+                track,
+                [
+                  [background, ["opacity"]],
+                  [page, ["scale"]],
+                ],
+                ({ expansion }) => sink(Math.max(expansion, ...others)),
+              )
+            : [],
+        };
+      }
+      sink(sunk);
 
       if (sunk > 0 || !isActive) return;
       // Anything `position: fixed` in the page follows the page while this is

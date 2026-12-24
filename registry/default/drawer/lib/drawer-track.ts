@@ -1,0 +1,64 @@
+import type { Axis } from "./drawer-utils";
+
+/** A stop on a drawer's way, `offset` (0-1) into its scroll range. */
+export type DrawerStop<T> = T & { offset: number };
+
+/** The way of a moving drawer. What it holds changes evenly between stops. */
+export interface DrawerTrack<T> {
+  /** The scroll container of the drawer. */
+  source: Element;
+  axis: Axis;
+  stops: DrawerStop<T>[];
+}
+
+/** Not in TypeScript's own DOM types. */
+type ScrollTimelineConstructor = new (options: {
+  source: Element;
+  axis: Axis;
+}) => AnimationTimeline;
+
+export function mapTrack<T, U>(
+  { stops, ...track }: DrawerTrack<T>,
+  map: (stop: DrawerStop<T>) => U,
+): DrawerTrack<U> {
+  return {
+    ...track,
+    stops: stops.map((stop) => ({ ...map(stop), offset: stop.offset })),
+  };
+}
+
+/**
+ * Ties styles of other elements to a drawer that moves. The browser then moves
+ * them itself, in step with the drawer, where JavaScript would be a frame late or
+ * skip some. `apply` styles the elements for a stop, and has to be called for the
+ * current state afterwards. Their transitions have to be off.
+ *
+ * Returns nothing in browsers without scroll timelines.
+ */
+export function followTrack<T>(
+  { source, axis, stops }: DrawerTrack<T>,
+  targets: [HTMLElement, ("opacity" | "scale" | "translate")[]][],
+  apply: (stop: DrawerStop<T>) => void,
+): Animation[] {
+  const { ScrollTimeline } = window as unknown as {
+    ScrollTimeline?: ScrollTimelineConstructor;
+  };
+  if (!ScrollTimeline) return [];
+
+  const keyframes = targets.map((): Keyframe[] => []);
+  for (const stop of stops) {
+    apply(stop);
+    targets.forEach(([element, properties], index) => {
+      const style = getComputedStyle(element);
+      const values = properties.map((property) => [property, style[property]]);
+      keyframes[index].push({
+        ...Object.fromEntries(values),
+        offset: stop.offset,
+      });
+    });
+  }
+  const timeline = new ScrollTimeline({ source, axis });
+  return targets.map(([element], index) =>
+    element.animate(keyframes[index], { timeline, fill: "both" }),
+  );
+}

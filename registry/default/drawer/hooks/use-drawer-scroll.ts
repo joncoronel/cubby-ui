@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import type { DrawerTrack } from "../lib/drawer-track";
 import {
   canScrollWithin,
   createGlide,
@@ -77,14 +78,18 @@ interface Geometry {
   viewport: number;
 }
 
-export interface DrawerScrollState {
+export interface DrawerExtent {
   /** Visible px of the drawer, but never less than at its lowest snap point. */
   size: number;
   /** 0 = at or above the lowest snap point, 1 = off screen. */
   progress: number;
   /** 0 = up to the second-to-last snap point, 1 = at the last one. */
   expansion: number;
-  moving: boolean;
+}
+
+export interface DrawerScrollState extends DrawerExtent {
+  /** Where the drawer can go from here, or null while it rests. */
+  track: DrawerTrack<DrawerExtent> | null;
 }
 
 export interface UseDrawerScrollOptions {
@@ -121,6 +126,42 @@ function prefersReducedMotion(): boolean {
 
 function supportsScrollTimeline(): boolean {
   return CSS.supports("animation-timeline", "scroll()");
+}
+
+/** What a drawer is like with `visible` px on screen. */
+function getExtent({ snaps, closed }: Geometry, visible: number): DrawerExtent {
+  const sizes = snaps.map((snap) => Math.abs(snap - closed));
+  const [full, before = 0] = [...sizes].sort((a, b) => b - a);
+  const lowest = Math.min(...sizes);
+  const shown = Math.min(visible, full);
+  return {
+    size: Math.max(lowest, shown),
+    progress: Math.max(0, 1 - shown / (lowest || 1)),
+    expansion: Math.max(0, (shown - before) / (full - before || 1)),
+  };
+}
+
+/** Everything in an extent changes evenly between closed and the snap points. */
+function createTrack(
+  geometry: Geometry,
+  source: Element,
+  axis: Axis,
+): DrawerTrack<DrawerExtent> {
+  const range =
+    axis === "y"
+      ? source.scrollHeight - source.clientHeight
+      : source.scrollWidth - source.clientWidth;
+  const { snaps, closed } = geometry;
+  const positions = [0, closed, ...snaps, range].sort((a, b) => a - b);
+  const isInverse = snaps[0] < closed;
+  const stops = positions.map((position) => {
+    const visible = isInverse ? closed - position : position - closed;
+    return {
+      ...getExtent(geometry, Math.max(0, visible)),
+      offset: Math.max(0, Math.min(1, position / (range || 1))),
+    };
+  });
+  return { source, axis, stops };
 }
 
 /** How far the keyboard lifts a bottom drawer. */
@@ -355,24 +396,32 @@ export function useDrawerScroll(
     [getPosition, inverted],
   );
 
+  /** The track for the last measured geometry, once the drawer has moved. */
+  const trackRef = React.useRef<{
+    geometry: Geometry;
+    track: DrawerTrack<DrawerExtent>;
+  } | null>(null);
+
   const reportState = React.useCallback(
     (moving: boolean) => {
       const geometry = geometryRef.current;
       if (!geometry) return;
+      const { activeIndex, onScrollStateChange } = optionsRef.current;
       const { snaps, closed } = geometry;
-      const sizes = snaps.map((snap) => Math.abs(snap - closed));
-      const [full, before = 0] = [...sizes].sort((a, b) => b - a);
-      const lowest = Math.min(...sizes);
-      const resting = sizes[optionsRef.current.activeIndex];
-      const visible = moving ? Math.min(getVisible(geometry), full) : resting;
-      optionsRef.current.onScrollStateChange({
-        size: Math.max(lowest, visible),
-        expansion: Math.max(0, (visible - before) / (full - before || 1)),
-        progress: moving ? Math.max(0, 1 - visible / (lowest || 1)) : 0,
-        moving,
+      const viewport = viewportRef.current;
+      if (moving && viewport && trackRef.current?.geometry !== geometry) {
+        const track = createTrack(geometry, viewport, axis);
+        trackRef.current = { geometry, track };
+      }
+      onScrollStateChange({
+        ...getExtent(
+          geometry,
+          moving ? getVisible(geometry) : Math.abs(snaps[activeIndex] - closed),
+        ),
+        track: moving ? (trackRef.current?.track ?? null) : null,
       });
     },
-    [getVisible],
+    [getVisible, viewportRef, axis],
   );
 
   /** Measures the markers and publishes the lengths `drawer.css` needs in px. */
@@ -493,10 +542,9 @@ export function useDrawerScroll(
         if (!isClosed) onActiveIndexChange(index);
       }
 
-      reportState(false);
       setSettleCount((count) => count + 1);
     },
-    [viewportRef, getPosition, isResizing, reportState],
+    [viewportRef, getPosition, isResizing],
   );
 
   const scheduleSettle = React.useCallback(() => {
@@ -799,6 +847,8 @@ export function useDrawerScroll(
       scrollToPosition(target, !justOpened);
     } else {
       settleBodies(geometry);
+      // Not from `settle`, which runs before the new snap point is in the state.
+      reportState(false);
     }
   }, [
     viewportRef,
@@ -812,6 +862,7 @@ export function useDrawerScroll(
     getPosition,
     isResizing,
     scrollToPosition,
+    reportState,
   ]);
 
   React.useEffect(() => {

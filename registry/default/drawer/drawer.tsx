@@ -28,9 +28,11 @@ import "./drawer.css";
 import { DrawerIndent, useDrawerIndent } from "./drawer-indent";
 import {
   useDrawerScroll,
+  type DrawerExtent,
   type DrawerScrollState,
 } from "./hooks/use-drawer-scroll";
 import { useKeyboardInset } from "./hooks/use-keyboard-inset";
+import { followTrack, mapTrack, type DrawerTrack } from "./lib/drawer-track";
 import {
   findSnapPointIndex,
   getAxis,
@@ -280,15 +282,37 @@ function DrawerPortal(props: BaseDialog.Portal.Props) {
   return <BaseDialog.Portal data-slot="drawer-portal" {...props} />;
 }
 
-/** What a drawer tells the one behind it. */
-interface DrawerStackState {
+interface DrawerStackPlace {
   /** Visible px of the frontmost drawer. */
   front: number;
   /** How many drawers are in front of this one. */
   depth: number;
   /** How far this one has been swiped away, 0-1. */
   leaving: number;
-  moving: boolean;
+}
+
+/** What a drawer tells the one behind it. */
+interface DrawerStackState extends DrawerStackPlace {
+  /** Where a moving drawer in the stack can go, or null while all rest. */
+  track: DrawerTrack<DrawerStackPlace> | null;
+}
+
+/** The place of a drawer with nothing in front of it. */
+function getFrontPlace(own: DrawerExtent): DrawerStackPlace {
+  return { front: own.size, depth: 0, leaving: Math.min(1, own.progress) };
+}
+
+/** The place of a drawer with `child` in front of it. */
+function getPlaceBehind(
+  own: DrawerExtent,
+  child: DrawerStackPlace,
+): DrawerStackPlace {
+  return {
+    // As the nested drawer leaves, the front edge travels back to this one.
+    front: child.front + (own.size - child.front) * child.leaving,
+    depth: child.depth + 1 - child.leaving,
+    leaving: 0,
+  };
 }
 
 interface DrawerStackContextValue {
@@ -308,7 +332,8 @@ const DrawerStackContext = React.createContext<DrawerStackContextValue | null>(
 
 /**
  * Lines a drawer up behind the ones nested in it. Runs on every scroll frame of
- * a nested drawer, so it writes to the popup directly instead of rendering.
+ * a nested drawer, so it writes to the popup directly instead of rendering. What
+ * shows meanwhile are the animations from `followTrack`.
  */
 function useDrawerStack(
   popupRef: React.RefObject<HTMLDivElement | null>,
@@ -325,6 +350,14 @@ function useDrawerStack(
   const ownRef = React.useRef<DrawerScrollState | null>(null);
   const childRef = React.useRef<DrawerStackState | null>(null);
   const isOpenRef = React.useRef(open);
+  const followRef = React.useRef<{
+    /** The track that the rest here was made for, and this drawer's size then. */
+    from: DrawerTrack<unknown> | null;
+    size: number;
+    /** The same track, for the drawer behind. */
+    track: DrawerStackState["track"];
+    animations: Animation[];
+  }>({ from: null, size: 0, track: null, animations: [] });
 
   const publish = React.useCallback(() => {
     const own = ownRef.current;
@@ -333,37 +366,61 @@ function useDrawerStack(
     const shade = shadeRef.current;
     if (!own || !popup || !shade) return;
 
-    // As the nested drawer leaves, the front edge travels back to this one.
-    const front = child
-      ? child.front + (own.size - child.front) * child.leaving
-      : own.size;
-    const depth = child ? child.depth + 1 - child.leaving : 0;
-
-    if (child) {
-      popup.style.setProperty("--drawer-ahead", `${front - own.size}px`);
-      popup.style.setProperty("--drawer-depth", `${depth}`);
-      // Here too, since WebKit misses changes to a value that this inherits.
-      shade.style.setProperty("--drawer-depth", `${depth}`);
-    } else {
-      popup.style.removeProperty("--drawer-ahead");
-      popup.style.removeProperty("--drawer-depth");
-      shade.style.removeProperty("--drawer-depth");
+    const place = child ? getPlaceBehind(own, child) : getFrontPlace(own);
+    const isOpen = isOpenRef.current;
+    // An animation left on a closing popup would hold back its exit.
+    const from = isOpen ? (child ? child.track : own.track) : null;
+    const follow = followRef.current;
+    const isNewTrack =
+      follow.from !== from || (child !== null && follow.size !== own.size);
+    if (isNewTrack && follow.animations.length > 0) {
+      follow.animations.forEach((animation) => animation.cancel());
+      // Chrome only starts transitions again from a style it has seen without the
+      // animation. Otherwise the shade flashes as a nested drawer goes.
+      void getComputedStyle(shade).opacity;
     }
+
     popup.toggleAttribute("data-stacked", child !== null);
-    popup.toggleAttribute("data-nested-dragging", child?.moving ?? false);
+    popup.toggleAttribute("data-nested-dragging", child?.track != null);
     popup.toggleAttribute(
       "data-revealed",
       child !== null && child.leaving * child.front >= REVEAL_DISTANCE,
     );
 
-    if (isOpenRef.current) {
-      parent?.update({
-        front,
-        depth,
-        leaving: child ? 0 : Math.min(1, own.progress),
-        moving: child?.moving ?? own.moving,
-      });
+    const arrange = ({ front, depth }: DrawerStackPlace): void => {
+      popup.style.setProperty("--drawer-ahead", `${front - own.size}px`);
+      popup.style.setProperty("--drawer-depth", `${depth}`);
+      // Here too, since WebKit misses changes to a value that this inherits.
+      shade.style.setProperty("--drawer-depth", `${depth}`);
+    };
+
+    if (isNewTrack) {
+      let track: DrawerStackState["track"] = null;
+      let animations: Animation[] = [];
+      if (isOpen && child?.track) {
+        track = mapTrack(child.track, (stop) => getPlaceBehind(own, stop));
+        animations = followTrack(
+          track,
+          [
+            [popup, ["translate", "scale"]],
+            [shade, ["opacity"]],
+          ],
+          arrange,
+        );
+      } else if (isOpen && own.track) {
+        track = mapTrack(own.track, getFrontPlace);
+      }
+      followRef.current = { from, size: own.size, track, animations };
     }
+
+    if (child) {
+      arrange(place);
+    } else {
+      popup.style.removeProperty("--drawer-ahead");
+      popup.style.removeProperty("--drawer-depth");
+      shade.style.removeProperty("--drawer-depth");
+    }
+    if (isOpen) parent?.update({ ...place, track: followRef.current.track });
   }, [parent, popupRef, shadeRef]);
 
   const reportOwnState = React.useCallback(
@@ -391,6 +448,7 @@ function useDrawerStack(
     publish();
     return () => {
       isOpenRef.current = false;
+      publish();
       parent?.update(null);
     };
   }, [open, parent, publish]);
@@ -813,7 +871,8 @@ function DrawerHandle({
       "after:absolute",
       isVertical
         ? "relative mx-auto my-3 h-1 w-12 after:-inset-x-6 after:-top-3 after:-bottom-5"
-        : "absolute inset-y-0 my-auto h-12 w-1 after:-inset-x-2.5 after:-inset-y-6",
+        : // Above the body, which would cover it.
+          "absolute inset-y-0 z-1 my-auto h-12 w-1 after:-inset-x-2.5 after:-inset-y-6",
       direction === "right" && "left-2.5",
       direction === "left" && "right-2.5",
       className,

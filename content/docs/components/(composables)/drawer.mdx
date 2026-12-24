@@ -143,6 +143,22 @@ Set these CSS variables on `DrawerContent` to change how a drawer looks behind o
 | `--drawer-stack-peek`   | `1.5rem` | How far it peeks out, for each drawer in front.      |
 | `--drawer-stack-shrink` | `0.05`   | How much it shrinks, for each drawer in front (0-1). |
 
+### Indent Effect
+
+Wrap your page in `DrawerIndent` to let it sink back as a drawer opens. It follows your finger, and a drawer with snap points only does this on the way to its last one. The backdrop doesn't blur the page here, so that its edges stay sharp.
+
+<ComponentPreview component="drawer" example="drawer-indent" />
+
+It usually goes in the root layout, around everything that isn't a drawer or another overlay:
+
+```tsx
+<body>
+  <DrawerIndent className="min-h-svh">{children}</DrawerIndent>
+</body>
+```
+
+Drawers opened from inside it take part, unless they're [non-modal](#non-modal). While the page is sunk back, elements in it with `position: fixed` move along with the page instead of the screen. Use `position: sticky` for headers, or place fixed elements outside of `DrawerIndent`.
+
 ### Non-Modal
 
 Use `modal` to control focus trapping and page interaction.
@@ -337,6 +353,15 @@ Root component that manages drawer state and provides context to child component
 
 </ApiPropsList>
 
+#### DrawerIndent
+
+Wraps the page and lets it sink back behind the drawers opened from inside it. Accepts all `div` props, and is as large as its content. With reduced motion turned on, the page stays in place.
+
+| CSS Variable              | Default | Description                              |
+| ------------------------- | ------- | ---------------------------------------- |
+| `--drawer-indent-shrink`  | `0.05`  | How much the page shrinks (0-1).         |
+| `--drawer-indent-radius`  | `1rem`  | Corner radius of the page while it does. |
+
 #### DrawerContent
 
 Main drawer container with swipe gesture handling and positioning. Composes `Dialog.Portal`, `Dialog.Backdrop`, `Dialog.Viewport`, and `Dialog.Popup`. Props are forwarded to `Dialog.Popup`.
@@ -443,6 +468,7 @@ Grab bar for dragging the drawer. With several snap points it's also a button: p
 | `DrawerTrigger`     | Button that opens the drawer                                       |
 | `DrawerPortal`      | Renders drawer content into a portal                               |
 | `DrawerContent`     | Main content container with swipe gesture handling                 |
+| `DrawerIndent`      | Wraps the page, so it sinks back as a drawer opens                |
 | `DrawerHandle`      | Visual drag indicator (automatically adjusts for direction)        |
 | `DrawerHeader`      | Container for title and description with adaptive padding          |
 | `DrawerTitle`       | Accessible title element                                           |

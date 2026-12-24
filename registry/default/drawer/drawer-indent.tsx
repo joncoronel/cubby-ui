@@ -1,0 +1,142 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "@/lib/utils";
+import type { DrawerScrollState } from "./hooks/use-drawer-scroll";
+
+type IndentState = Pick<DrawerScrollState, "expansion" | "moving">;
+
+const DrawerIndentContext = React.createContext<
+  ((id: string, state: IndentState | null) => void) | null
+>(null);
+
+/**
+ * Wraps the page, and lets it sink back behind the drawers opened from inside
+ * it. Runs on every scroll frame of a drawer, so it writes to the element
+ * directly instead of rendering.
+ */
+function DrawerIndent({
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<"div">, "ref">) {
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  const backgroundRef = React.useRef<HTMLDivElement>(null);
+  const pageRef = React.useRef<HTMLDivElement>(null);
+  const statesRef = React.useRef(new Map<string, IndentState>());
+
+  /** Keeps to the part of the page on screen, however far that is scrolled. */
+  const measure = React.useCallback((): void => {
+    const root = rootRef.current;
+    if (!root) return;
+    const rect = root.getBoundingClientRect();
+    const top = Math.max(0, -rect.top);
+    const bottom = Math.max(0, rect.bottom - window.innerHeight);
+    root.style.setProperty("--drawer-indent-top", `${top}px`);
+    root.style.setProperty("--drawer-indent-bottom", `${bottom}px`);
+  }, []);
+
+  const update = React.useCallback(
+    (id: string, state: IndentState | null): void => {
+      const root = rootRef.current;
+      const background = backgroundRef.current;
+      const page = pageRef.current;
+      if (!root || !background || !page) return;
+      const states = statesRef.current;
+      if (state) states.set(id, state);
+      else states.delete(id);
+
+      const all = Array.from(states.values());
+      const sunk = Math.max(0, ...all.map(({ expansion }) => expansion));
+      root.toggleAttribute(
+        "data-moving",
+        all.some(({ moving }) => moving),
+      );
+
+      const isActive = root.hasAttribute("data-active");
+      if (sunk > 0 && !isActive) {
+        measure();
+        root.setAttribute("data-active", "");
+        // So that the page starts out at its full size, and slides from there.
+        page.getBoundingClientRect();
+      }
+      // On each of the two, since WebKit misses changes to a value they inherit.
+      background.style.setProperty("--drawer-sunk", `${sunk}`);
+      page.style.setProperty("--drawer-sunk", `${sunk}`);
+
+      if (sunk > 0 || !isActive) return;
+      // Anything `position: fixed` in the page follows the page while this is
+      // on, so it's only on for as long as it shows.
+      const animations = page.getAnimations?.() ?? [];
+      void Promise.allSettled(animations.map(({ finished }) => finished)).then(
+        () => {
+          const isStillUp = Array.from(states.values()).every(
+            ({ expansion }) => expansion === 0,
+          );
+          if (isStillUp) root.removeAttribute("data-active");
+        },
+      );
+    },
+    [measure],
+  );
+
+  React.useEffect(() => {
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure]);
+
+  return (
+    <DrawerIndentContext.Provider value={update}>
+      <div ref={rootRef} data-slot="drawer-indent" className="relative">
+        <div
+          ref={backgroundRef}
+          aria-hidden
+          data-slot="drawer-indent-background"
+          className="absolute inset-0 bg-black"
+        />
+        <div
+          {...props}
+          ref={pageRef}
+          data-slot="drawer-indent-page"
+          className={cn("bg-background relative", className)}
+        >
+          {children}
+        </div>
+      </div>
+    </DrawerIndentContext.Provider>
+  );
+}
+
+/** Reports a drawer to the `DrawerIndent` around it, if there is one. */
+function useDrawerIndent(
+  open: boolean,
+  isModal: boolean,
+): {
+  isIndented: boolean;
+  reportIndent: (state: IndentState) => void;
+} {
+  const update = React.useContext(DrawerIndentContext);
+  const id = React.useId();
+  const isActive = open && isModal && update !== null;
+  const isActiveRef = React.useRef(isActive);
+
+  const reportIndent = React.useCallback(
+    (state: IndentState) => {
+      if (isActiveRef.current) update?.(id, state);
+    },
+    [update, id],
+  );
+
+  React.useLayoutEffect(() => {
+    isActiveRef.current = isActive;
+    if (!isActive) return;
+    return () => {
+      isActiveRef.current = false;
+      update?.(id, null);
+    };
+  }, [isActive, update, id]);
+
+  return { isIndented: isModal && update !== null, reportIndent };
+}
+
+export { DrawerIndent, useDrawerIndent };

@@ -25,6 +25,7 @@ import {
 
 import "./drawer.css";
 
+import { DrawerIndent, useDrawerIndent } from "./drawer-indent";
 import {
   useDrawerScroll,
   type DrawerScrollState,
@@ -311,6 +312,7 @@ const DrawerStackContext = React.createContext<DrawerStackContextValue | null>(
  */
 function useDrawerStack(
   popupRef: React.RefObject<HTMLDivElement | null>,
+  shadeRef: React.RefObject<HTMLDivElement | null>,
   open: boolean,
   direction: DrawerDirection,
 ): {
@@ -328,7 +330,8 @@ function useDrawerStack(
     const own = ownRef.current;
     const child = childRef.current;
     const popup = popupRef.current;
-    if (!own || !popup) return;
+    const shade = shadeRef.current;
+    if (!own || !popup || !shade) return;
 
     // As the nested drawer leaves, the front edge travels back to this one.
     const front = child
@@ -339,9 +342,12 @@ function useDrawerStack(
     if (child) {
       popup.style.setProperty("--drawer-ahead", `${front - own.size}px`);
       popup.style.setProperty("--drawer-depth", `${depth}`);
+      // Here too, since WebKit misses changes to a value that this inherits.
+      shade.style.setProperty("--drawer-depth", `${depth}`);
     } else {
       popup.style.removeProperty("--drawer-ahead");
       popup.style.removeProperty("--drawer-depth");
+      shade.style.removeProperty("--drawer-depth");
     }
     popup.toggleAttribute("data-stacked", child !== null);
     popup.toggleAttribute("data-nested-dragging", child?.moving ?? false);
@@ -358,7 +364,7 @@ function useDrawerStack(
         moving: child?.moving ?? own.moving,
       });
     }
-  }, [parent, popupRef]);
+  }, [parent, popupRef, shadeRef]);
 
   const reportOwnState = React.useCallback(
     (state: DrawerScrollState) => {
@@ -398,10 +404,6 @@ const drawerContentVariants = cva(
     "transition-[translate,scale] duration-400 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none",
     // `drawer.css` sets both for entering, exiting and sitting behind a nested drawer.
     "data-nested-dragging:transition-none",
-    // Dims the drawer behind a nested one. On ::before, since ::after is the elevation rim.
-    // Behind another drawer, `drawer.css` makes it cover the content too.
-    "before:pointer-events-none before:absolute before:inset-0 before:z-50 before:rounded-[inherit] before:bg-black/15 before:opacity-0 before:transition-[opacity,background-color] before:duration-300",
-    "data-nested-dragging:before:transition-[background-color] data-nested-dialog-open:before:opacity-100",
   ],
   {
     variants: {
@@ -542,13 +544,16 @@ function DrawerSurface({
   const isVertical = getAxis(direction) === "y";
   const isFlush = variant === "default";
   const popupRef = React.useRef<HTMLDivElement>(null);
+  const shadeRef = React.useRef<HTMLDivElement>(null);
 
   const keyboard = useKeyboardInset(
     repositionInputs && direction === "bottom",
     open,
   );
+  const { isIndented, reportIndent } = useDrawerIndent(open, modal === true);
   const { stackValue, reportOwnState } = useDrawerStack(
     popupRef,
+    shadeRef,
     open,
     direction,
   );
@@ -566,7 +571,10 @@ function DrawerSurface({
     isKeyboardOpen: keyboard.height > 0,
     onActiveIndexChange: (index) => setActiveSnapPoint(snapPoints[index]),
     onDismiss: dismissBySwipe,
-    onScrollStateChange: reportOwnState,
+    onScrollStateChange: (state) => {
+      reportOwnState(state);
+      reportIndent(state);
+    },
   });
 
   // Counts mounted side drawers on <html> for drawer.css. An `html:has()`
@@ -632,7 +640,10 @@ function DrawerSurface({
               // Only iOS shows the page behind its bars. Reaching behind Android's
               // address bar blurs its black into the backdrop.
               "fixed inset-0 min-h-dvh supports-[-webkit-touch-callout:none]:absolute",
-              "touch-none backdrop-blur-sm before:absolute before:inset-0 before:bg-black/32",
+              "touch-none",
+              // A blur would hide the edges of a page that sinks back.
+              !isIndented && "backdrop-blur-sm",
+              "before:absolute before:inset-0 before:bg-black/32",
               "transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0",
             )}
           />
@@ -724,6 +735,13 @@ function DrawerSurface({
                       />
                     )}
                     {isFlush && <div data-slot="drawer-bleed" aria-hidden />}
+                    {/* Dims the drawer behind a nested one, or a dialog. */}
+                    <div
+                      ref={shadeRef}
+                      data-slot="drawer-shade"
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 z-50 rounded-[inherit] bg-black/15 opacity-0 transition-[opacity,background-color] duration-300"
+                    />
                     {children}
                     {showCloseButton ? (
                       <DrawerClose
@@ -1008,6 +1026,7 @@ export {
   DrawerTitle,
   DrawerDescription,
   DrawerBody,
+  DrawerIndent,
   useDrawer,
   createDrawerHandle,
 };

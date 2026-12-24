@@ -44,6 +44,12 @@
   inherits: false;
   initial-value: 0px;
 }
+/* How far the page has sunk back behind the drawers, 0-1. */
+@property --drawer-sunk {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 @property --drawer-scale {
   syntax: "*";
   inherits: false;
@@ -321,22 +327,31 @@
   }
 }
 
+[data-slot="drawer-content"][data-nested-dialog-open]
+  > [data-slot="drawer-shade"] {
+  opacity: 1;
+}
+
 /* Swiping the front drawer away scales this one and lifts the shade over it on
  * every frame. Without layers for both, Chrome would redraw all of it each time.
  * On phones it then falls behind, and the front drawer shows with pieces missing. */
 [data-slot="drawer-content"][data-stacked] {
   will-change: transform;
 
-  &::before {
-    --drawer-depth: inherit;
+  > [data-slot="drawer-shade"] {
     opacity: min(1, var(--drawer-depth));
     will-change: opacity;
   }
+  &[data-nested-dragging] > [data-slot="drawer-shade"] {
+    transition-property: background-color;
+  }
 }
 
-/* Until then, only its edge peeks out, so the shade hides the content too. That
- * fades on its own time: in step with the finger, the text would come and go. */
-[data-slot="drawer-content"][data-stacked]:not([data-revealed])::before {
+/* Until it's swiped, only this one's edge peeks out, so the shade hides the
+ * content too. That fades on its own time: in step with the finger, the text
+ * would come and go. */
+[data-slot="drawer-content"][data-stacked]:not([data-revealed])
+  > [data-slot="drawer-shade"] {
   background-color: color-mix(
     in srgb,
     black 15%,
@@ -374,6 +389,44 @@
   }
   [data-direction="left"] & {
     clip-path: inset(-4rem -4rem -4rem var(--drawer-cut));
+  }
+}
+
+/* The page sinks back around the middle of what is on screen. Its corners are cut
+ * for as long as that shows, since changing the cut on every frame would mean
+ * redrawing the page. They appear along with the black behind them. */
+[data-slot="drawer-indent-background"] {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="drawer-indent"][data-active] {
+    > [data-slot="drawer-indent-background"],
+    > [data-slot="drawer-indent-page"] {
+      transition: 400ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    > [data-slot="drawer-indent-background"] {
+      visibility: visible;
+      opacity: var(--drawer-sunk);
+      transition-property: opacity;
+      will-change: opacity;
+    }
+    > [data-slot="drawer-indent-page"] {
+      scale: calc(1 - var(--drawer-indent-shrink, 0.05) * var(--drawer-sunk));
+      transform-origin: 50%
+        calc(
+          (var(--drawer-indent-top) + 100% - var(--drawer-indent-bottom)) / 2
+        );
+      clip-path: inset(
+        var(--drawer-indent-top) 0 var(--drawer-indent-bottom) round
+          var(--drawer-indent-radius, 1rem)
+      );
+      transition-property: scale;
+      will-change: transform;
+    }
+    &[data-moving] > * {
+      transition: none;
+    }
   }
 }
 

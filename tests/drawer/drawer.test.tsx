@@ -14,6 +14,7 @@ import {
   DrawerClose,
   DrawerContent,
   DrawerHandle,
+  DrawerIndent,
   DrawerTitle,
   DrawerTrigger,
   createDrawerHandle,
@@ -525,6 +526,55 @@ describe("nested drawers", () => {
     const popups = renderNested("bottom", "right");
     expect(popups.map(getDepth)).toEqual(["", ""]);
     expect(popups[0]).not.toHaveAttribute("data-stacked");
+  });
+});
+
+describe("DrawerIndent", () => {
+  function getSunk(): string {
+    return document
+      .querySelector<HTMLElement>("[data-slot=drawer-indent-page]")!
+      .style.getPropertyValue("--drawer-sunk");
+  }
+
+  it("follows the drawer, and lets go of the page once it's closed", async () => {
+    render(
+      <DrawerIndent>
+        <TestDrawer defaultOpen />
+      </DrawerIndent>,
+    );
+    const indent = document.querySelector("[data-slot=drawer-indent]");
+    expect(getSunk()).toBe("1");
+    expect(indent).toHaveAttribute("data-active");
+
+    dragTo(DRAWER / 2);
+    expect(getSunk()).toBe("0.5");
+    expect(indent).toHaveAttribute("data-moving");
+
+    fireEvent.click(screen.getByText("Done"));
+    expect(getSunk()).toBe("0");
+    await waitFor(() => expect(indent).not.toHaveAttribute("data-active"));
+  });
+
+  it("only sinks on the way to the last snap point", () => {
+    render(
+      <DrawerIndent>
+        <TestDrawer defaultOpen snapPoints={["100px", "300px", 1]} />
+      </DrawerIndent>,
+    );
+    expect(getSunk()).toBe("0");
+    dragTo(300);
+    expect(getSunk()).toBe("0");
+    dragTo(400);
+    expect(getSunk()).toBe("0.5");
+  });
+
+  it("stays put for a drawer that isn't modal", () => {
+    render(
+      <DrawerIndent>
+        <TestDrawer defaultOpen modal={false} />
+      </DrawerIndent>,
+    );
+    expect(getSunk()).toBe("");
   });
 });
 

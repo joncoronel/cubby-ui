@@ -781,6 +781,11 @@
           "target": "components/ui/cubby-ui/drawer/hooks/use-keyboard-inset.ts"
         },
         {
+          "path": "registry/default/drawer/drawer-indent.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cubby-ui/drawer/drawer-indent.tsx"
+        },
+        {
           "path": "registry/default/drawer/drawer.css",
           "type": "registry:file",
           "target": "components/ui/cubby-ui/drawer/drawer.css"

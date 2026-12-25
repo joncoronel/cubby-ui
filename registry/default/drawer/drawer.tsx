@@ -343,6 +343,8 @@ const REVEAL_DISTANCE = 16;
 
 /** On a drawer that is open, but still where it slides in from. */
 const ENTERING = "data-starting-style";
+/** On a drawer that slides out. */
+const EXITING = "data-ending-style";
 
 const DrawerStackContext = React.createContext<DrawerStackContextValue | null>(
   null,
@@ -475,24 +477,24 @@ function useDrawerStack(
 }
 
 /**
- * Calls back when an opening drawer starts to slide in, which is a little after it's
- * open. Whatever makes way for it has to wait for that. If the page is busy in
- * between, it would be there long before the drawer, with a gap where that goes.
+ * Calls back when a drawer starts to slide in or out. It slides in a little after
+ * it's open, and whatever makes way for it has to wait for that. If the page is busy
+ * in between, it would be there long before the drawer, with a gap where that goes.
  */
-function useEnterStart(
+function useSlideStart(
   popupRef: React.RefObject<HTMLDivElement | null>,
-  open: boolean,
-  onEnterStart: (popup: HTMLDivElement) => void,
+  onSlideStart: (isEntering: boolean) => void,
 ): void {
   React.useLayoutEffect(() => {
     const popup = popupRef.current;
-    if (!open || !popup) return;
+    if (!popup) return;
     const observer = new MutationObserver(() => {
-      if (!popup.hasAttribute(ENTERING)) onEnterStart(popup);
+      if (popup.hasAttribute(EXITING)) onSlideStart(false);
+      else if (!popup.hasAttribute(ENTERING)) onSlideStart(true);
     });
-    observer.observe(popup, { attributeFilter: [ENTERING] });
+    observer.observe(popup, { attributeFilter: [ENTERING, EXITING] });
     return () => observer.disconnect();
-  }, [popupRef, open, onEnterStart]);
+  }, [popupRef, onSlideStart]);
 }
 
 const drawerContentVariants = cva(
@@ -664,15 +666,6 @@ function DrawerSurface({
     direction,
   );
   const scrollStateRef = React.useRef<DrawerScrollState | null>(null);
-  const handleEnterStart = React.useCallback(
-    (popup: HTMLDivElement) => {
-      holdTransitions([popup]);
-      publishStack();
-      if (scrollStateRef.current) reportIndent(scrollStateRef.current);
-    },
-    [publishStack, reportIndent],
-  );
-  useEnterStart(popupRef, open, handleEnterStart);
 
   const { scopeRef, slotRef, frameRef } = useDrawerScroll({
     viewportRef,
@@ -693,6 +686,20 @@ function DrawerSurface({
       if (!popupRef.current?.hasAttribute(ENTERING)) reportIndent(state);
     },
   });
+
+  const handleSlideStart = React.useCallback(
+    (isEntering: boolean) => {
+      const overlay = scopeRef.current?.querySelector(
+        ":scope > [data-slot=drawer-overlay]",
+      );
+      holdTransitions([popupRef.current, overlay].filter((el) => el != null));
+      if (!isEntering) return;
+      publishStack();
+      if (scrollStateRef.current) reportIndent(scrollStateRef.current);
+    },
+    [scopeRef, publishStack, reportIndent],
+  );
+  useSlideStart(popupRef, handleSlideStart);
 
   // Counts mounted side drawers on <html> for drawer.css. An `html:has()`
   // would re-check <html> on every DOM change.

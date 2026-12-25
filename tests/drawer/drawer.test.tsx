@@ -310,56 +310,25 @@ describe("Drawer", () => {
     expect(getBackdrop("--drawer-blur")).toBe("1.000");
   });
 
-  it("bounces back by itself in mobile Safari, which would jump", async () => {
+  it("scrolls back right on release in mobile Safari, which would jump", () => {
     stubSupport({ isMobileSafari: true });
     render(<TestDrawer defaultOpen />);
     const viewport = getViewport();
+    const scrollTo = vi.spyOn(viewport, "scrollTo");
     fireEvent.touchStart(viewport);
     dragTo(DRAWER + 60);
     expect(viewport.style.scrollSnapType).toBe("none");
-    // Let go, but still carried on by the swipe.
+    expect(scrollTo).not.toHaveBeenCalled();
     fireEvent.touchEnd(viewport);
-    swipeTo(DRAWER + 80);
-    expect(getVisible()).toBe(DRAWER + 80);
-    await waitFor(() => expect(getVisible()).toBe(DRAWER));
-    await waitFor(() => expect(viewport.style.scrollSnapType).toBe(""));
-  });
-
-  it("bounces back again when caught on its way in mobile Safari", async () => {
-    stubSupport({ isMobileSafari: true });
-    render(<TestDrawer defaultOpen />);
-    const viewport = getViewport();
-    fireEvent.touchStart(viewport);
-    dragTo(DRAWER + 100);
-    fireEvent.touchEnd(viewport);
-    await waitFor(() => expect(getVisible()).toBeLessThan(DRAWER + 80));
-
-    fireEvent.touchStart(viewport);
-    // Past the time in which a finger only stops the drawer.
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    dragTo(DRAWER + 90);
-    dragTo(DRAWER + 110);
-    // Snapping would make it jump on release.
-    expect(viewport.style.scrollSnapType).toBe("none");
-    fireEvent.touchEnd(viewport);
-    expect(getVisible()).toBe(DRAWER + 110);
-    await waitFor(() => expect(getVisible()).toBe(DRAWER));
-    await waitFor(() => expect(viewport.style.scrollSnapType).toBe(""));
-  });
-
-  it("goes back when a swipe in mobile Safari carries it below full size", async () => {
-    stubSupport({ isMobileSafari: true });
-    render(<TestDrawer defaultOpen />);
-    const viewport = getViewport();
-    fireEvent.touchStart(viewport);
-    dragTo(DRAWER + 60);
-    fireEvent.touchEnd(viewport);
-    dragTo(DRAWER - 40);
+    expect(scrollTo).toHaveBeenCalledWith({
+      top: getRunway() + DRAWER,
+      behavior: "smooth",
+    });
+    swipeTo(DRAWER);
     expect(viewport.style.scrollSnapType).toBe("");
-    await waitFor(() => expect(getVisible()).toBe(DRAWER));
   });
 
-  it("snaps again in mobile Safari once pulled back below full size", () => {
+  it("leaves that to snapping once it's back below full size", () => {
     stubSupport({ isMobileSafari: true });
     render(<TestDrawer defaultOpen />);
     const viewport = getViewport();
@@ -367,7 +336,38 @@ describe("Drawer", () => {
     dragTo(DRAWER + 60);
     dragTo(DRAWER - 40);
     expect(viewport.style.scrollSnapType).toBe("");
+    const scrollTo = vi.spyOn(viewport, "scrollTo");
+    fireEvent.touchEnd(viewport);
+    expect(scrollTo).not.toHaveBeenCalled();
   });
+
+  it.each([true, false])(
+    "restarts the resistance after a resize only in mobile Safari (%s)",
+    async (isMobileSafari) => {
+      let resize = (): void => {};
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: () => void) {
+            resize = callback;
+          }
+          observe(): void {}
+          unobserve(): void {}
+          disconnect(): void {}
+        },
+      );
+      stubSupport({ isMobileSafari });
+      render(<TestDrawer defaultOpen />);
+      const { style } = document.querySelector<HTMLElement>(
+        "[data-slot=drawer-panel]",
+      )!;
+      drawerSize = 300;
+      act(() => resize());
+      const band = "--drawer-band-y";
+      expect(style.getPropertyValue(band)).toBe(isMobileSafari ? "0" : "");
+      await waitFor(() => expect(style.getPropertyValue(band)).toBe(""));
+    },
+  );
 
   it("leaves the bounce to the browser everywhere else", () => {
     render(<TestDrawer defaultOpen />);

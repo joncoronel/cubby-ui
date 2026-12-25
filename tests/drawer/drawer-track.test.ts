@@ -3,6 +3,7 @@ import {
   followTrack,
   holdTransitions,
   mapTrack,
+  splitTrack,
   unfollowTrack,
   type DrawerTrack,
 } from "@/registry/default/drawer/lib/drawer-track";
@@ -136,5 +137,26 @@ describe("holdTransitions", () => {
     frames.forEach((frame) => frame());
     expect(started.playState).toBe("running");
     expect(canceled.playState).toBe("idle");
+  });
+});
+
+describe("splitTrack", () => {
+  it("adds stops where something changes", () => {
+    const track = {
+      source: document.body,
+      axis: "y" as const,
+      stops: [
+        { offset: 0, front: 100 },
+        { offset: 0.2, front: 100 },
+        { offset: 1, front: 300 },
+      ],
+    };
+    const { stops } = splitTrack(track, 4);
+    expect(stops.map(({ front }) => front)).toEqual([
+      100, 100, 150, 200, 250, 300,
+    ]);
+    expect(stops.map(({ offset }) => Number(offset.toFixed(2)))).toEqual([
+      0, 0.2, 0.4, 0.6, 0.8, 1,
+    ]);
   });
 });

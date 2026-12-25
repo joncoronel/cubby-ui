@@ -28,6 +28,31 @@ export function mapTrack<T, U>(
 }
 
 /**
+ * Adds stops in between, `steps` for each stretch where something changes. For
+ * mapping it to what doesn't change evenly.
+ */
+export function splitTrack<T extends { [K in keyof T]: number }>(
+  { stops, ...track }: DrawerTrack<T>,
+  steps: number,
+): DrawerTrack<T> {
+  const split = stops.flatMap((stop, index) => {
+    const next = stops[index + 1];
+    const keys = Object.keys(stop) as (keyof DrawerStop<T>)[];
+    const isEven =
+      !next || keys.every((key) => key === "offset" || stop[key] === next[key]);
+    if (isEven) return [stop];
+    return Array.from({ length: steps }, (_, step) => {
+      const values = keys.map((key) => {
+        const from = Number(stop[key]);
+        return [key, from + ((Number(next[key]) - from) * step) / steps];
+      });
+      return Object.fromEntries(values) as DrawerStop<T>;
+    });
+  });
+  return { ...track, stops: split };
+}
+
+/**
  * Ties styles of other elements to a drawer that moves. The browser then moves
  * them itself, in step with the drawer, where JavaScript would be a frame late or
  * skip some. `apply` styles the elements for a stop, and has to be called for the

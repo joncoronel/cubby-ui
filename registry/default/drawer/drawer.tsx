@@ -37,6 +37,7 @@ import { useSafariKeyboard, useStillFocus } from "./hooks/use-safari-keyboard";
 import {
   followTrack,
   mapTrack,
+  splitTrack,
   getTransitions,
   holdTransitions,
   unfollowTrack,
@@ -325,10 +326,14 @@ function getPlaceBehind(
   own: DrawerExtent,
   child: DrawerStackPlace,
 ): DrawerStackPlace {
+  const { front, leaving } = child;
+  const distance = own.size - front;
   return {
-    // As the nested drawer leaves, the front edge travels back to this one.
-    front: child.front + (own.size - child.front) * child.leaving,
-    depth: child.depth + 1 - child.leaving,
+    // As the nested drawer leaves, the front edge travels back to this one. If this
+    // one is taller, that is up, against the finger, and can be a long way. So it
+    // starts out slowly, and a small swipe barely moves it.
+    front: front + distance * (distance > 0 ? leaving ** 2 : leaving),
+    depth: child.depth + 1 - leaving,
     leaving: 0,
   };
 }
@@ -343,6 +348,8 @@ interface DrawerStackContextValue {
  * then, a floating one has closed its gap to the screen edge.
  */
 const REVEAL_DISTANCE = 16;
+/** Steps that make up the slow start of `getPlaceBehind`. */
+const TRACK_STEPS = 4;
 
 /** On a drawer that is open, but still where it slides in from. */
 const ENTERING = "data-starting-style";
@@ -418,7 +425,13 @@ function useDrawerStack(
       let track: DrawerStackState["track"] = null;
       let animations: Animation[] = [];
       if (isOpen && child?.track) {
-        track = mapTrack(child.track, (stop) => getPlaceBehind(own, stop));
+        const isUneven =
+          own.size > child.front &&
+          child.track.stops.some(({ leaving }) => leaving > 0);
+        track = mapTrack(
+          isUneven ? splitTrack(child.track, TRACK_STEPS) : child.track,
+          (stop) => getPlaceBehind(own, stop),
+        );
         animations = followTrack(
           track,
           [

@@ -758,6 +758,34 @@ describe("nested drawers", () => {
     expect(popups.map(getDepth)).toEqual(["2", "1", ""]);
   });
 
+  it.each([
+    [
+      "starts slowly up to its own size behind a shorter one",
+      400,
+      200,
+      "-150px",
+    ],
+    ["comes down evenly behind a taller one", 200, 400, "100px"],
+  ])("%s", async (_, behindSize, frontSize, ahead) => {
+    drawerSize = behindSize;
+    render(
+      <Drawer defaultOpen>
+        <DrawerContent>
+          <DrawerTitle>Behind</DrawerTitle>
+          <TestDrawer />
+        </DrawerContent>
+      </Drawer>,
+    );
+    drawerSize = frontSize;
+    fireEvent.click(screen.getByText("Open"));
+    const [behind, front] = document.querySelectorAll<HTMLElement>(
+      "[data-slot=drawer-content]",
+    );
+    await waitFor(() => expect(behind).toHaveAttribute("data-stacked"));
+    dragFront(front, frontSize / 2);
+    expect(behind.style.getPropertyValue("--drawer-ahead")).toBe(ahead);
+  });
+
   it("doesn't stack drawers from different edges", () => {
     const popups = renderNested("bottom", "right");
     expect(popups.map(getDepth)).toEqual(["", ""]);

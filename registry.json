@@ -53,6 +53,7 @@
       "registryDependencies": [
         "@cubby-ui/button",
         "@cubby-ui/scroll-area",
+        "@cubby-ui/use-close-watcher",
         "@cubby-ui/elevated"
       ],
       "dependencies": [
@@ -746,6 +747,7 @@
       "registryDependencies": [
         "@cubby-ui/button",
         "@cubby-ui/scroll-area",
+        "@cubby-ui/use-close-watcher",
         "@cubby-ui/elevated"
       ],
       "dependencies": [
@@ -776,11 +778,6 @@
           "target": "components/ui/cubby-ui/drawer/lib/drawer-utils.ts"
         },
         {
-          "path": "registry/default/drawer/hooks/use-close-watcher.ts",
-          "type": "registry:hook",
-          "target": "components/ui/cubby-ui/drawer/hooks/use-close-watcher.ts"
-        },
-        {
           "path": "registry/default/drawer/hooks/use-drawer-scroll.ts",
           "type": "registry:hook",
           "target": "components/ui/cubby-ui/drawer/hooks/use-drawer-scroll.ts"
@@ -809,6 +806,7 @@
       "registryDependencies": [
         "@cubby-ui/button",
         "@cubby-ui/scroll-area",
+        "@cubby-ui/use-close-watcher",
         "@cubby-ui/use-controllable-state",
         "@cubby-ui/elevated"
       ],
@@ -1597,6 +1595,7 @@
       "registryDependencies": [
         "@cubby-ui/button",
         "@cubby-ui/scroll-area",
+        "@cubby-ui/use-close-watcher",
         "@cubby-ui/elevated"
       ],
       "dependencies": [
@@ -2347,6 +2346,19 @@
           "path": "registry/default/hooks/use-animated-height.ts",
           "type": "registry:hook",
           "target": "hooks/cubby-ui/use-animated-height.ts"
+        }
+      ]
+    },
+    {
+      "name": "use-close-watcher",
+      "type": "registry:hook",
+      "title": "useCloseWatcher",
+      "description": "A custom React hook for close watcher.",
+      "files": [
+        {
+          "path": "registry/default/hooks/use-close-watcher.ts",
+          "type": "registry:hook",
+          "target": "hooks/cubby-ui/use-close-watcher.ts"
         }
       ]
     },

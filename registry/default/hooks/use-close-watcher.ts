@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 
 type CloseWatcherConstructor = new () => EventTarget & { destroy: () => void };
@@ -15,7 +17,7 @@ export function useCloseWatcher(active: boolean, onClose: () => void): void {
     onCloseRef.current = onClose;
   });
 
-  // A watcher only works once. The next one is for a drawer that stayed open, and
+  // A watcher only works once. The next one is for something that stayed open, and
   // waits for a tap. Otherwise the back button could never leave the page.
   const [closeCount, setCloseCount] = React.useState(0);
 

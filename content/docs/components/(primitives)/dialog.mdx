@@ -126,6 +126,8 @@ Base UI handles the dialog role, labelling, focus trapping, and Escape. One thin
 
 The close button sits at the top of the card, so under `scroll="outside"` it scrolls out of view on a tall dialog. Escape still closes it. Give a long dialog a footer close action, or see [Persistent Close Button](#persistent-close-button) for one that stays on screen.
 
+On Android, the back button or gesture closes the dialog instead of leaving the page, where the browser supports it. It works like Escape: with several open, only the front one closes. In `onOpenChange` it arrives with the reason `imperative-action`. If you keep the dialog open with `eventDetails.cancel()`, pressing back again leaves the page, unless something was tapped in between.
+
 ## API Reference
 
 The Dialog component is built on top of [Base UI's Dialog](https://base-ui.com/react/components/dialog). All Base UI props are supported. The documentation below only covers custom props and modified defaults specific to our implementation.

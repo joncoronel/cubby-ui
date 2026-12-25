@@ -1,9 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import {
+  Dialog as BaseDialog,
+  type DialogRootActions,
+} from "@base-ui/react/dialog";
 import { cn } from "@/lib/utils";
 import { Button } from "@/registry/default/button/button";
+import { useCloseWatcher } from "@/registry/default/hooks/use-close-watcher";
 import {
   elevatedSurface,
   type SurfaceLevel,
@@ -24,6 +28,7 @@ type DialogScroll = "inside" | "outside";
 
 interface DialogConfigContextValue {
   modal: boolean | "trap-focus";
+  actionsRef?: React.RefObject<DialogRootActions | null>;
 }
 
 const DialogConfigContext = React.createContext<DialogConfigContextValue>({
@@ -35,13 +40,20 @@ const DialogScrollContext = React.createContext<DialogScroll>("inside");
 function Dialog<Payload>({
   modal = true,
   disablePointerDismissal,
+  actionsRef: actionsRefProp,
   ...props
 }: BaseDialog.Root.Props<Payload>) {
-  const configValue = React.useMemo(() => ({ modal }), [modal]);
+  const ownActionsRef = React.useRef<DialogRootActions | null>(null);
+  const actionsRef = actionsRefProp ?? ownActionsRef;
+  const configValue = React.useMemo(
+    () => ({ modal, actionsRef }),
+    [modal, actionsRef],
+  );
   return (
     <DialogConfigContext.Provider value={configValue}>
       <BaseDialog.Root
         modal={modal}
+        actionsRef={actionsRef}
         disablePointerDismissal={disablePointerDismissal ?? modal !== true}
         {...props}
       />
@@ -76,6 +88,16 @@ function DialogBackdrop({ className, ...props }: BaseDialog.Backdrop.Props) {
   );
 }
 
+/** Closes the dialog in front with Android's back button. */
+function DialogViewportFrame({
+  isInFront,
+  ...props
+}: React.ComponentPropsWithRef<"div"> & { isInFront: boolean }) {
+  const { actionsRef } = React.useContext(DialogConfigContext);
+  useCloseWatcher(isInFront, () => actionsRef?.current?.close());
+  return <div {...props} />;
+}
+
 function DialogViewport({
   className,
   scroll = "inside",
@@ -86,6 +108,12 @@ function DialogViewport({
   return (
     <BaseDialog.Viewport
       data-slot="dialog-viewport"
+      render={(viewportProps, { open, nestedDialogOpen }) => (
+        <DialogViewportFrame
+          {...viewportProps}
+          isInFront={open && !nestedDialogOpen}
+        />
+      )}
       className={cn(
         "fixed inset-0",
         // Inside scroll: the viewport is the centering frame the popup is

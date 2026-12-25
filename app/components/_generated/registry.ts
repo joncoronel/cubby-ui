@@ -597,6 +597,7 @@ export const componentMetadata = {
     "registryDependencies": [
       "@cubby-ui/button",
       "@cubby-ui/scroll-area",
+      "@cubby-ui/use-close-watcher",
       "@cubby-ui/elevated"
     ],
     "dependencies": [
@@ -997,6 +998,7 @@ export const componentMetadata = {
     "registryDependencies": [
       "@cubby-ui/button",
       "@cubby-ui/scroll-area",
+      "@cubby-ui/use-close-watcher",
       "@cubby-ui/elevated"
     ],
     "dependencies": [
@@ -1015,6 +1017,7 @@ export const componentMetadata = {
     "registryDependencies": [
       "@cubby-ui/button",
       "@cubby-ui/scroll-area",
+      "@cubby-ui/use-close-watcher",
       "@cubby-ui/use-controllable-state",
       "@cubby-ui/elevated"
     ],
@@ -1467,6 +1470,7 @@ export const componentMetadata = {
     "registryDependencies": [
       "@cubby-ui/button",
       "@cubby-ui/scroll-area",
+      "@cubby-ui/use-close-watcher",
       "@cubby-ui/elevated"
     ],
     "dependencies": [
@@ -1723,6 +1727,15 @@ export const componentMetadata = {
     "name": "use-animated-height",
     "title": "useAnimatedHeight",
     "description": "A custom React hook for animated height.",
+    "category": "UI",
+    "registryDependencies": [],
+    "dependencies": [],
+    "examples": {}
+  },
+  "use-close-watcher": {
+    "name": "use-close-watcher",
+    "title": "useCloseWatcher",
+    "description": "A custom React hook for close watcher.",
     "category": "UI",
     "registryDependencies": [],
     "dependencies": [],

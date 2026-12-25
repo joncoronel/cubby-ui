@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-close-watcher",
+  "title": "useCloseWatcher",
+  "description": "A custom React hook for close watcher.",
+  "files": [
+    {
+      "path": "registry/default/hooks/use-close-watcher.ts",
+      "content": "\"use client\";\n\nimport * as React from \"react\";\n\ntype CloseWatcherConstructor = new () => EventTarget & { destroy: () => void };\n\n/**\n * Calls `onClose` for Android's back button or gesture, which would leave the\n * page otherwise. Does nothing in browsers without `CloseWatcher`.\n *\n * Only on Android: elsewhere it stands for the Escape key, which the dialog\n * already handles.\n */\nexport function useCloseWatcher(active: boolean, onClose: () => void): void {\n  const onCloseRef = React.useRef(onClose);\n  React.useLayoutEffect(() => {\n    onCloseRef.current = onClose;\n  });\n\n  // A watcher only works once. The next one is for something that stayed open, and\n  // waits for a tap. Otherwise the back button could never leave the page.\n  const [closeCount, setCloseCount] = React.useState(0);\n\n  React.useEffect(() => {\n    if (!active || !/android/i.test(navigator.userAgent)) return;\n    const { CloseWatcher } = window as unknown as {\n      CloseWatcher?: CloseWatcherConstructor;\n    };\n    if (!CloseWatcher) return;\n\n    const watcher = new CloseWatcher();\n    const controller = new AbortController();\n    const { signal } = controller;\n    const rearm = (): void => setCloseCount((count) => count + 1);\n    const handleClose = (): void => {\n      window.addEventListener(\"pointerup\", rearm, { capture: true, signal });\n      onCloseRef.current();\n    };\n    watcher.addEventListener(\"close\", handleClose, { signal });\n    return () => {\n      controller.abort();\n      watcher.destroy();\n    };\n  }, [active, closeCount]);\n}\n",
+      "type": "registry:hook",
+      "target": "hooks/cubby-ui/use-close-watcher.ts"
+    }
+  ],
+  "type": "registry:hook"
+}

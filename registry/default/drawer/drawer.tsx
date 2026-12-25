@@ -11,6 +11,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Button } from "@/registry/default/button/button";
+import { useCloseWatcher } from "@/registry/default/hooks/use-close-watcher";
 import { useControllableState } from "@/registry/default/hooks/use-controllable-state";
 import {
   INNER_EDGE_FROM_ATTACH_SIDE,
@@ -26,7 +27,6 @@ import {
 import "./drawer.css";
 
 import { DrawerIndent, useDrawerIndent } from "./drawer-indent";
-import { useCloseWatcher } from "./hooks/use-close-watcher";
 import {
   useDrawerScroll,
   type DrawerExtent,

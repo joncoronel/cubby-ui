@@ -4,6 +4,7 @@ import * as React from "react";
 import { AlertDialog as BaseAlertDialog } from "@base-ui/react/alert-dialog";
 import { cn } from "@/lib/utils";
 import { Button } from "@/registry/default/button/button";
+import { useCloseWatcher } from "@/registry/default/hooks/use-close-watcher";
 import {
   elevatedSurface,
   type SurfaceLevel,
@@ -15,7 +16,26 @@ import {
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
-const AlertDialog = BaseAlertDialog.Root;
+interface AlertDialogConfigContextValue {
+  actionsRef?: React.RefObject<BaseAlertDialog.Root.Actions | null>;
+}
+
+const AlertDialogConfigContext =
+  React.createContext<AlertDialogConfigContextValue>({});
+
+function AlertDialog<Payload>({
+  actionsRef: actionsRefProp,
+  ...props
+}: BaseAlertDialog.Root.Props<Payload>) {
+  const ownActionsRef = React.useRef<BaseAlertDialog.Root.Actions | null>(null);
+  const actionsRef = actionsRefProp ?? ownActionsRef;
+  const configValue = React.useMemo(() => ({ actionsRef }), [actionsRef]);
+  return (
+    <AlertDialogConfigContext.Provider value={configValue}>
+      <BaseAlertDialog.Root actionsRef={actionsRef} {...props} />
+    </AlertDialogConfigContext.Provider>
+  );
+}
 
 const createAlertDialogHandle = BaseAlertDialog.createHandle;
 
@@ -49,6 +69,16 @@ function AlertDialogBackdrop({
   );
 }
 
+/** Closes the alert dialog in front with Android's back button. */
+function AlertDialogViewportFrame({
+  isInFront,
+  ...props
+}: React.ComponentPropsWithRef<"div"> & { isInFront: boolean }) {
+  const { actionsRef } = React.useContext(AlertDialogConfigContext);
+  useCloseWatcher(isInFront, () => actionsRef?.current?.close());
+  return <div {...props} />;
+}
+
 function AlertDialogViewport({
   className,
   ...props
@@ -56,6 +86,12 @@ function AlertDialogViewport({
   return (
     <BaseAlertDialog.Viewport
       data-slot="alert-dialog-viewport"
+      render={(viewportProps, { open, nestedDialogOpen }) => (
+        <AlertDialogViewportFrame
+          {...viewportProps}
+          isInFront={open && !nestedDialogOpen}
+        />
+      )}
       className={cn(
         "fixed inset-0 flex items-center justify-center overflow-hidden px-4 py-6",
         className,

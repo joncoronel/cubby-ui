@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   followTrack,
+  holdTransitions,
   mapTrack,
   unfollowTrack,
-  watchTransitions,
   type DrawerTrack,
 } from "@/registry/default/drawer/lib/drawer-track";
 
@@ -102,31 +102,39 @@ describe("unfollowTrack", () => {
   });
 });
 
-describe("watchTransitions", () => {
-  function createTransition(currentTime: number): Animation {
-    return { transitionProperty: "scale", currentTime } as unknown as Animation;
+describe("holdTransitions", () => {
+  function createTransition(): Animation {
+    const transition = {
+      transitionProperty: "scale",
+      currentTime: 250,
+      playState: "running",
+      pause: () => (transition.playState = "paused"),
+      play: () => (transition.playState = "running"),
+    };
+    return transition as unknown as Animation;
   }
 
-  it("rewinds new transitions to their start, and leaves others alone", () => {
-    let frame = (): void => {};
-    vi.stubGlobal("requestAnimationFrame", (callback: () => void) => {
-      frame = callback;
-    });
-    const element = document.createElement("div");
-    const running = createTransition(120);
-    const animation = { currentTime: 80 } as Animation;
-    let animations = [running, animation];
-    element.getAnimations = () => animations;
+  afterEach(() => vi.unstubAllGlobals());
 
-    const play = watchTransitions([element]);
-    const started = createTransition(250);
-    animations = [running, animation, started];
-    play();
-    // Safari has already counted what the page needed until this frame.
-    frame();
+  it("has new transitions wait at their start for the next frame", () => {
+    const frames: (() => void)[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: () => void) =>
+      frames.push(callback),
+    );
+    const [before, started, canceled] = [1, 2, 3].map(createTransition);
+    const other = { currentTime: 80, playState: "running" } as Animation;
+    const element = document.createElement("div");
+    element.getAnimations = () => [before, started, canceled, other];
+
+    holdTransitions([element], [before]);
+    expect(started.playState).toBe("paused");
     expect(started.currentTime).toBe(0);
-    expect(running.currentTime).toBe(120);
-    expect(animation.currentTime).toBe(80);
-    vi.unstubAllGlobals();
+    expect(before.currentTime).toBe(250);
+    expect(other.currentTime).toBe(80);
+
+    Object.assign(canceled, { playState: "idle" });
+    frames.forEach((frame) => frame());
+    expect(started.playState).toBe("running");
+    expect(canceled.playState).toBe("idle");
   });
 });

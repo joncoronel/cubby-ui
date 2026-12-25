@@ -550,8 +550,12 @@
   [data-slot="drawer-overlay"] {
     --tw-backdrop-blur: blur(calc(var(--drawer-blur, 1) * var(--blur-sm, 8px)));
 
+    /* On iOS, the backdrop is as tall as the page. Safari only paints the part near
+     * the screen, so when the page jumps, the tint would be missing for a moment. In
+     * a layer of its own, a plain color needs no painting. */
     &::before {
       opacity: var(--drawer-tint, 1);
+      will-change: opacity;
     }
   }
 }

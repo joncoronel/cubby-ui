@@ -19,7 +19,7 @@ import { Textarea } from "@/registry/default/textarea/textarea";
 
 export default function DrawerNested() {
   return (
-    <Drawer>
+    <Drawer repositionInputs>
       <DrawerTrigger render={<Button variant="outline" />}>
         Account Settings
       </DrawerTrigger>
@@ -60,7 +60,7 @@ export default function DrawerNested() {
                 </DrawerDescription>
               </DrawerHeader>
               <DrawerFooter>
-                <Drawer>
+                <Drawer repositionInputs>
                   <DrawerTrigger render={<Button variant="destructive" />}>
                     Continue
                   </DrawerTrigger>

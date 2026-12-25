@@ -76,28 +76,33 @@ export function unfollowTrack(animations: Animation[]): void {
   }
 }
 
-function getTransitions(elements: Element[]): Animation[] {
+export function getTransitions(elements: Element[]): Animation[] {
   return elements
     .flatMap((element) => element.getAnimations?.() ?? [])
     .filter((animation) => "transitionProperty" in animation);
 }
 
 /**
- * Makes transitions play from their start. Safari counts from the last frame before
- * the styles changed. Whatever the page needs until the next one is cut off then,
+ * Has the transitions of these elements start together in the next frame, apart from
+ * those that ran `before`. Safari and Firefox would count from the last frame before
+ * the styles changed. Whatever the page needs until the next one would be cut off,
  * which can be all of it.
- *
- * Call it before the styles change, and what it returns afterwards.
  */
-export function watchTransitions(elements: Element[]): () => void {
-  const previous = new Set(getTransitions(elements));
-  return () => {
-    requestAnimationFrame(() => {
-      for (const transition of getTransitions(elements)) {
-        if (!previous.has(transition) && Number(transition.currentTime) > 0) {
-          transition.currentTime = 0;
-        }
-      }
-    });
-  };
+export function holdTransitions(
+  elements: Element[],
+  before: Animation[] = [],
+): void {
+  const held = getTransitions(elements).filter(
+    (transition) => !before.includes(transition),
+  );
+  for (const transition of held) {
+    transition.pause();
+    transition.currentTime = 0;
+  }
+  requestAnimationFrame(() => {
+    for (const transition of held) {
+      // Playing one that was canceled meanwhile would bring it back.
+      if (transition.playState === "paused") transition.play();
+    }
+  });
 }

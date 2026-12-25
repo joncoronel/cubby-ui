@@ -37,8 +37,9 @@ import { useSafariKeyboard, useStillFocus } from "./hooks/use-safari-keyboard";
 import {
   followTrack,
   mapTrack,
+  getTransitions,
+  holdTransitions,
   unfollowTrack,
-  watchTransitions,
   type DrawerTrack,
 } from "./lib/drawer-track";
 import {
@@ -340,6 +341,9 @@ interface DrawerStackContextValue {
  */
 const REVEAL_DISTANCE = 16;
 
+/** On a drawer that is open, but still where it slides in from. */
+const ENTERING = "data-starting-style";
+
 const DrawerStackContext = React.createContext<DrawerStackContextValue | null>(
   null,
 );
@@ -357,6 +361,7 @@ function useDrawerStack(
 ): {
   stackValue: DrawerStackContextValue;
   reportOwnState: (state: DrawerScrollState) => void;
+  publishStack: () => void;
 } {
   const context = React.useContext(DrawerStackContext);
   // Drawers from different edges have no edge in common to line up.
@@ -388,7 +393,7 @@ function useDrawerStack(
     const isNewTrack =
       follow.from !== from || (child !== null && follow.size !== own.size);
     if (isNewTrack) unfollowTrack(follow.animations);
-    const playTransitions = from ? null : watchTransitions([popup, shade]);
+    const before = from ? null : getTransitions([popup, shade]);
 
     popup.toggleAttribute("data-stacked", child !== null);
     popup.toggleAttribute("data-nested-dragging", child?.track != null);
@@ -430,8 +435,10 @@ function useDrawerStack(
       popup.style.removeProperty("--drawer-depth");
       shade.style.removeProperty("--drawer-depth");
     }
-    playTransitions?.();
-    if (isOpen) parent?.update({ ...place, track: followRef.current.track });
+    if (before) holdTransitions([popup, shade], before);
+    if (isOpen && !popup.hasAttribute(ENTERING)) {
+      parent?.update({ ...place, track: followRef.current.track });
+    }
   }, [parent, popupRef, shadeRef]);
 
   const reportOwnState = React.useCallback(
@@ -464,7 +471,28 @@ function useDrawerStack(
     };
   }, [open, parent, publish]);
 
-  return { stackValue, reportOwnState };
+  return { stackValue, reportOwnState, publishStack: publish };
+}
+
+/**
+ * Calls back when an opening drawer starts to slide in, which is a little after it's
+ * open. Whatever makes way for it has to wait for that. If the page is busy in
+ * between, it would be there long before the drawer, with a gap where that goes.
+ */
+function useEnterStart(
+  popupRef: React.RefObject<HTMLDivElement | null>,
+  open: boolean,
+  onEnterStart: (popup: HTMLDivElement) => void,
+): void {
+  React.useLayoutEffect(() => {
+    const popup = popupRef.current;
+    if (!open || !popup) return;
+    const observer = new MutationObserver(() => {
+      if (!popup.hasAttribute(ENTERING)) onEnterStart(popup);
+    });
+    observer.observe(popup, { attributeFilter: [ENTERING] });
+    return () => observer.disconnect();
+  }, [popupRef, open, onEnterStart]);
 }
 
 const drawerContentVariants = cva(
@@ -629,12 +657,22 @@ function DrawerSurface({
     isPageLocked: modal === true,
   });
   const { isIndented, reportIndent } = useDrawerIndent(open, modal === true);
-  const { stackValue, reportOwnState } = useDrawerStack(
+  const { stackValue, reportOwnState, publishStack } = useDrawerStack(
     popupRef,
     shadeRef,
     open,
     direction,
   );
+  const scrollStateRef = React.useRef<DrawerScrollState | null>(null);
+  const handleEnterStart = React.useCallback(
+    (popup: HTMLDivElement) => {
+      holdTransitions([popup]);
+      publishStack();
+      if (scrollStateRef.current) reportIndent(scrollStateRef.current);
+    },
+    [publishStack, reportIndent],
+  );
+  useEnterStart(popupRef, open, handleEnterStart);
 
   const { scopeRef, slotRef, frameRef } = useDrawerScroll({
     viewportRef,
@@ -650,8 +688,9 @@ function DrawerSurface({
     onActiveIndexChange: (index) => setActiveSnapPoint(snapPoints[index]),
     onDismiss: () => close("swipe"),
     onScrollStateChange: (state) => {
+      scrollStateRef.current = state;
       reportOwnState(state);
-      reportIndent(state);
+      if (!popupRef.current?.hasAttribute(ENTERING)) reportIndent(state);
     },
   });
 

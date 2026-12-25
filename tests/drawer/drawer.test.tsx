@@ -684,6 +684,25 @@ describe("Drawer", () => {
 });
 
 describe("nested drawers", () => {
+  it("makes way for a new drawer only once that slides in", async () => {
+    render(
+      <Drawer defaultOpen>
+        <DrawerContent>
+          <DrawerTitle>Behind</DrawerTitle>
+          <TestDrawer />
+        </DrawerContent>
+      </Drawer>,
+    );
+    fireEvent.click(screen.getByText("Open"));
+    const [behind, front] = document.querySelectorAll(
+      "[data-slot=drawer-content]",
+    );
+    expect(front).toHaveAttribute("data-starting-style");
+    expect(behind).not.toHaveAttribute("data-stacked");
+    await waitFor(() => expect(behind).toHaveAttribute("data-stacked"));
+    expect(front).not.toHaveAttribute("data-starting-style");
+  });
+
   function renderNested(...directions: DrawerDirection[]): HTMLElement[] {
     render(
       directions.reduceRight<React.ReactElement | null>(

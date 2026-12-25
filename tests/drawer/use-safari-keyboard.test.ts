@@ -109,6 +109,23 @@ describe("useSafariKeyboard", () => {
     });
   });
 
+  it("puts it back as soon as Safari moves the drawer back down", () => {
+    renderKeyboard();
+    act(() => getInput().focus());
+    Object.assign(visualViewport, { offsetTop: 280 });
+    setViewport(400, 380);
+    act(() => getInput().blur());
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    // The keyboard is still on its way out.
+    Object.assign(visualViewport, { offsetTop: 0 });
+    setViewport(400, 380);
+    expect(window.scrollTo).toHaveBeenCalledWith({
+      top: 100,
+      behavior: "instant",
+    });
+    expect(backing.hidden).toBe(false);
+  });
+
   it("puts it back when the drawer closes along with the keyboard", () => {
     const { rerender } = renderKeyboard();
     act(() => getInput().focus());

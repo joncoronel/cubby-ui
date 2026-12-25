@@ -142,10 +142,9 @@ export function useSafariKeyboard({
     let scrollBefore: number | null = null;
 
     const restoreScroll = (): void => {
-      if (isPageLocked && scrollBefore !== null) {
-        window.scrollTo({ top: scrollBefore, behavior: "instant" });
-      }
-      scrollBefore = null;
+      if (!isPageLocked || scrollBefore === null) return;
+      if (Math.abs(window.scrollY - scrollBefore) < 1) return;
+      window.scrollTo({ top: scrollBefore, behavior: "instant" });
     };
 
     const update = (): void => {
@@ -160,8 +159,14 @@ export function useSafariKeyboard({
       const focused = document.activeElement;
       const isTyping =
         popup.contains(focused) && focused?.matches(TYPING_SELECTOR);
-      if (isTyping) scrollBefore ??= window.scrollY;
-      else if (!isKeyboardOpen) restoreScroll();
+      if (isTyping) {
+        scrollBefore ??= window.scrollY;
+      } else {
+        // Safari moves the drawer back down as soon as the keyboard starts to close.
+        // The page has to go along, and not once the keyboard is gone.
+        if (!isKeyboardOpen || visualViewport.offsetTop < 1) restoreScroll();
+        if (!isKeyboardOpen) scrollBefore = null;
+      }
       const backing = backingRef.current;
       if (!backing) return;
       backing.hidden = scrollBefore === null;

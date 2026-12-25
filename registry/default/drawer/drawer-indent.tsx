@@ -5,8 +5,9 @@ import { cn } from "@/lib/utils";
 import type { DrawerScrollState } from "./hooks/use-drawer-scroll";
 import {
   followTrack,
+  getTransitions,
+  holdTransitions,
   unfollowTrack,
-  watchTransitions,
 } from "./lib/drawer-track";
 
 type IndentState = Pick<DrawerScrollState, "expansion" | "track">;
@@ -98,9 +99,9 @@ function DrawerIndent({
             : [],
         };
       }
-      const playTransitions = track ? null : watchTransitions(scaled);
+      const before = track ? null : getTransitions(scaled);
       sink(sunk);
-      playTransitions?.();
+      if (before) holdTransitions(scaled, before);
 
       if (sunk > 0 || !isActive) return;
       // Anything `position: fixed` in the page follows the page while this is

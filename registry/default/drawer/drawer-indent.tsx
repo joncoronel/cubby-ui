@@ -9,13 +9,19 @@ import {
   holdTransitions,
   unfollowTrack,
 } from "./lib/drawer-track";
+import type { DrawerDirection } from "./lib/drawer-utils";
 
-type IndentState = Pick<DrawerScrollState, "expansion" | "track">;
+type IndentState = Pick<DrawerScrollState, "expansion" | "track"> & {
+  direction: DrawerDirection;
+};
 
 const DrawerIndentContext = React.createContext<
   ((id: string, state: IndentState | null) => void) | null
 >(null);
 
+/** How much the page shrinks without `--drawer-indent-shrink`. */
+const DEFAULT_SHRINK = 0.05;
+const EDGES = ["top", "bottom"];
 const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
 
 /**
@@ -36,15 +42,49 @@ function DrawerIndent({
     animations: Animation[];
   }>({ track: null, animations: [] });
 
+  const directionRef = React.useRef<DrawerDirection>("bottom");
+
   /** Keeps to the part of the page on screen, however far that is scrolled. */
   const measure = React.useCallback((): void => {
     const root = rootRef.current;
     if (!root) return;
-    const rect = root.getBoundingClientRect();
-    const top = Math.max(0, -rect.top);
-    const bottom = Math.max(0, rect.bottom - window.innerHeight);
-    root.style.setProperty("--drawer-indent-top", `${top}px`);
-    root.style.setProperty("--drawer-indent-bottom", `${bottom}px`);
+    const { top: y, bottom: end, width, height } = root.getBoundingClientRect();
+    const top = Math.max(0, -y);
+    const bottom = Math.max(0, end - window.innerHeight);
+    const visible = height - top - bottom;
+
+    // The page shrinks toward a point half its width away from an edge, which gives
+    // that edge the same gap as the sides. It's the edge across from the drawer.
+    const side = width / 2;
+    const near = Math.min(side, visible);
+    const above = {
+      bottom: near,
+      top: visible - near,
+      left: Math.max(near, visible / 2),
+      right: Math.max(near, visible / 2),
+    }[directionRef.current];
+    // In whole pixels of the screen, or the pieces around the page would each get
+    // rounded on their own.
+    const snap = (length: number): number =>
+      Math.ceil(length * window.devicePixelRatio) / window.devicePixelRatio;
+    const amount = parseFloat(
+      getComputedStyle(root).getPropertyValue("--drawer-indent-shrink"),
+    );
+    const gap = snap(side * (Number.isNaN(amount) ? DEFAULT_SHRINK : amount));
+    const shrink = side > 0 ? gap / side : 0;
+    const values = {
+      scale: 1 - shrink,
+      top: `${top}px`,
+      bottom: `${bottom}px`,
+      origin: `${top + above}px`,
+      // On a wide page, the edge pieces cover what is missing.
+      "gap-side": `${gap}px`,
+      "gap-top": `${Math.max(gap, snap(shrink * above))}px`,
+      "gap-bottom": `${Math.max(gap, snap(shrink * (visible - above)))}px`,
+    };
+    for (const [name, value] of Object.entries(values)) {
+      root.style.setProperty(`--drawer-indent-${name}`, `${value}`);
+    }
   }, []);
 
   const update = React.useCallback(
@@ -68,16 +108,17 @@ function DrawerIndent({
       root.toggleAttribute("data-moving", moving !== undefined);
 
       if (sunk > 0 && !isActive) {
+        directionRef.current = state?.direction ?? directionRef.current;
         measure();
         root.setAttribute("data-active", "");
         // So that the page starts out at its full size, and slides from there.
         sheet.getBoundingClientRect();
       }
 
-      const corners = sheet.querySelectorAll<HTMLElement>(
-        ":scope > [data-slot=drawer-indent-corner]",
+      const pieces = root.querySelectorAll<HTMLElement>(
+        ":scope > :is([data-slot=drawer-indent-edge], [data-slot=drawer-indent-corner])",
       );
-      const scaled = [sheet, ...corners];
+      const scaled = [sheet, ...pieces];
       // On each of them, since WebKit misses changes to a value they inherit.
       const sink = (value: number): void => {
         for (const element of scaled) {
@@ -144,15 +185,23 @@ function DrawerIndent({
           >
             {children}
           </div>
-          {CORNERS.map((corner) => (
-            <div
-              key={corner}
-              aria-hidden
-              data-slot="drawer-indent-corner"
-              data-corner={corner}
-            />
-          ))}
         </div>
+        {EDGES.map((edge) => (
+          <div
+            key={edge}
+            aria-hidden
+            data-slot="drawer-indent-edge"
+            data-edge={edge}
+          />
+        ))}
+        {CORNERS.map((corner) => (
+          <div
+            key={corner}
+            aria-hidden
+            data-slot="drawer-indent-corner"
+            data-corner={corner}
+          />
+        ))}
       </div>
     </DrawerIndentContext.Provider>
   );
@@ -162,9 +211,10 @@ function DrawerIndent({
 function useDrawerIndent(
   open: boolean,
   isModal: boolean,
+  direction: DrawerDirection,
 ): {
   isIndented: boolean;
-  reportIndent: (state: IndentState) => void;
+  reportIndent: (state: DrawerScrollState) => void;
 } {
   const update = React.useContext(DrawerIndentContext);
   const id = React.useId();
@@ -172,10 +222,10 @@ function useDrawerIndent(
   const isActiveRef = React.useRef(isActive);
 
   const reportIndent = React.useCallback(
-    (state: IndentState) => {
-      if (isActiveRef.current) update?.(id, state);
+    (state: DrawerScrollState) => {
+      if (isActiveRef.current) update?.(id, { ...state, direction });
     },
-    [update, id],
+    [update, id, direction],
   );
 
   React.useLayoutEffect(() => {

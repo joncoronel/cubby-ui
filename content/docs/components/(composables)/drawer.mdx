@@ -269,12 +269,13 @@ Root component that manages drawer state and provides context to child component
 
 <ApiProp
   name="overscroll"
-  fullType="boolean"
-  simpleType="boolean"
+  fullType="boolean | number"
+  simpleType="boolean | number"
   defaultValue="true"
 >
   Whether the drawer stretches when dragged past its last snap point, then springs
-  back. Browsers without scroll-driven animations use their own overscroll effect,
+  back. Pass a number to set how far it can be dragged, in px. The drawer resists, so
+  it moves by about 40% of that. `true` is the same as `200`. Browsers without scroll-driven animations use their own overscroll effect,
   if they have one.
 </ApiProp>
 

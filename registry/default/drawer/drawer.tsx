@@ -73,7 +73,7 @@ interface DrawerContextValue {
   variant: DrawerVariant;
   modal: boolean | "trap-focus";
   dismissible: boolean;
-  overscroll: boolean;
+  overscroll: boolean | number;
   sequentialSnap: boolean;
   mouseDrag: boolean;
   wheelSnap: boolean;
@@ -141,8 +141,11 @@ interface DrawerProps<Payload = unknown> extends Omit<
   onActiveSnapPointChange?: (snapPoint: SnapPoint) => void;
   /** Whether swiping past the first snap point closes the drawer. */
   dismissible?: boolean;
-  /** Whether the drawer stretches when dragged past its last snap point. */
-  overscroll?: boolean;
+  /**
+   * Whether the drawer stretches when dragged past its last snap point. A number
+   * sets how far it can be dragged, in px. It moves by about 40% of that.
+   */
+  overscroll?: boolean | number;
   /** Stops fast swipes at the next snap point. */
   sequentialSnap?: boolean;
   /** Whether a mouse can drag the drawer. Touch always can. */
@@ -658,7 +661,11 @@ function DrawerSurface({
     enabled: open && direction === "bottom",
     isPageLocked: modal === true,
   });
-  const { isIndented, reportIndent } = useDrawerIndent(open, modal === true);
+  const { isIndented, reportIndent } = useDrawerIndent(
+    open,
+    modal === true,
+    direction,
+  );
   const { stackValue, reportOwnState, publishStack } = useDrawerStack(
     popupRef,
     shadeRef,
@@ -737,13 +744,15 @@ function DrawerSurface({
         data-slot="drawer-scope"
         data-direction={direction}
         data-dismissible={dismissible || undefined}
-        data-overscroll={overscroll || undefined}
+        data-overscroll={Boolean(overscroll) || undefined}
         style={
           {
             // In px, so that it holds while the page resizes under a closing drawer.
             "--drawer-room":
               keyboard.height > 0 ? `${keyboard.room}px` : "100dvh",
             "--drawer-lift": `${keyboard.inset}px`,
+            "--drawer-overscroll-size":
+              typeof overscroll === "number" ? `${overscroll}px` : undefined,
             "--drawer-enter": isFlush
               ? enterOffset
               : `calc(${enterOffset} + 1rem)`,

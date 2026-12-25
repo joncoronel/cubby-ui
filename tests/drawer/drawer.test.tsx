@@ -765,6 +765,22 @@ describe("nested drawers", () => {
   });
 });
 
+describe("overscroll", () => {
+  it.each([
+    [true, true, ""],
+    [120, true, "120px"],
+    [0, false, "0px"],
+    [false, false, ""],
+  ])("takes %s", (overscroll, isOn, size) => {
+    render(<TestDrawer defaultOpen overscroll={overscroll} />);
+    const scope = document.querySelector<HTMLElement>(
+      "[data-slot=drawer-scope]",
+    )!;
+    expect(scope.hasAttribute("data-overscroll")).toBe(isOn);
+    expect(scope.style.getPropertyValue("--drawer-overscroll-size")).toBe(size);
+  });
+});
+
 describe("DrawerIndent", () => {
   function getSunk(): string {
     return document

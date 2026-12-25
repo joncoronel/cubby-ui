@@ -138,6 +138,18 @@ export function solidSurface(
 }
 
 /**
+ * Where the rim's `::after` goes: only along its edge, and deep enough for rounded
+ * corners. Covering the whole surface, it can become a layer that size, which phones
+ * then have to blend on every frame while it moves.
+ */
+const SURFACE_RIM_STRIP: Record<"top" | "bottom" | "left" | "right", string> = {
+  top: "after:inset-x-0 after:top-0 after:h-8",
+  bottom: "after:inset-x-0 after:bottom-0 after:h-8",
+  left: "after:inset-y-0 after:left-0 after:w-8",
+  right: "after:inset-y-0 after:right-0 after:w-8",
+};
+
+/**
  * `::after` classes for a 1px inset rim on a single edge — for viewport-flush
  * containers (Sheet/Drawer) so the rim only shows on the inner-facing edge.
  * Color is `--surface-rim-color` (transparent in light, ~4% white in dark).
@@ -159,7 +171,7 @@ export const SURFACE_RIM_EDGE: Record<
 export function innerEdgeRim(
   innerEdge: "top" | "bottom" | "left" | "right",
 ): string {
-  return `after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:z-[2] ${SURFACE_RIM_EDGE[innerEdge]}`;
+  return `after:pointer-events-none after:absolute after:rounded-[inherit] after:z-[2] ${SURFACE_RIM_STRIP[innerEdge]} ${SURFACE_RIM_EDGE[innerEdge]}`;
 }
 
 /** Maps attach-side → inner-facing edge for `innerEdgeRim`. */

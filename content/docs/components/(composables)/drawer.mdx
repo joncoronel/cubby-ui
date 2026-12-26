@@ -165,11 +165,11 @@ Use `modal` to control focus trapping and page interaction.
 
 <ComponentPreview component="drawer" example="drawer-non-modal" />
 
-| Value          | Description                                                          |
-| -------------- | ------------------------------------------------------------------- |
-| `true`         | Focus trapped, backdrop shown, body scroll locked (default).        |
-| `"trap-focus"` | Focus trapped, but the page stays interactive.                      |
-| `false`        | No focus trap, no backdrop; the page is fully interactive.          |
+| Value          | Description                                                  |
+| -------------- | ------------------------------------------------------------ |
+| `true`         | Focus trapped, backdrop shown, body scroll locked (default). |
+| `"trap-focus"` | Focus trapped, but the page stays interactive.               |
+| `false`        | No focus trap, no backdrop; the page is fully interactive.   |
 
 ## Accessibility
 
@@ -181,7 +181,7 @@ With several snap points, `DrawerHandle` is a real button, so resizing doesn't n
 
 Screen reader users on a phone can't press Escape or swipe the drawer away, so without `showCloseButton` the drawer includes a close button that only they can reach. A drawer with `dismissible={false}` leaves it out. If people should still be able to close that drawer, include a `DrawerClose`.
 
-On Android, the back button or gesture closes the drawer instead of leaving the page, where the browser supports it. It works like Escape: with nested drawers only the front one closes, and `dismissible={false}` doesn't prevent it. If you keep the drawer open with `eventDetails.cancel()`, pressing back again leaves the page, unless something was tapped in between.
+On Android, the back button or gesture closes the drawer instead of leaving the page, where the browser supports it. It does the same as Escape: whatever opened last closes first, like a nested drawer or a select inside, and `onOpenChange` gets the reason `escape-key`. `dismissible={false}` doesn't prevent it. If you keep the drawer open with `eventDetails.cancel()`, pressing back again leaves the page, unless something was tapped in between.
 
 ## API Reference
 
@@ -244,7 +244,8 @@ Root component that manages drawer state and provides context to child component
   simpleType="SnapPoint"
 >
   Controlled snap point value. Use with `onActiveSnapPointChange` for controlled
-  mode. Pass the actual value from your `snapPoints` array.
+  mode. Pass the actual value from your `snapPoints` array. With `null`, or a
+  value that isn't in there, the drawer opens fully.
 </ApiProp>
 
 <ApiProp
@@ -262,9 +263,9 @@ Root component that manages drawer state and provides context to child component
   simpleType="boolean"
   defaultValue="true"
 >
-  Whether swiping past the lowest snap point closes the drawer. When `false`, the
-  drawer resists the swipe and springs back. Escape and outside presses still
-  close it; cancel those in `onOpenChange`.
+  Whether swiping past the lowest snap point closes the drawer. When `false`,
+  the drawer resists the swipe and springs back. Escape and outside presses
+  still close it; cancel those in `onOpenChange`.
 </ApiProp>
 
 <ApiProp
@@ -273,10 +274,11 @@ Root component that manages drawer state and provides context to child component
   simpleType="boolean | number"
   defaultValue="true"
 >
-  Whether the drawer stretches when dragged past its last snap point, then springs
-  back. Pass a number to set how far it can be dragged, in px. The drawer resists, so
-  it moves by about 40% of that. `true` is the same as `200`. Browsers without scroll-driven animations use their own overscroll effect,
-  if they have one.
+  Whether the drawer stretches when dragged past its last snap point, then
+  springs back. Pass a number to set how far it can be dragged, in px. The
+  drawer resists, so it moves by about 40% of that. `true` is the same as `200`.
+  Browsers without scroll-driven animations use their own overscroll effect, if
+  they have one.
 </ApiProp>
 
 <ApiProp
@@ -340,10 +342,9 @@ Root component that manages drawer state and provides context to child component
   fullType="(open: boolean, eventDetails: DrawerChangeEventDetails) => void"
   simpleType="function"
 >
-  Called when the drawer opens or closes. `eventDetails.reason` is Base UI's, plus
-  `"swipe"` for a drawer dragged off screen and `"close-watcher"` for Android's
-  back button. Call `eventDetails.cancel()` to keep the drawer open; it springs
-  back if it was swiped away.
+  Called when the drawer opens or closes. `eventDetails.reason` is Base UI's,
+  plus `"swipe"` for a drawer dragged off screen. Call `eventDetails.cancel()`
+  to keep the drawer open; it springs back if it was swiped away.
 </ApiProp>
 
 <ApiProp
@@ -351,8 +352,8 @@ Root component that manages drawer state and provides context to child component
   fullType="ReactNode | ((props: DrawerRenderProps) => ReactNode)"
   simpleType="ReactNode | function"
 >
-  Children can be a function that receives the active trigger's `payload` and the
-  current `activeSnapPoint`.
+  Children can be a function that receives the active trigger's `payload` and
+  the current `activeSnapPoint`.
 </ApiProp>
 
 </ApiPropsList>
@@ -361,10 +362,10 @@ Root component that manages drawer state and provides context to child component
 
 Wraps the page and lets it sink back behind the drawers opened from inside it. Accepts all `div` props, and is as large as its content. With reduced motion turned on, the page stays in place.
 
-| CSS Variable              | Default | Description                              |
-| ------------------------- | ------- | ---------------------------------------- |
-| `--drawer-indent-shrink`  | `0.05`  | How much the page shrinks (0-1).         |
-| `--drawer-indent-radius`  | `1rem`  | Corner radius of the page while it does. |
+| CSS Variable             | Default | Description                              |
+| ------------------------ | ------- | ---------------------------------------- |
+| `--drawer-indent-shrink` | `0.05`  | How much the page shrinks (0-1).         |
+| `--drawer-indent-radius` | `1rem`  | Corner radius of the page while it does. |
 
 #### DrawerContent
 
@@ -389,11 +390,22 @@ Top and bottom drawers are at most `max-w-2xl` wide, and side drawers `sm:max-w-
   makes room for it.
 </ApiProp>
 
-<ApiProp name="level" fullType="1 | 2 | 3 | 4 | 5 | 6 | 7 | 8" defaultValue="5">
-  Surface elevation level. See the [Surfaces](/docs/getting-started/surfaces) docs. The default (viewport-flush) variant uses a single-edge rim on the inner-facing side.
+<ApiProp name="closeLabel" fullType="string" defaultValue='"Close"'>
+  Accessible name of the close button, for internationalization. Without
+  `showCloseButton`, it names the close button that only screen readers find.
 </ApiProp>
 
-<ApiProp name="shadowLevel" fullType="1 | 2 | 3 | 4 | 5 | 6 | 7 | 8" defaultValue="5">
+<ApiProp name="level" fullType="1 | 2 | 3 | 4 | 5 | 6 | 7 | 8" defaultValue="5">
+  Surface elevation level. See the [Surfaces](/docs/getting-started/surfaces)
+  docs. The default (viewport-flush) variant uses a single-edge rim on the
+  inner-facing side.
+</ApiProp>
+
+<ApiProp
+  name="shadowLevel"
+  fullType="1 | 2 | 3 | 4 | 5 | 6 | 7 | 8"
+  defaultValue="5"
+>
   Shadow weight.
 </ApiProp>
 
@@ -439,11 +451,11 @@ Scrollable content area with adaptive padding based on surrounding elements. Wra
 </ApiProp>
 
 <ApiProp name="expandAtEnd" fullType="boolean" defaultValue="true">
-  Whether swiping up on content that is already scrolled to its end, or scrolling
-  past its end with a mouse wheel or trackpad, opens a bottom drawer further. When
-  `false`, the drawer stays at its snap point, and the content stretches under a
-  finger. Going the other way, from the top of the content, still moves the
-  drawer.
+  Whether swiping up on content that is already scrolled to its end, or
+  scrolling past its end with a mouse wheel or trackpad, opens a bottom drawer
+  further. When `false`, the drawer stays at its snap point, and the content
+  stretches under a finger. Going the other way, from the top of the content,
+  still moves the drawer.
 </ApiProp>
 
 </ApiPropsList>
@@ -472,7 +484,7 @@ Grab bar for dragging the drawer. With several snap points it's also a button: p
 | `DrawerTrigger`     | Button that opens the drawer                                       |
 | `DrawerPortal`      | Renders drawer content into a portal                               |
 | `DrawerContent`     | Main content container with swipe gesture handling                 |
-| `DrawerIndent`      | Wraps the page, so it sinks back as a drawer opens                |
+| `DrawerIndent`      | Wraps the page, so it sinks back as a drawer opens                 |
 | `DrawerHandle`      | Visual drag indicator (automatically adjusts for direction)        |
 | `DrawerHeader`      | Container for title and description with adaptive padding          |
 | `DrawerTitle`       | Accessible title element                                           |
@@ -507,15 +519,34 @@ Reads the drawer's state from any component inside `Drawer`.
 const { activeSnapPoint, setActiveSnapPoint, isExpanded } = useDrawer();
 ```
 
-| Value                | Description                                          |
-| -------------------- | ---------------------------------------------------- |
-| `activeSnapPoint`    | Snap point the drawer rests at                       |
-| `setActiveSnapPoint` | Moves the drawer to another of its `snapPoints`      |
-| `isExpanded`         | Whether the drawer rests at its last snap point      |
-| `snapPoints`         | The snap points passed to `Drawer`                   |
-| `direction`          | The edge the drawer slides in from                   |
+| Value                | Description                                     |
+| -------------------- | ----------------------------------------------- |
+| `activeSnapPoint`    | Snap point the drawer rests at                  |
+| `setActiveSnapPoint` | Moves the drawer to another of its `snapPoints` |
+| `isExpanded`         | Whether the drawer rests fully open             |
+| `snapPoints`         | The snap points passed to `Drawer`              |
+| `direction`          | The edge the drawer slides in from              |
 
 These change when the drawer settles, not while it moves. To follow the finger, use the CSS variable below.
+
+### createDrawerHandle
+
+Creates a handle that connects a drawer to `DrawerTrigger` components outside of it. Pass it to both as `handle`. A trigger can also pass a `payload`, which the drawer's `children` function receives.
+
+```tsx
+const handle = createDrawerHandle<{ name: string }>();
+
+<DrawerTrigger handle={handle} payload={{ name: "Ada" }}>
+  Open
+</DrawerTrigger>
+<Drawer handle={handle}>
+  {({ payload }) => (
+    <DrawerContent>
+      <DrawerTitle>{payload?.name}</DrawerTitle>
+    </DrawerContent>
+  )}
+</Drawer>
+```
 
 ### Mouse and Trackpad
 
@@ -532,7 +563,7 @@ Touch swipes anywhere on the drawer move it. With a mouse or trackpad there are 
 
 ### Animating Content Based on Snap Position
 
-Add `data-drawer-progress` to an element, and its `--drawer-snap-progress` variable runs from 0 (first snap point) to 1 (last) as the drawer moves. It follows the finger without re-rendering.
+Add `data-drawer-progress` to an element inside `DrawerContent`, and its `--drawer-snap-progress` variable runs from 0 (first snap point) to 1 (last) as the drawer moves. It follows the finger without re-rendering.
 
 ```tsx
 <Drawer snapPoints={["92px", 1]}>

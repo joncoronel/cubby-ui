@@ -6,6 +6,7 @@ import {
   findReleaseIndex,
   findSnapPointIndex,
   getKeyScrollDelta,
+  opensKeyboard,
   snapPointToLength,
 } from "@/registry/default/drawer/lib/drawer-utils";
 
@@ -58,6 +59,30 @@ describe("createGlide", () => {
 
   it("stays put when it's already there", () => {
     expect(createGlide(400, 400, 1)(16)).toBe(400);
+  });
+});
+
+describe("findNearestIndex", () => {
+  it("picks the preferred one of several in the same place, or the last", () => {
+    expect(findNearestIndex([200, 400, 400], 390)).toBe(2);
+    expect(findNearestIndex([200, 400, 400], 390, 1)).toBe(1);
+    expect(findNearestIndex([200, 400, 400], 210, 1)).toBe(0);
+  });
+});
+
+describe("opensKeyboard", () => {
+  it.each([
+    ["<input>", true],
+    ["<textarea></textarea>", true],
+    ['<input type="range">', false],
+    ['<input type="checkbox">', false],
+    ["<select></select>", false],
+    ["<input disabled>", false],
+  ])("%s", (html, expected) => {
+    const parent = document.createElement("div");
+    parent.innerHTML = html;
+    // jsdom has no `isContentEditable`.
+    expect(Boolean(opensKeyboard(parent.firstElementChild))).toBe(expected);
   });
 });
 
@@ -125,6 +150,21 @@ describe("canScrollWithin", () => {
     expect(canScrollWithin(top.target, top.boundary, "y", -1)).toBe(false);
     const end = setup(300);
     expect(canScrollWithin(end.target, end.boundary, "y", 1)).toBe(false);
+  });
+
+  it("counts sideways from the right on right-to-left pages", () => {
+    const { boundary, target } = setup(0);
+    const list = document.getElementById("list")!;
+    list.style.cssText = "overflow-x: auto; direction: rtl";
+    Object.defineProperties(list, {
+      scrollWidth: { value: 500 },
+      clientWidth: { value: 200 },
+    });
+    expect(canScrollWithin(target, boundary, "x", -1)).toBe(true);
+    expect(canScrollWithin(target, boundary, "x", 1)).toBe(false);
+    list.scrollLeft = -300;
+    expect(canScrollWithin(target, boundary, "x", -1)).toBe(false);
+    expect(canScrollWithin(target, boundary, "x", 1)).toBe(true);
   });
 
   it("ignores scrollers on the other axis and the boundary itself", () => {

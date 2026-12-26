@@ -130,7 +130,10 @@ export default function DrawerComments() {
                   </div>
                   <p className="mt-1 text-sm">{comment.text}</p>
                   <div className="mt-2 flex items-center gap-4">
-                    <button className="text-muted-foreground flex items-center gap-1 text-xs hover:text-red-500">
+                    <button
+                      aria-label={`Like, ${comment.likes} likes`}
+                      className="text-muted-foreground flex items-center gap-1 text-xs hover:text-red-500"
+                    >
                       <svg
                         className="size-3.5"
                         fill="none"
@@ -165,6 +168,7 @@ export default function DrawerComments() {
             }}
           >
             <Input
+              aria-label="Comment"
               placeholder="Add a comment..."
               value={newComment}
               onChange={(e) => setNewComment(e.target.value)}

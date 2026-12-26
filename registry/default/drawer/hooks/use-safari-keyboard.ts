@@ -1,30 +1,19 @@
 import * as React from "react";
 
-import { isMobileSafari, TYPING_SELECTOR } from "../lib/drawer-utils";
+import {
+  FIELD_SELECTOR,
+  getPageHeight,
+  isMobileSafari,
+  MIN_KEYBOARD_HEIGHT,
+  opensKeyboard,
+} from "../lib/drawer-utils";
 
-/** Smaller differences are the browser's own bars, not a keyboard. */
-const MIN_KEYBOARD_HEIGHT = 100;
 /** Longer than the drawer takes to slide to its new place, in ms. */
 const SLIDE_TIME = 500;
-/** Input types that don't bring up the keyboard. */
-const NO_KEYBOARD_TYPES =
-  /^(button|checkbox|color|date|datetime-local|file|image|month|radio|range|reset|submit|time|week)$/;
-
-function opensKeyboard(target: EventTarget | null): target is HTMLElement {
-  if (target instanceof HTMLInputElement) {
-    return !target.disabled && !NO_KEYBOARD_TYPES.test(target.type);
-  }
-  if (target instanceof HTMLTextAreaElement) return !target.disabled;
-  return target instanceof HTMLElement && target.isContentEditable;
-}
 
 /** How much of the screen the open keyboard covers, or 0. */
 function getCovered(visualViewport: VisualViewport): number {
-  const pageHeight = Math.max(
-    window.innerHeight,
-    document.documentElement.clientHeight,
-  );
-  const covered = pageHeight - visualViewport.height;
+  const covered = getPageHeight() - visualViewport.height;
   const isOpen = visualViewport.scale <= 1.01 && covered > MIN_KEYBOARD_HEIGHT;
   return isOpen ? covered : 0;
 }
@@ -73,15 +62,13 @@ export function useStillFocus(
     // The tap itself would still move the page afterwards.
     const handleMouseDown = (event: MouseEvent): void => {
       if (event.defaultPrevented || !(event.target instanceof Element)) return;
-      if (takeFocus(event.target.closest(TYPING_SELECTOR))) {
+      if (takeFocus(event.target.closest(FIELD_SELECTOR))) {
         event.preventDefault();
       }
     };
     const handleClick = (event: MouseEvent): void => {
       if (event.defaultPrevented || !(event.target instanceof Element)) return;
-      const label = event.target.closest(
-        `label, button, a, ${TYPING_SELECTOR}`,
-      );
+      const label = event.target.closest(`label, button, a, ${FIELD_SELECTOR}`);
       if (label instanceof HTMLLabelElement && takeFocus(label.control)) {
         event.preventDefault();
       }
@@ -149,16 +136,12 @@ export function useSafariKeyboard({
 
     const update = (): void => {
       if (!popup) return;
-      const pageHeight = Math.max(
-        window.innerHeight,
-        document.documentElement.clientHeight,
-      );
+      const pageHeight = getPageHeight();
       const isKeyboardOpen = getCovered(visualViewport) > 0;
       // Safari moves the page up along with the keyboard, before it tells. So this
       // waits right below the screen as soon as a text field has focus.
       const focused = document.activeElement;
-      const isTyping =
-        popup.contains(focused) && focused?.matches(TYPING_SELECTOR);
+      const isTyping = popup.contains(focused) && opensKeyboard(focused);
       if (isTyping) {
         scrollBefore ??= window.scrollY;
       } else {

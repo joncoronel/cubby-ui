@@ -11,7 +11,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Button } from "@/registry/default/button/button";
-import { useCloseWatcher } from "@/registry/default/hooks/use-close-watcher";
+import { withCloseWatcher } from "@/registry/default/hooks/use-close-watcher";
 import { useControllableState } from "@/registry/default/hooks/use-controllable-state";
 import {
   INNER_EDGE_FROM_ATTACH_SIDE,
@@ -28,28 +28,25 @@ import "./drawer.css";
 
 import { DrawerIndent, useDrawerIndent } from "./drawer-indent";
 import {
+  DrawerStackContext,
+  isEntering,
+  useDrawerStack,
+  useSlideStart,
+} from "./drawer-stack";
+import {
   useDrawerScroll,
-  type DrawerExtent,
   type DrawerScrollState,
 } from "./hooks/use-drawer-scroll";
 import { useKeyboardInset } from "./hooks/use-keyboard-inset";
 import { useSafariKeyboard, useStillFocus } from "./hooks/use-safari-keyboard";
-import {
-  followTrack,
-  mapTrack,
-  splitTrack,
-  getTransitions,
-  holdTransitions,
-  unfollowTrack,
-  type DrawerTrack,
-} from "./lib/drawer-track";
+import { holdTransitions } from "./lib/drawer-track";
 import {
   findSnapPointIndex,
   getAxis,
   isInverted,
   isMobileFirefox,
+  opensKeyboard,
   snapPointToLength,
-  TYPING_SELECTOR,
   type DrawerDirection,
   type SnapPoint,
 } from "./lib/drawer-utils";
@@ -59,12 +56,9 @@ import { Cancel01Icon } from "@hugeicons/core-free-icons";
 
 type DrawerVariant = "default" | "floating";
 
-/** Dragged off screen, or closed with Android's back button. */
-type DrawerCloseReason = "swipe" | "close-watcher";
-
-/** Base UI's dialog details, plus the drawer's own reasons. */
+/** Base UI's dialog details. `"swipe"` is for a drawer dragged off screen. */
 type DrawerChangeEventDetails = Omit<DialogRootChangeEventDetails, "reason"> & {
-  reason: DialogRootChangeEventDetails["reason"] | DrawerCloseReason;
+  reason: DialogRootChangeEventDetails["reason"] | "swipe";
 };
 
 const createDrawerHandle = BaseDialog.createHandle;
@@ -84,8 +78,10 @@ interface DrawerContextValue {
   snapPoints: SnapPoint[];
   activeSnapPoint: SnapPoint;
   activeSnapPointIndex: number;
+  isExpanded: boolean;
+  setFullIndex: (index: number | null) => void;
   setActiveSnapPoint: (snapPoint: SnapPoint) => void;
-  close: (reason: DrawerCloseReason) => void;
+  dismiss: () => void;
 }
 
 const DrawerContext = React.createContext<DrawerContextValue | null>(null);
@@ -103,7 +99,7 @@ interface UseDrawerReturn {
   snapPoints: SnapPoint[];
   activeSnapPoint: SnapPoint;
   setActiveSnapPoint: (snapPoint: SnapPoint) => void;
-  /** Whether the drawer rests at its last snap point. */
+  /** Whether the drawer rests at its last snap point, or is as large as there. */
   isExpanded: boolean;
 }
 
@@ -113,7 +109,7 @@ function useDrawer(): UseDrawerReturn {
     direction,
     snapPoints,
     activeSnapPoint,
-    activeSnapPointIndex,
+    isExpanded,
     setActiveSnapPoint,
   } = useDrawerContext();
   return {
@@ -121,7 +117,7 @@ function useDrawer(): UseDrawerReturn {
     snapPoints,
     activeSnapPoint,
     setActiveSnapPoint,
-    isExpanded: activeSnapPointIndex === snapPoints.length - 1,
+    isExpanded,
   };
 }
 
@@ -192,12 +188,16 @@ function Drawer<Payload = unknown>({
   // The uncontrolled value lives out here so that closing can reset it without
   // reporting a change.
   const initialSnapPoint = defaultSnapPoint ?? snapPoints[0];
-  const [ownSnapPoint, setOwnSnapPoint] =
-    React.useState<SnapPoint>(initialSnapPoint);
+  // Null until it moves, so that a drawer opens at what the props say by then.
+  const [ownSnapPoint, setOwnSnapPoint] = React.useState<SnapPoint | null>(
+    null,
+  );
   const [snapPoint, setActiveSnapPoint] =
     useControllableState<SnapPoint | null>({
       value:
-        activeSnapPointProp === undefined ? ownSnapPoint : activeSnapPointProp,
+        activeSnapPointProp === undefined
+          ? (ownSnapPoint ?? initialSnapPoint)
+          : activeSnapPointProp,
       defaultValue: null,
       onValueChange: (value) => {
         if (value === null) return;
@@ -207,32 +207,33 @@ function Drawer<Payload = unknown>({
     });
   const activeSnapPointIndex = findSnapPointIndex(snapPoints, snapPoint);
   const activeSnapPoint = snapPoints[activeSnapPointIndex];
+  const [fullIndex, setFullIndex] = React.useState<number | null>(null);
+  const isExpanded =
+    activeSnapPointIndex === snapPoints.length - 1 ||
+    activeSnapPointIndex === fullIndex;
 
   const ownActionsRef = React.useRef<DialogRootActions | null>(null);
   const actionsRef = actionsRefProp ?? ownActionsRef;
-  const closeReasonRef = React.useRef<DrawerCloseReason | null>(null);
+  const isSwipeRef = React.useRef(false);
 
-  const close = React.useCallback(
-    (reason: DrawerCloseReason) => {
-      closeReasonRef.current = reason;
-      actionsRef.current?.close();
-      closeReasonRef.current = null;
-    },
-    [actionsRef],
-  );
+  const dismiss = React.useCallback(() => {
+    isSwipeRef.current = true;
+    actionsRef.current?.close();
+    isSwipeRef.current = false;
+  }, [actionsRef]);
 
   const handleOpenChange = (
     open: boolean,
     eventDetails: DialogRootChangeEventDetails,
   ): void => {
     const details = eventDetails as DrawerChangeEventDetails;
-    // `close` goes through `actionsRef`, which only knows "imperative-action".
-    if (closeReasonRef.current) details.reason = closeReasonRef.current;
+    // `dismiss` goes through `actionsRef`, which only knows "imperative-action".
+    if (isSwipeRef.current) details.reason = "swipe";
     onOpenChange?.(open, details);
   };
 
   const handleOpenChangeComplete = (open: boolean): void => {
-    if (!open) setOwnSnapPoint(initialSnapPoint);
+    if (!open) setOwnSnapPoint(null);
     onOpenChangeComplete?.(open);
   };
 
@@ -250,8 +251,10 @@ function Drawer<Payload = unknown>({
       snapPoints,
       activeSnapPoint,
       activeSnapPointIndex,
+      isExpanded,
       setActiveSnapPoint,
-      close,
+      setFullIndex,
+      dismiss,
     }),
     [
       direction,
@@ -266,8 +269,9 @@ function Drawer<Payload = unknown>({
       snapPoints,
       activeSnapPoint,
       activeSnapPointIndex,
+      isExpanded,
       setActiveSnapPoint,
-      close,
+      dismiss,
     ],
   );
 
@@ -303,218 +307,6 @@ function DrawerPortal(props: BaseDialog.Portal.Props) {
   return <BaseDialog.Portal data-slot="drawer-portal" {...props} />;
 }
 
-interface DrawerStackPlace {
-  /** Visible px of the frontmost drawer. */
-  front: number;
-  /** How many drawers are in front of this one. */
-  depth: number;
-  /** How far this one has been swiped away, 0-1. */
-  leaving: number;
-}
-
-/** What a drawer tells the one behind it. */
-interface DrawerStackState extends DrawerStackPlace {
-  /** Where a moving drawer in the stack can go, or null while all rest. */
-  track: DrawerTrack<DrawerStackPlace> | null;
-}
-
-/** The place of a drawer with nothing in front of it. */
-function getFrontPlace(own: DrawerExtent): DrawerStackPlace {
-  return { front: own.size, depth: 0, leaving: Math.min(1, own.progress) };
-}
-
-/** The place of a drawer with `child` in front of it. */
-function getPlaceBehind(
-  own: DrawerExtent,
-  child: DrawerStackPlace,
-): DrawerStackPlace {
-  const { front, leaving } = child;
-  const distance = own.size - front;
-  return {
-    // As the nested drawer leaves, the front edge travels back to this one. If this
-    // one is taller, that is up, against the finger, and can be a long way. So it
-    // starts out slowly, and a small swipe barely moves it.
-    front: front + distance * (distance > 0 ? leaving ** 2 : leaving),
-    depth: child.depth + 1 - leaving,
-    leaving: 0,
-  };
-}
-
-interface DrawerStackContextValue {
-  direction: DrawerDirection;
-  update: (child: DrawerStackState | null) => void;
-}
-
-/**
- * Px that the front drawer is swiped away before the one behind shows itself. By
- * then, a floating one has closed its gap to the screen edge.
- */
-const REVEAL_DISTANCE = 16;
-/** Steps that make up the slow start of `getPlaceBehind`. */
-const TRACK_STEPS = 4;
-
-/** On a drawer that is open, but still where it slides in from. */
-const ENTERING = "data-starting-style";
-/** On a drawer that slides out. */
-const EXITING = "data-ending-style";
-
-const DrawerStackContext = React.createContext<DrawerStackContextValue | null>(
-  null,
-);
-
-/**
- * Lines a drawer up behind the ones nested in it. Runs on every scroll frame of
- * a nested drawer, so it writes to the popup directly instead of rendering. What
- * shows meanwhile are the animations from `followTrack`.
- */
-function useDrawerStack(
-  popupRef: React.RefObject<HTMLDivElement | null>,
-  shadeRef: React.RefObject<HTMLDivElement | null>,
-  open: boolean,
-  direction: DrawerDirection,
-): {
-  stackValue: DrawerStackContextValue;
-  reportOwnState: (state: DrawerScrollState) => void;
-  publishStack: () => void;
-} {
-  const context = React.useContext(DrawerStackContext);
-  // Drawers from different edges have no edge in common to line up.
-  const parent = context?.direction === direction ? context : null;
-  const ownRef = React.useRef<DrawerScrollState | null>(null);
-  const childRef = React.useRef<DrawerStackState | null>(null);
-  const isOpenRef = React.useRef(open);
-  const followRef = React.useRef<{
-    /** The track that the rest here was made for, and this drawer's size then. */
-    from: DrawerTrack<unknown> | null;
-    size: number;
-    /** The same track, for the drawer behind. */
-    track: DrawerStackState["track"];
-    animations: Animation[];
-  }>({ from: null, size: 0, track: null, animations: [] });
-
-  const publish = React.useCallback(() => {
-    const own = ownRef.current;
-    const child = childRef.current;
-    const popup = popupRef.current;
-    const shade = shadeRef.current;
-    if (!own || !popup || !shade) return;
-
-    const place = child ? getPlaceBehind(own, child) : getFrontPlace(own);
-    const isOpen = isOpenRef.current;
-    // An animation left on a closing popup would hold back its exit.
-    const from = isOpen ? (child ? child.track : own.track) : null;
-    const follow = followRef.current;
-    const isNewTrack =
-      follow.from !== from || (child !== null && follow.size !== own.size);
-    if (isNewTrack) unfollowTrack(follow.animations);
-    const before = from ? null : getTransitions([popup, shade]);
-
-    popup.toggleAttribute("data-stacked", child !== null);
-    popup.toggleAttribute("data-nested-dragging", child?.track != null);
-    popup.toggleAttribute(
-      "data-revealed",
-      child !== null && child.leaving * child.front >= REVEAL_DISTANCE,
-    );
-
-    const arrange = ({ front, depth }: DrawerStackPlace): void => {
-      popup.style.setProperty("--drawer-ahead", `${front - own.size}px`);
-      popup.style.setProperty("--drawer-depth", `${depth}`);
-      // Here too, since WebKit misses changes to a value that this inherits.
-      shade.style.setProperty("--drawer-depth", `${depth}`);
-    };
-
-    if (isNewTrack) {
-      let track: DrawerStackState["track"] = null;
-      let animations: Animation[] = [];
-      if (isOpen && child?.track) {
-        const isUneven =
-          own.size > child.front &&
-          child.track.stops.some(({ leaving }) => leaving > 0);
-        track = mapTrack(
-          isUneven ? splitTrack(child.track, TRACK_STEPS) : child.track,
-          (stop) => getPlaceBehind(own, stop),
-        );
-        animations = followTrack(
-          track,
-          [
-            [popup, ["translate", "scale"]],
-            [shade, ["opacity"]],
-          ],
-          arrange,
-        );
-      } else if (isOpen && own.track) {
-        track = mapTrack(own.track, getFrontPlace);
-      }
-      followRef.current = { from, size: own.size, track, animations };
-    }
-
-    if (child) {
-      arrange(place);
-    } else {
-      popup.style.removeProperty("--drawer-ahead");
-      popup.style.removeProperty("--drawer-depth");
-      shade.style.removeProperty("--drawer-depth");
-    }
-    if (before) holdTransitions([popup, shade], before);
-    if (isOpen && !popup.hasAttribute(ENTERING)) {
-      parent?.update({ ...place, track: followRef.current.track });
-    }
-  }, [parent, popupRef, shadeRef]);
-
-  const reportOwnState = React.useCallback(
-    (state: DrawerScrollState) => {
-      ownRef.current = state;
-      publish();
-    },
-    [publish],
-  );
-
-  const stackValue = React.useMemo<DrawerStackContextValue>(
-    () => ({
-      direction,
-      update: (child) => {
-        childRef.current = child;
-        publish();
-      },
-    }),
-    [direction, publish],
-  );
-
-  React.useLayoutEffect(() => {
-    isOpenRef.current = open;
-    if (!open) return;
-    publish();
-    return () => {
-      isOpenRef.current = false;
-      publish();
-      parent?.update(null);
-    };
-  }, [open, parent, publish]);
-
-  return { stackValue, reportOwnState, publishStack: publish };
-}
-
-/**
- * Calls back when a drawer starts to slide in or out. It slides in a little after
- * it's open, and whatever makes way for it has to wait for that. If the page is busy
- * in between, it would be there long before the drawer, with a gap where that goes.
- */
-function useSlideStart(
-  popupRef: React.RefObject<HTMLDivElement | null>,
-  onSlideStart: (isEntering: boolean) => void,
-): void {
-  React.useLayoutEffect(() => {
-    const popup = popupRef.current;
-    if (!popup) return;
-    const observer = new MutationObserver(() => {
-      if (popup.hasAttribute(EXITING)) onSlideStart(false);
-      else if (!popup.hasAttribute(ENTERING)) onSlideStart(true);
-    });
-    observer.observe(popup, { attributeFilter: [ENTERING, EXITING] });
-    return () => observer.disconnect();
-  }, [popupRef, onSlideStart]);
-}
-
 /**
  * Counts on <html> how many drawers need some of the rules at the end of `drawer.css`.
  * An `html:has()` would re-check <html> on every DOM change. Returns how to undo it.
@@ -541,10 +333,7 @@ function useTouchLock(enabled: boolean): void {
     if (!enabled || !isMobileFirefox()) return;
     let release: (() => void) | null = countOnPage("touchLocks");
     const handleFocusIn = (event: FocusEvent): void => {
-      const { target } = event;
-      if (!(target instanceof Element) || !target.matches(TYPING_SELECTOR)) {
-        return;
-      }
+      if (!opensKeyboard(event.target)) return;
       release?.();
       release = null;
     };
@@ -561,7 +350,9 @@ function useTouchLock(enabled: boolean): void {
 const drawerContentVariants = cva(
   [
     "text-popover-foreground pointer-events-auto relative flex flex-col outline-hidden",
-    "transition-[translate,scale] duration-400 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none",
+    "transition-[translate,scale] duration-400 ease-[cubic-bezier(.32,.72,0,1)]",
+    // As long as the backdrop, which would be gone too soon otherwise.
+    "motion-reduce:transition-opacity motion-reduce:duration-300",
     // `drawer.css` sets both for entering, exiting and sitting behind a nested drawer.
     "data-nested-dragging:transition-none",
   ],
@@ -634,6 +425,10 @@ interface DrawerContentProps extends BaseDialog.Popup.Props {
   footerVariant?: "default" | "inset";
   /** Adds a close button in the top corner. The header makes room for it. */
   showCloseButton?: boolean;
+  /**
+   * Names that button. Without it, this is for the one that only screen readers find.
+   */
+  closeLabel?: string;
   /** Surface elevation level for the drawer bg (1-8). Defaults to 5, the dialog/sheet/drawer tier. */
   level?: SurfaceLevel;
   /** Shadow weight (1-8). Pinned to 5 by default. */
@@ -646,15 +441,14 @@ function DrawerContent(props: DrawerContentProps) {
     <DrawerPortal>
       <BaseDialog.Viewport
         ref={viewportRef}
-        render={(viewportProps, { open, nestedDialogOpen }) => (
+        render={withCloseWatcher((viewportProps, { open }) => (
           <DrawerSurface
             viewportRef={viewportRef}
             viewportProps={viewportProps}
             open={open}
-            isInFront={open && !nestedDialogOpen}
             contentProps={props}
           />
-        )}
+        ))}
       />
     </DrawerPortal>
   );
@@ -664,14 +458,15 @@ function DrawerSurface({
   viewportRef,
   viewportProps: { style: viewportStyle, ...viewportProps },
   open,
-  isInFront,
   contentProps: {
     className,
     children,
     footerVariant = "default",
     showCloseButton = false,
+    closeLabel = "Close",
     level = 5,
     shadowLevel = 5,
+    ref,
     initialFocus,
     ...contentProps
   },
@@ -680,8 +475,6 @@ function DrawerSurface({
   /** What Base UI passes its viewport element, `viewportRef` included. */
   viewportProps: React.ComponentPropsWithRef<"div">;
   open: boolean;
-  /** Open, with no other drawer or dialog opened from it. */
-  isInFront: boolean;
   contentProps: DrawerContentProps;
 }) {
   const {
@@ -698,9 +491,9 @@ function DrawerSurface({
     activeSnapPoint,
     activeSnapPointIndex,
     setActiveSnapPoint,
-    close,
+    setFullIndex,
+    dismiss,
   } = useDrawerContext();
-  useCloseWatcher(isInFront, () => close("close-watcher"));
 
   // Known before anything is measured. The measured offset would arrive after
   // the first style pass, and the popup would animate to it instead of from it.
@@ -710,6 +503,7 @@ function DrawerSurface({
   const isFlush = variant === "default";
   const popupRef = React.useRef<HTMLDivElement>(null);
   const shadeRef = React.useRef<HTMLDivElement>(null);
+  React.useImperativeHandle(ref, () => popupRef.current as HTMLDivElement, []);
 
   const makesRoom = repositionInputs && direction === "bottom";
   const keyboard = useKeyboardInset(makesRoom, open);
@@ -744,11 +538,12 @@ function DrawerSurface({
     wheelSnap,
     isKeyboardOpen: keyboard.height > 0,
     onActiveIndexChange: (index) => setActiveSnapPoint(snapPoints[index]),
-    onDismiss: () => close("swipe"),
+    onFullIndexChange: setFullIndex,
+    onDismiss: dismiss,
     onScrollStateChange: (state) => {
       scrollStateRef.current = state;
       reportOwnState(state);
-      if (!popupRef.current?.hasAttribute(ENTERING)) reportIndent(state);
+      if (!isEntering(popupRef.current)) reportIndent(state);
     },
   });
 
@@ -767,8 +562,15 @@ function DrawerSurface({
   useSlideStart(popupRef, handleSlideStart);
 
   React.useLayoutEffect(() => {
-    if (!isVertical) return countOnPage("sideDrawers");
-  }, [isVertical]);
+    if (isVertical || modal !== true) return;
+    const { documentElement: page } = document;
+    // Another one that is open has already hidden it.
+    if (!("sideDrawers" in page.dataset)) {
+      const scrollbar = window.innerWidth - page.clientWidth;
+      page.style.setProperty("--drawer-scrollbar", `${scrollbar}px`);
+    }
+    return countOnPage("sideDrawers");
+  }, [isVertical, modal]);
   useTouchLock(open && modal === true);
 
   // The viewport is always left-to-right, so the popup restores the page's own
@@ -819,6 +621,7 @@ function DrawerSurface({
         {modal === true && (
           <BaseDialog.Backdrop
             data-slot="drawer-overlay"
+            data-blur={!isIndented || undefined}
             className={cn(
               // Only iOS shows the page behind its bars. Reaching behind Android's
               // address bar blurs its black into the backdrop.
@@ -845,10 +648,9 @@ function DrawerSurface({
         <div
           {...viewportProps}
           data-slot="drawer-viewport"
-          data-keyboard-visible={keyboard.height > 0 || undefined}
           className={cn(
             // No z-index: like Dialog and Sheet, whichever opens last is on top.
-            "group/drawer fixed inset-x-0 outline-hidden",
+            "fixed inset-x-0 outline-hidden",
             modal !== true && "pointer-events-none",
             // Only the swipe axis pans. Dragging across it would pull the
             // browser's toolbar in and resize the page.
@@ -938,7 +740,7 @@ function DrawerSurface({
                     {children}
                     {showCloseButton ? (
                       <DrawerClose
-                        aria-label="Close"
+                        aria-label={closeLabel}
                         className={cn(
                           // In line with the title, and its icon with the
                           // content's edge.
@@ -954,7 +756,7 @@ function DrawerSurface({
                       // swipe the drawer away.
                       dismissible && (
                         <DrawerClose
-                          aria-label="Close"
+                          aria-label={closeLabel}
                           tabIndex={-1}
                           className="sr-only top-0"
                         />
@@ -988,10 +790,10 @@ function DrawerHandle({
     mouseDrag,
     snapPoints,
     activeSnapPointIndex: index,
+    isExpanded,
     setActiveSnapPoint,
   } = useDrawerContext();
   const isResizable = snapPoints.length > 1;
-  const isExpanded = index === snapPoints.length - 1;
   const isVertical = getAxis(direction) === "y";
 
   const defaultProps = {
@@ -1000,6 +802,7 @@ function DrawerHandle({
       "bg-muted-foreground/30 shrink-0 appearance-none rounded-full border-0 p-0 transition-colors",
       // Safari starts selecting text when a finger rests on it before dragging.
       "select-none [-webkit-touch-callout:none]",
+      "forced-colors:bg-[ButtonText] forced-colors:forced-color-adjust-none",
       (isResizable || mouseDrag) && "hover:bg-muted-foreground/50",
       isResizable && "cursor-pointer",
       mouseDrag && "cursor-grab active:cursor-grabbing",
@@ -1007,9 +810,12 @@ function DrawerHandle({
       // The bar is thin, so extend what can be pressed and dragged.
       "after:absolute",
       isVertical
-        ? "relative mx-auto my-3 h-1 w-12 after:-inset-x-6 after:-top-3 after:-bottom-5"
+        ? "relative mx-auto my-3 h-1 w-12 after:-inset-x-6"
         : // Above the body, which would cover it.
           "absolute inset-y-0 z-1 my-auto h-12 w-1 after:-inset-x-2.5 after:-inset-y-6",
+      // Up to the drawer's edge on one side, and further into it on the other.
+      direction === "bottom" && "after:-top-3 after:-bottom-5",
+      direction === "top" && "after:-top-5 after:-bottom-3",
       direction === "right" && "left-2.5",
       direction === "left" && "right-2.5",
       className,

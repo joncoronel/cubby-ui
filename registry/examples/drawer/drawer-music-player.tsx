@@ -5,6 +5,7 @@ import {
   Drawer,
   DrawerContent,
   DrawerHandle,
+  DrawerTitle,
   DrawerTrigger,
   type SnapPoint,
 } from "@/registry/default/drawer/drawer";
@@ -64,6 +65,8 @@ export default function DrawerMusicPlayer() {
           </DrawerTrigger>
           <DrawerContent className="relative">
             <DrawerHandle />
+            {/* Outside both players, since one of them is always inert */}
+            <DrawerTitle className="sr-only">Now playing</DrawerTitle>
 
             {/* Mini Player - sits below the handle, fades out as drawer expands */}
             {/* Whichever player is faded out is also inert */}
@@ -91,6 +94,7 @@ export default function DrawerMusicPlayer() {
                 <Button
                   size="icon"
                   variant="ghost"
+                  aria-label={isPlaying ? "Pause" : "Play"}
                   onClick={() => setIsPlaying(!isPlaying)}
                 >
                   {isPlaying ? (
@@ -131,6 +135,7 @@ export default function DrawerMusicPlayer() {
               {/* Progress Bar */}
               <div className="flex shrink-0 flex-col gap-1">
                 <Slider
+                  getAriaLabel={() => "Position in the song"}
                   value={progress}
                   onValueChange={(value) =>
                     setProgress(Array.isArray(value) ? value : [value])
@@ -149,14 +154,14 @@ export default function DrawerMusicPlayer() {
 
               {/* Playback Controls */}
               <div className="flex shrink-0 items-center justify-center gap-4">
-                <Button size="icon" variant="ghost">
+                <Button size="icon" variant="ghost" aria-label="Shuffle">
                   <HugeiconsIcon
                     icon={ShuffleIcon}
                     className="size-5"
                     strokeWidth={2}
                   />
                 </Button>
-                <Button size="icon" variant="ghost">
+                <Button size="icon" variant="ghost" aria-label="Previous song">
                   <HugeiconsIcon
                     icon={StepBackIcon}
                     className="size-6"
@@ -166,6 +171,7 @@ export default function DrawerMusicPlayer() {
                 <Button
                   size="icon"
                   className="size-14 rounded-full"
+                  aria-label={isPlaying ? "Pause" : "Play"}
                   onClick={() => setIsPlaying(!isPlaying)}
                 >
                   {isPlaying ? (
@@ -182,14 +188,14 @@ export default function DrawerMusicPlayer() {
                     />
                   )}
                 </Button>
-                <Button size="icon" variant="ghost">
+                <Button size="icon" variant="ghost" aria-label="Next song">
                   <HugeiconsIcon
                     icon={StepForwardIcon}
                     className="size-6"
                     strokeWidth={2}
                   />
                 </Button>
-                <Button size="icon" variant="ghost">
+                <Button size="icon" variant="ghost" aria-label="Repeat">
                   <HugeiconsIcon
                     icon={RepeatIcon}
                     className="size-5"

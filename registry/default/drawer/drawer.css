@@ -355,6 +355,25 @@
   }
 }
 
+/* The front drawer changes size in a slide of its own, or right away while something
+ * in it is being animated. The one behind goes along, or the edges drift apart. */
+[data-slot="drawer-content"][data-stacked]:not([data-ending-style]) {
+  &[data-nested-resize="slide"] {
+    transition-duration: 300ms;
+  }
+  &[data-nested-resize="jump"] {
+    transition: none;
+  }
+}
+
+/* With reduced motion, the drawer fades in place. */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="drawer-content"]:is([data-starting-style], [data-ending-style]) {
+    --drawer-shift: 0px;
+    opacity: 0;
+  }
+}
+
 [data-slot="drawer-content"][data-nested-dialog-open]
   > [data-slot="drawer-shade"] {
   opacity: 1;
@@ -591,7 +610,8 @@
       animation-fill-mode: both;
       animation-timeline: --drawer;
     }
-    [data-slot="drawer-overlay"] {
+    /* Without a blur, animating it would still cost as much as one. */
+    [data-slot="drawer-overlay"][data-blur] {
       animation-name: drawer-blur;
       animation-range: calc(var(--drawer-runway) + var(--drawer-blur-start))
         calc(100% - var(--drawer-overscroll));
@@ -798,11 +818,12 @@
   }
 }
 
-/* Side drawers: no page scrollbar (the scroll lock leaves its gutter), so
- * the drawer meets the screen edge. DrawerContent sets the attribute. */
+/* Side drawers: no page scrollbar, so the drawer meets the screen edge. Padding
+ * keeps its space, or the page would get wider. DrawerContent sets both. */
 html[data-side-drawers] {
   overscroll-behavior: none;
   scrollbar-width: none;
+  padding-inline-end: var(--drawer-scrollbar, 0px);
 }
 
 html[data-side-drawers]::-webkit-scrollbar {

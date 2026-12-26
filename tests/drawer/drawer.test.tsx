@@ -21,6 +21,8 @@ import {
   createDrawerHandle,
   type DrawerDirection,
   type DrawerProps,
+  useDrawer,
+  type SnapPoint,
 } from "@/registry/default/drawer/drawer";
 
 // jsdom has no layout, so give the drawer one: a 900px scrollport with a 500px
@@ -170,6 +172,123 @@ describe("Drawer", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("passes its popup to a `ref`, and still uses it itself", async () => {
+    const ref = vi.fn();
+    const { unmount } = render(
+      <Drawer defaultOpen>
+        <DrawerContent ref={ref}>
+          <DrawerTitle>Title</DrawerTitle>
+        </DrawerContent>
+      </Drawer>,
+    );
+    const popup = screen.getByRole("dialog");
+    expect(ref).toHaveBeenLastCalledWith(popup);
+    // It takes the initial focus.
+    await waitFor(() => expect(popup).toHaveFocus());
+    unmount();
+    expect(ref).toHaveBeenLastCalledWith(null);
+  });
+
+  it("opens at the snap points it has by then", () => {
+    const { rerender } = render(<TestDrawer snapPoints={["200px", 1]} />);
+    rerender(<TestDrawer snapPoints={["300px", 1]} />);
+    fireEvent.click(screen.getByText("Open"));
+    expect(getVisible()).toBe(300);
+  });
+
+  it("stays at its snap point when another one ends up in the same place", () => {
+    const onSnap = vi.fn();
+    render(
+      <TestDrawer
+        defaultOpen
+        snapPoints={["800px", 1]}
+        defaultSnapPoint={1}
+        onActiveSnapPointChange={onSnap}
+      />,
+    );
+    swipeTo(DRAWER);
+    expect(onSnap).not.toHaveBeenCalled();
+  });
+
+  it("counts as expanded at a lower snap point that is just as far open", () => {
+    function State(): string {
+      return useDrawer().isExpanded ? "Expanded" : "Partly open";
+    }
+    const renderAt = (snapPoint: SnapPoint): void => {
+      const { unmount } = render(
+        <Drawer defaultOpen snapPoints={[snapPoint, 1]}>
+          <DrawerContent>
+            <DrawerTitle>Title</DrawerTitle>
+            <State />
+          </DrawerContent>
+        </Drawer>,
+      );
+      screen.getByText(snapPoint === "800px" ? "Expanded" : "Partly open");
+      unmount();
+    };
+    renderAt("800px");
+    renderAt("400px");
+  });
+
+  it("moves to a snap point that was set while a finger was down", () => {
+    const touch = (type: "touchStart" | "touchEnd", target: Element): void => {
+      const touches = [{ identifier: 0, target }];
+      fireEvent[type](target, {
+        touches: type === "touchStart" ? touches : [],
+      });
+    };
+    const { rerender } = render(
+      <TestDrawer defaultOpen snapPoints={[0.4, 1]} activeSnapPoint={0.4} />,
+    );
+    const title = screen.getByText("Title");
+    const scrollTo = vi.fn();
+    getViewport().scrollTo = scrollTo;
+
+    touch("touchStart", title);
+    rerender(
+      <TestDrawer defaultOpen snapPoints={[0.4, 1]} activeSnapPoint={1} />,
+    );
+    expect(scrollTo).not.toHaveBeenCalled();
+    // Gone before the finger is lifted, so the drawer itself hears nothing of that.
+    title.remove();
+    touch("touchEnd", title);
+    expect(scrollTo).toHaveBeenCalledWith(
+      expect.objectContaining({ top: getRunway() + DRAWER }),
+    );
+  });
+
+  it("opens far enough to show what Tab moves to", async () => {
+    const onSnap = vi.fn();
+    render(
+      <TestDrawer
+        defaultOpen
+        snapPoints={[0.4, 1]}
+        onActiveSnapPointChange={onSnap}
+      />,
+    );
+    const button = screen.getByText("Done");
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 280, 100, 40),
+    );
+    act(() => button.focus());
+    await new Promise(requestAnimationFrame);
+    expect(onSnap).not.toHaveBeenCalled();
+
+    act(() => button.blur());
+    fireEvent.keyDown(document.body, { key: "Tab" });
+    act(() => button.focus());
+    await waitFor(() => expect(onSnap).toHaveBeenCalledWith(1));
+  });
+
+  it("only hides the page's scrollbar for a modal side drawer", () => {
+    const { dataset } = document.documentElement;
+    const { unmount } = render(<TestDrawer defaultOpen direction="right" />);
+    expect(dataset.sideDrawers).toBe("1");
+    unmount();
+    render(<TestDrawer defaultOpen direction="right" modal={false} />);
+    expect(dataset.sideDrawers).toBeUndefined();
+  });
+
   it("closes the front drawer with Android's back button", async () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Android");
     const watchers = new Set<EventTarget>();
@@ -208,13 +327,14 @@ describe("Drawer", () => {
 
     // It refuses to close, and then lets the browser go back until the next tap.
     goBack();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(watchers.size).toBe(0);
     fireEvent.pointerUp(document.body);
     goBack();
     expect(onNestedOpenChange).toHaveBeenCalledTimes(2);
     expect(onNestedOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: "close-watcher" }),
+      expect.objectContaining({ reason: "escape-key" }),
     );
     expect(onOpenChange).not.toHaveBeenCalled();
 
@@ -684,6 +804,10 @@ describe("Drawer", () => {
     expect(press("Home")).toBe(false);
     expect(press("ArrowUp")).toBe(false);
     expect(press("a")).toBe(true);
+    const shiftKey = true;
+    expect(
+      fireEvent.keyDown(screen.getByRole("dialog"), { key: "End", shiftKey }),
+    ).toBe(true);
   });
 
   describe("wheel", () => {
@@ -767,6 +891,58 @@ describe("Drawer", () => {
       expect(target).toBeUndefined();
     });
 
+    /** Moves the clock that wheel events are timed by. */
+    function wheelAfter(pause: number, deltaY: number, target?: Element): void {
+      const event = new WheelEvent("wheel", {
+        deltaY,
+        bubbles: true,
+        cancelable: true,
+      });
+      wheelTime += pause;
+      Object.defineProperty(event, "timeStamp", { value: wheelTime });
+      fireEvent(target ?? screen.getByRole("dialog"), event);
+    }
+    let wheelTime = 0;
+
+    it("takes one step per swipe, and doesn't close with the rest of it", () => {
+      const onSnap = vi.fn();
+      const onOpenChange = vi.fn();
+      // Without a smooth scroll that would keep it from going on.
+      vi.stubGlobal("matchMedia", () => ({ matches: true }));
+      render(
+        <TestDrawer
+          defaultOpen
+          snapPoints={[0.3, 0.6, 1]}
+          defaultSnapPoint={1}
+          onActiveSnapPointChange={onSnap}
+          onOpenChange={onOpenChange}
+        />,
+      );
+      for (let i = 0; i < 5; i++) wheelAfter(i === 0 ? 1000 : 16, -50);
+      expect(onSnap.mock.calls).toEqual([[0.6]]);
+      for (let i = 0; i < 5; i++) wheelAfter(i === 0 ? 200 : 16, -50);
+      expect(onSnap.mock.calls).toEqual([[0.6], [0.3]]);
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("doesn't close right after a slow wheel scrolled the content", () => {
+      const target = getWheelTarget({}, () => {
+        const content = document.createElement("div");
+        content.style.overflowY = "auto";
+        vi.spyOn(content, "clientHeight", "get").mockReturnValue(100);
+        vi.spyOn(content, "scrollHeight", "get").mockReturnValue(300);
+        screen.getByRole("dialog").append(content);
+        content.scrollTop = 50;
+        wheelAfter(1000, -100, content);
+        content.scrollTop = 0;
+        wheelAfter(300, -100, content);
+        wheelAfter(300, -100, content);
+        expect(getViewport().scrollTo).not.toHaveBeenCalled();
+        wheelAfter(700, -100, content);
+      });
+      expect(target).toBe(0);
+    });
+
     it("closes with one step of a mouse that scrolls by lines", () => {
       const target = getWheelTarget({}, () =>
         fireEvent.wheel(screen.getByRole("dialog"), {
@@ -804,6 +980,33 @@ describe("Drawer", () => {
 });
 
 describe("nested drawers", () => {
+  it("stay in front of their parent until the last one is closed", async () => {
+    render(
+      <Drawer defaultOpen>
+        <DrawerContent>
+          <DrawerTitle>Parent</DrawerTitle>
+          <TestDrawer defaultOpen />
+          <Drawer defaultOpen>
+            <DrawerContent>
+              <DrawerTitle>Second</DrawerTitle>
+              <DrawerClose>Close second</DrawerClose>
+            </DrawerContent>
+          </Drawer>
+        </DrawerContent>
+      </Drawer>,
+    );
+    const parent = screen
+      .getByText("Parent")
+      .closest("[data-slot=drawer-content]");
+    await waitFor(() => expect(parent).toHaveAttribute("data-stacked"));
+    fireEvent.click(screen.getByText("Close second"));
+    await waitFor(() => expect(screen.queryByText("Second")).toBeNull());
+    expect(parent).toHaveAttribute("data-stacked");
+
+    fireEvent.click(screen.getByText("Done"));
+    await waitFor(() => expect(parent).not.toHaveAttribute("data-stacked"));
+  });
+
   it("makes way for a new drawer only once that slides in", async () => {
     render(
       <Drawer defaultOpen>

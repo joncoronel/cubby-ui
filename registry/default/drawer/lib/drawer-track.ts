@@ -131,3 +131,45 @@ export function holdTransitions(
     }
   });
 }
+
+/** What currently follows a drawer. */
+export interface Follower {
+  track: unknown;
+  animations: Animation[];
+}
+
+/**
+ * Restyles elements that follow a drawer. The order matters: Chrome and Safari would
+ * otherwise jump, or leave out transitions that start or carry on here.
+ */
+export function updateFollower(
+  follower: Follower,
+  elements: Element[],
+  {
+    track,
+    isNewTrack = follower.track !== track,
+    prepare,
+    follow,
+    apply,
+  }: {
+    /** Null once nothing moves anymore, so that transitions take over. */
+    track: unknown;
+    isNewTrack?: boolean;
+    /** Changes what the transitions depend on. */
+    prepare: () => void;
+    /** Ties the elements to the new track. */
+    follow: () => Animation[];
+    /** Styles the elements for the current state. */
+    apply: () => void;
+  },
+): void {
+  if (isNewTrack) unfollowTrack(follower.animations);
+  const before = track ? null : getTransitions(elements);
+  prepare();
+  if (isNewTrack) {
+    follower.track = track;
+    follower.animations = follow();
+  }
+  apply();
+  if (before) holdTransitions(elements, before);
+}

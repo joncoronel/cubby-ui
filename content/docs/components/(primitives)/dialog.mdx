@@ -126,7 +126,7 @@ Base UI handles the dialog role, labelling, focus trapping, and Escape. One thin
 
 The close button sits at the top of the card, so under `scroll="outside"` it scrolls out of view on a tall dialog. Escape still closes it. Give a long dialog a footer close action, or see [Persistent Close Button](#persistent-close-button) for one that stays on screen.
 
-On Android, the back button or gesture closes the dialog instead of leaving the page, where the browser supports it. It works like Escape: with several open, only the front one closes. In `onOpenChange` it arrives with the reason `imperative-action`. If you keep the dialog open with `eventDetails.cancel()`, pressing back again leaves the page, unless something was tapped in between.
+On Android, the back button or gesture closes the dialog instead of leaving the page, where the browser supports it. It does the same as Escape: whatever opened last closes first, like a select inside, and `onOpenChange` gets the reason `escape-key`. If you keep the dialog open with `eventDetails.cancel()`, pressing back again leaves the page, unless something was tapped in between.
 
 ## API Reference
 

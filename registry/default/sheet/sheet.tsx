@@ -1,14 +1,11 @@
 "use client";
 
 import * as React from "react";
-import {
-  Dialog as BaseSheet,
-  type DialogRootActions,
-} from "@base-ui/react/dialog";
+import { Dialog as BaseSheet } from "@base-ui/react/dialog";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Button } from "@/registry/default/button/button";
-import { useCloseWatcher } from "@/registry/default/hooks/use-close-watcher";
+import { withCloseWatcher } from "@/registry/default/hooks/use-close-watcher";
 import {
   INNER_EDGE_FROM_ATTACH_SIDE,
   elevatedSurface,
@@ -109,7 +106,6 @@ const sheetContentVariants = cva(
 
 interface SheetConfigContextValue {
   modal: boolean | "trap-focus";
-  actionsRef?: React.RefObject<DialogRootActions | null>;
 }
 
 const SheetConfigContext = React.createContext<SheetConfigContextValue>({
@@ -119,20 +115,13 @@ const SheetConfigContext = React.createContext<SheetConfigContextValue>({
 function Sheet<Payload>({
   modal = true,
   disablePointerDismissal,
-  actionsRef: actionsRefProp,
   ...props
 }: BaseSheet.Root.Props<Payload>) {
-  const ownActionsRef = React.useRef<DialogRootActions | null>(null);
-  const actionsRef = actionsRefProp ?? ownActionsRef;
-  const configValue = React.useMemo(
-    () => ({ modal, actionsRef }),
-    [modal, actionsRef],
-  );
+  const configValue = React.useMemo(() => ({ modal }), [modal]);
   return (
     <SheetConfigContext.Provider value={configValue}>
       <BaseSheet.Root
         modal={modal}
-        actionsRef={actionsRef}
         disablePointerDismissal={disablePointerDismissal ?? modal !== true}
         {...props}
       />
@@ -168,26 +157,15 @@ function SheetBackdrop({ className, ...props }: BaseSheet.Backdrop.Props) {
   );
 }
 
-/** Closes the sheet in front with Android's back button. */
-function SheetViewportFrame({
-  isInFront,
+function SheetViewport({
+  className,
+  render,
   ...props
-}: React.ComponentPropsWithRef<"div"> & { isInFront: boolean }) {
-  const { actionsRef } = React.useContext(SheetConfigContext);
-  useCloseWatcher(isInFront, () => actionsRef?.current?.close());
-  return <div {...props} />;
-}
-
-function SheetViewport({ className, ...props }: BaseSheet.Viewport.Props) {
+}: BaseSheet.Viewport.Props) {
   return (
     <BaseSheet.Viewport
       data-slot="sheet-viewport"
-      render={(viewportProps, { open, nestedDialogOpen }) => (
-        <SheetViewportFrame
-          {...viewportProps}
-          isInFront={open && !nestedDialogOpen}
-        />
-      )}
+      render={withCloseWatcher(render)}
       className={cn("fixed inset-0 overflow-hidden", className)}
       {...props}
     />

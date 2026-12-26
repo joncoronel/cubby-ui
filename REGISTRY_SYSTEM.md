@@ -78,21 +78,31 @@ Multi-file components (with internal hooks/lib directories) use **relative impor
 # Source structure
 registry/default/drawer/
 ├── drawer.tsx
+├── drawer-indent.tsx
+├── drawer-stack.tsx
 ├── drawer.css
 ├── hooks/
+│   ├── use-drawer-bodies.ts
 │   ├── use-drawer-scroll.ts
-│   └── use-keyboard-inset.ts
+│   ├── use-keyboard-inset.ts
+│   └── use-safari-keyboard.ts
 └── lib/
+    ├── drawer-track.ts
     └── drawer-utils.ts
 
 # Installed structure (via shadcn CLI)
 components/ui/cubby-ui/drawer/
 ├── drawer.tsx
+├── drawer-indent.tsx
+├── drawer-stack.tsx
 ├── drawer.css
 ├── hooks/
+│   ├── use-drawer-bodies.ts
 │   ├── use-drawer-scroll.ts
-│   └── use-keyboard-inset.ts
+│   ├── use-keyboard-inset.ts
+│   └── use-safari-keyboard.ts
 └── lib/
+    ├── drawer-track.ts
     └── drawer-utils.ts
 ```
 

@@ -3,12 +3,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import type { DrawerScrollState } from "./hooks/use-drawer-scroll";
-import {
-  followTrack,
-  getTransitions,
-  holdTransitions,
-  unfollowTrack,
-} from "./lib/drawer-track";
+import { followTrack, updateFollower, type Follower } from "./lib/drawer-track";
 import type { DrawerDirection } from "./lib/drawer-utils";
 
 type IndentState = Pick<DrawerScrollState, "expansion" | "track"> & {
@@ -33,22 +28,18 @@ function DrawerIndent({
   className,
   children,
   ...props
-}: Omit<React.ComponentProps<"div">, "ref">) {
+}: React.ComponentProps<"div">) {
   const rootRef = React.useRef<HTMLDivElement>(null);
   const sheetRef = React.useRef<HTMLDivElement>(null);
-  const pageRef = React.useRef<HTMLDivElement>(null);
   const statesRef = React.useRef(new Map<string, IndentState>());
-  const followRef = React.useRef<{
-    track: IndentState["track"];
-    animations: Animation[];
-  }>({ track: null, animations: [] });
+  const followerRef = React.useRef<Follower>({ track: null, animations: [] });
 
   const directionRef = React.useRef<DrawerDirection>("bottom");
 
   /** Keeps to the part of the page on screen, however far that is scrolled. */
   const measure = React.useCallback((): void => {
     const root = rootRef.current;
-    const page = pageRef.current;
+    const page = sheetRef.current?.firstElementChild;
     if (!root || !page) return;
     const { top: y, bottom: end, width, height } = root.getBoundingClientRect();
     const top = Math.max(0, -y);
@@ -107,10 +98,6 @@ function DrawerIndent({
       const isActive = root.hasAttribute("data-active");
       // The page has no styles to follow with until it's active.
       const track = sunk > 0 || isActive ? (moving?.track ?? null) : null;
-      const follow = followRef.current;
-      const isNewTrack = follow.track !== track;
-      if (isNewTrack) unfollowTrack(follow.animations);
-      root.toggleAttribute("data-moving", moving !== undefined);
 
       if (sunk > 0 && !isActive) {
         directionRef.current = state?.direction ?? directionRef.current;
@@ -120,34 +107,32 @@ function DrawerIndent({
         sheet.getBoundingClientRect();
       }
 
-      const pieces = root.querySelectorAll<HTMLElement>(
-        ":scope > :is([data-slot=drawer-indent-edge], [data-slot=drawer-indent-corner])",
-      );
-      const scaled = [sheet, ...pieces];
+      // The page, and the pieces that cover its edges and corners.
+      const [, ...scaled] = Array.from(root.children) as HTMLElement[];
       // On each of them, since WebKit misses changes to a value they inherit.
       const sink = (value: number): void => {
         for (const element of scaled) {
           element.style.setProperty("--drawer-sunk", `${value}`);
         }
       };
-      if (isNewTrack) {
-        const others = all
-          .filter((other) => other !== moving)
-          .map(({ expansion }) => expansion);
-        followRef.current = {
-          track,
-          animations: track
-            ? followTrack(
-                track,
-                scaled.map((element) => [element, ["scale"]]),
-                ({ expansion }) => sink(Math.max(expansion, ...others)),
-              )
-            : [],
-        };
-      }
-      const before = track ? null : getTransitions(scaled);
-      sink(sunk);
-      if (before) holdTransitions(scaled, before);
+      updateFollower(followerRef.current, scaled, {
+        track,
+        prepare: () => {
+          root.toggleAttribute("data-moving", moving !== undefined);
+        },
+        follow: () => {
+          if (!track) return [];
+          const others = all
+            .filter((other) => other !== moving)
+            .map(({ expansion }) => expansion);
+          return followTrack(
+            track,
+            scaled.map((element) => [element, ["scale"]]),
+            ({ expansion }) => sink(Math.max(expansion, ...others)),
+          );
+        },
+        apply: () => sink(sunk),
+      });
 
       if (sunk > 0 || !isActive) return;
       // Anything `position: fixed` in the page follows the page while this is
@@ -166,8 +151,12 @@ function DrawerIndent({
   );
 
   React.useEffect(() => {
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    // Only while it shows: these styles reach everything in the page.
+    const handleResize = (): void => {
+      if (rootRef.current?.hasAttribute("data-active")) measure();
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, [measure]);
 
   return (
@@ -185,7 +174,6 @@ function DrawerIndent({
         >
           <div
             {...props}
-            ref={pageRef}
             data-slot="drawer-indent-page"
             className={cn("bg-background relative", className)}
           >

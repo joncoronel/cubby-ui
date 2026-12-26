@@ -1,6 +1,20 @@
-import * as React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -9,9 +23,18 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogPortal,
   DialogTitle,
+  DialogViewport,
 } from "@/registry/default/dialog/dialog";
 import { useCloseWatcher } from "@/registry/default/hooks/use-close-watcher";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/registry/default/select/select";
 import {
   Sheet,
   SheetContent,
@@ -52,65 +75,74 @@ afterEach(() => {
 });
 
 describe("useCloseWatcher", () => {
-  function Watcher({
-    active = true,
-    onClose,
-  }: {
-    active?: boolean;
-    onClose: () => void;
-  }) {
-    useCloseWatcher(active, onClose);
+  function Watcher({ active = true }: { active?: boolean }) {
+    useCloseWatcher(active);
     return null;
   }
 
+  /** Stands for popups that close with Escape one by one, or refuse to. */
+  function openPopups(count: number, closes: boolean): () => number {
+    const popups = Array.from({ length: count }, () => {
+      const popup = document.createElement("div");
+      popup.dataset.open = "";
+      document.body.append(popup);
+      return popup;
+    });
+    const listener = vi.fn((event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      if (closes) popups.pop()?.remove();
+    });
+    document.addEventListener("keydown", listener);
+    onTestFinished(() => {
+      document.removeEventListener("keydown", listener);
+      popups.forEach((popup) => popup.remove());
+    });
+    return () => listener.mock.calls.length;
+  }
+
   it("only watches while active", () => {
-    const onClose = vi.fn();
-    const { rerender, unmount } = render(
-      <Watcher active={false} onClose={onClose} />,
-    );
+    const { rerender, unmount } = render(<Watcher active={false} />);
     expect(watchers.size).toBe(0);
 
-    rerender(<Watcher onClose={onClose} />);
+    rerender(<Watcher />);
     expect(watchers.size).toBe(1);
 
     unmount();
     expect(watchers.size).toBe(0);
-    expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("calls the latest callback without starting over", () => {
-    const first = vi.fn();
-    const second = vi.fn();
-    const { rerender } = render(<Watcher onClose={first} />);
-    const [watcher] = watchers;
-    rerender(<Watcher onClose={second} />);
-    expect([...watchers]).toEqual([watcher]);
-
+  it("presses Escape, and watches again once something closed", async () => {
+    const getPressCount = openPopups(2, true);
+    render(<Watcher />);
     goBack();
-    expect(first).not.toHaveBeenCalled();
-    expect(second).toHaveBeenCalledTimes(1);
+    expect(getPressCount()).toBe(1);
+    await waitFor(() => expect(watchers.size).toBe(1));
+    goBack();
+    expect(getPressCount()).toBe(2);
   });
 
-  it("lets the browser go back until the next tap once it was used", () => {
-    const onClose = vi.fn();
-    render(<Watcher onClose={onClose} />);
+  it("lets the browser go back until the next tap if nothing closed", async () => {
+    const getPressCount = openPopups(1, false);
+    render(<Watcher />);
     goBack();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(watchers.size).toBe(0);
 
     fireEvent.pointerUp(document.body);
     goBack();
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(getPressCount()).toBe(2);
   });
 
   it("stays out of the way outside of Android", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Windows NT 10.0");
-    render(<Watcher onClose={vi.fn()} />);
+    render(<Watcher />);
     expect(watchers.size).toBe(0);
   });
 
   it("does nothing in browsers without CloseWatcher", () => {
     vi.stubGlobal("CloseWatcher", undefined);
-    expect(() => render(<Watcher onClose={vi.fn()} />)).not.toThrow();
+    expect(() => render(<Watcher />)).not.toThrow();
   });
 });
 
@@ -139,8 +171,24 @@ describe("Android's back button", () => {
 
     goBack();
     expect(onOpenChange).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: "escape-key" }),
+    );
     expect(screen.queryByRole(role)).toBeNull();
+    expect(watchers.size).toBe(0);
+  });
+
+  it("doesn't trap the back button in a dialog that ignores it", async () => {
+    render(
+      <Dialog open onOpenChange={() => {}}>
+        <DialogContent>
+          <DialogTitle>Title</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+    goBack();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(watchers.size).toBe(0);
   });
 
@@ -160,26 +208,49 @@ describe("Android's back button", () => {
     },
   );
 
-  it.each(kinds)(
-    "uses the `actionsRef` given to a %s",
-    (_, Root, Content, Title, role) => {
-      const actionsRef = React.createRef<{
-        close: () => void;
-        unmount: () => void;
-      }>();
-      render(
-        <Root defaultOpen actionsRef={actionsRef}>
-          <Content>
-            <Title>Title</Title>
-          </Content>
-        </Root>,
-      );
-      expect(actionsRef.current).not.toBeNull();
+  it("closes a select before the dialog it's in", async () => {
+    render(
+      <Dialog defaultOpen>
+        <DialogContent>
+          <DialogTitle>Title</DialogTitle>
+          <Select defaultOpen>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="One">One</SelectItem>
+              <SelectItem value="Two">Two</SelectItem>
+            </SelectContent>
+          </Select>
+        </DialogContent>
+      </Dialog>,
+    );
+    const isOpen = (role: string): boolean =>
+      screen.queryByRole(role, { hidden: true }) !== null;
+    await waitFor(() => expect(isOpen("listbox")).toBe(true));
 
-      goBack();
-      expect(screen.queryByRole(role)).toBeNull();
-    },
-  );
+    goBack();
+    await waitFor(() => expect(isOpen("listbox")).toBe(false));
+    expect(isOpen("dialog")).toBe(true);
+
+    goBack();
+    expect(isOpen("dialog")).toBe(false);
+  });
+
+  it("works with a viewport rendered as something else", () => {
+    render(
+      <Dialog defaultOpen>
+        <DialogPortal>
+          <DialogViewport render={<section data-testid="viewport" />}>
+            <BaseDialog.Popup>Content</BaseDialog.Popup>
+          </DialogViewport>
+        </DialogPortal>
+      </Dialog>,
+    );
+    expect(screen.getByTestId("viewport").tagName).toBe("SECTION");
+    goBack();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 
   it("closes different kinds one at a time, front to back", () => {
     render(

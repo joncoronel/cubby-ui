@@ -1019,7 +1019,7 @@ function getTargetPath(
         // Shared hook: registry/default/hooks/use-fuzzy-filter.ts → hooks/cubby-ui/use-fuzzy-filter.ts
         return `hooks/cubby-ui/${relativePath}`;
       }
-      // Component-internal hook: registry/default/drawer/hooks/use-scroll-snap.ts → components/ui/cubby-ui/drawer/hooks/use-scroll-snap.ts
+      // Component-internal hook: registry/default/drawer/hooks/use-drawer-scroll.ts → components/ui/cubby-ui/drawer/hooks/use-drawer-scroll.ts
       // Keep the hooks/ prefix and co-locate with component
       return `components/ui/cubby-ui/${componentOrDir}/${relativePath}`;
 

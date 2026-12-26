@@ -406,19 +406,31 @@ const drawerContentVariants = cva(
   },
 );
 
-// iOS 26 Safari: Fixed elements for nav bar color detection (must be within 3px of edge, ≥80% wide, ≥3px tall)
-const SafariNavColorDetectors = (
-  <>
-    <div
-      aria-hidden="true"
-      className="bg-popover pointer-events-none fixed inset-x-0 bottom-0 hidden h-10 bg-clip-text [@supports(-webkit-touch-callout:none)]:block"
-    />
-    <div
-      aria-hidden="true"
-      className="bg-popover pointer-events-none fixed inset-x-0 top-0 hidden h-10 bg-clip-text [@supports(-webkit-touch-callout:none)]:block"
-    />
-  </>
-);
+/**
+ * Safari on iOS 26+ colors its bars after a fixed element at that edge (within
+ * 3px of it, ≥80% wide, ≥3px tall). Only for a bar that the drawer touches, or
+ * it would stand out above the dimmed page.
+ */
+function SafariBarColor({ direction }: { direction: DrawerDirection }) {
+  const isVertical = getAxis(direction) === "y";
+
+  return (["top", "bottom"] as const).map(
+    (edge) =>
+      (!isVertical || direction === edge) && (
+        <div
+          key={edge}
+          aria-hidden
+          data-slot="drawer-bar-color"
+          className={cn(
+            "bg-popover pointer-events-none fixed inset-x-0 hidden h-10 bg-clip-text supports-[-webkit-touch-callout:none]:block",
+            edge === "top" ? "top-0" : "bottom-0",
+            // Side drawers are only as wide as the screen on phones.
+            !isVertical && "sm:hidden",
+          )}
+        />
+      ),
+  );
+}
 
 interface DrawerContentProps extends BaseDialog.Popup.Props {
   footerVariant?: "default" | "inset";
@@ -764,7 +776,7 @@ function DrawerSurface({
             <div data-slot="drawer-overscroll" />
           </div>
         </div>
-        {SafariNavColorDetectors}
+        {isFlush && <SafariBarColor direction={direction} />}
       </div>
     </DrawerStackContext.Provider>
   );

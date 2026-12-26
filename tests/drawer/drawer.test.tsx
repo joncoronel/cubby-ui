@@ -223,6 +223,92 @@ describe("Drawer", () => {
     await waitFor(() => expect(watchers.size).toBe(0));
   });
 
+  describe("in Firefox on Android", () => {
+    beforeEach(() => {
+      vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+        "Mozilla/5.0 (Android 17; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0",
+      );
+    });
+    const getLocks = (): string | undefined =>
+      document.documentElement.dataset.touchLocks;
+
+    it("only locks the page to touch until a text field gets focus", () => {
+      const { rerender } = render(
+        <Drawer open>
+          <DrawerContent>
+            <button>Button</button>
+            <input aria-label="Name" />
+          </DrawerContent>
+        </Drawer>,
+      );
+      expect(getLocks()).toBe("1");
+      act(() => screen.getByText("Button").focus());
+      expect(getLocks()).toBe("1");
+      act(() => screen.getByLabelText("Name").focus());
+      expect(getLocks()).toBeUndefined();
+
+      rerender(<TestDrawer open={false} />);
+      expect(getLocks()).toBeUndefined();
+    });
+
+    it("counts nested drawers, and leaves non-modal ones out", () => {
+      vi.useFakeTimers();
+      const { unmount } = render(
+        <Drawer defaultOpen>
+          <DrawerContent>
+            <TestDrawer defaultOpen />
+            <TestDrawer defaultOpen modal={false} />
+          </DrawerContent>
+        </Drawer>,
+      );
+      expect(getLocks()).toBe("2");
+
+      // Until Base UI has unlocked the page.
+      unmount();
+      act(() => void vi.advanceTimersByTime(20));
+      expect(document.body.style.overflow).not.toBe("hidden");
+      expect(getLocks()).toBe("2");
+      act(() => void vi.advanceTimersByTime(200));
+      expect(getLocks()).toBeUndefined();
+      vi.useRealTimers();
+    });
+
+    it("goes back to its snap point without a `scrollend`", () => {
+      vi.useFakeTimers();
+      render(<TestDrawer defaultOpen />);
+      act(() => void vi.advanceTimersByTime(1000));
+      const touch = { touches: [{ clientX: 0, clientY: 0 }] };
+      fireEvent.touchStart(getViewport(), touch);
+      dragTo(DRAWER + 80);
+      fireEvent.touchEnd(getViewport(), { touches: [] });
+      act(() => void vi.advanceTimersByTime(1000));
+      expect(getVisible()).toBe(DRAWER);
+      vi.useRealTimers();
+    });
+  });
+
+  it("measures its track again when Firefox sized it for an old padding", () => {
+    const types: string[] = [];
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        if (getSlot(this) === "drawer-viewport") {
+          types.push(this.style.containerType);
+        }
+        return getSlot(this) === "drawer-slot" ? drawerSize : 0;
+      },
+    );
+    const { unmount } = render(<TestDrawer defaultOpen />);
+    expect(types).not.toContain("normal");
+    unmount();
+
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
+      VIEWPORT - 300,
+    );
+    render(<TestDrawer defaultOpen />);
+    expect(types).toContain("normal");
+    expect(getViewport().style.containerType).toBe("");
+  });
+
   it("has room to keep moving once it's off screen", () => {
     const { rerender } = render(<TestDrawer defaultOpen />);
     expect(getRunway()).toBeGreaterThan(0);

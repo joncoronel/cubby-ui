@@ -808,3 +808,12 @@ html[data-side-drawers] {
 html[data-side-drawers]::-webkit-scrollbar {
   display: none !important;
 }
+
+/* Once the page can't scroll, Firefox on Android brings its URL bar back, and
+ * leaves out the first half of the drawer's way while that slides in. So the page
+ * stays scrollable there, just not by touch. Lists in a drawer still scroll. */
+html[data-touch-locks],
+html[data-touch-locks] > body {
+  overflow-y: visible !important;
+  touch-action: pinch-zoom !important;
+}

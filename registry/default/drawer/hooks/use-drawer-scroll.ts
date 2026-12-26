@@ -12,6 +12,7 @@ import {
   TYPING_SELECTOR,
   type Axis,
   type DrawerDirection,
+  isMobileFirefox,
   isMobileSafari,
 } from "../lib/drawer-utils";
 
@@ -196,6 +197,18 @@ function createTrack(
 /** How far the keyboard lifts a bottom drawer. */
 function getLift({ viewport, start }: Geometry): number {
   return viewport - start;
+}
+
+/**
+ * Firefox sizes the drawer's track with the padding from before it last changed. The
+ * track would be off by the height of the keyboard, and the drawer out of place.
+ */
+function refreshTrack(viewport: HTMLElement, height: number): void {
+  const padding = parseFloat(getComputedStyle(viewport).paddingBottom) || 0;
+  if (Math.abs(viewport.clientHeight - padding - height) <= 1) return;
+  viewport.style.containerType = "normal";
+  void viewport.offsetHeight;
+  viewport.style.containerType = "";
 }
 
 interface BodyScroller {
@@ -586,6 +599,9 @@ export function useDrawerScroll(
     );
 
     // Read after the runway is set, since it moves bottom and right drawers.
+    if (axis === "y" && !inverted) {
+      refreshTrack(viewport, slot.offsetTop - runway);
+    }
     const offset = axis === "y" ? slot.offsetTop : slot.offsetLeft;
     const start = inverted ? offset : offset - runway;
     const closed = inverted ? start + size : runway;
@@ -1085,7 +1101,10 @@ export function useDrawerScroll(
     const release = (): void => {
       gesture.held = false;
       updateResting();
-      const shouldSettle = gesture.settleOnRelease;
+      // When a swipe goes over from the content to the drawer, Firefox only sends
+      // the content a `scrollend`, and leaves the drawer wherever it is.
+      const shouldSettle =
+        gesture.settleOnRelease || (gesture.moving && isMobileFirefox());
       gesture.settleOnRelease = false;
       const end = geometryRef.current?.snaps.at(-1);
       if (gesture.stretched && end !== undefined) {

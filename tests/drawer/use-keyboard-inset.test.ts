@@ -271,4 +271,17 @@ describe("useKeyboardInset", () => {
     resizeTo({ visual: 727 });
     expect(result.current).toEqual({ height: 344, room: 383, inset: 344 });
   });
+
+  it("waits for Firefox to pan the page after the keyboard opened", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Android 17; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0",
+    );
+    const { result } = renderHook(() => useKeyboardInset(true, true));
+    step({ visual: 410 });
+    expect(result.current.height).toBe(0);
+
+    // The page moved up by all of it, so there's nothing left to lift.
+    resizeTo({ visual: 410, offsetTop: 317 });
+    expect(result.current).toEqual({ height: 317, room: 410, inset: 0 });
+  });
 });

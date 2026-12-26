@@ -1,7 +1,7 @@
 import * as React from "react";
 import { flushSync } from "react-dom";
 
-import { TYPING_SELECTOR } from "../lib/drawer-utils";
+import { isMobileFirefox, TYPING_SELECTOR } from "../lib/drawer-utils";
 
 /** Smaller differences are the browser's own bars, not a keyboard. */
 const MIN_KEYBOARD_HEIGHT = 100;
@@ -168,11 +168,13 @@ export function useKeyboardInset(
     };
 
     // Everywhere else the browser can pan the page in small steps while the keyboard
-    // opens, and following each one would throw the drawer around.
+    // opens, and following each one would throw the drawer around. Firefox starts to
+    // pan a moment after the keyboard, so even without a pan it has to wait.
     let timer: ReturnType<typeof setTimeout>;
     const handleChange = (): void => {
       clearTimeout(timer);
-      if (probe || visualViewport.offsetTop < 1) update();
+      const isStill = visualViewport.offsetTop < 1 && !isMobileFirefox();
+      if (probe || isStill) update();
       else timer = setTimeout(update, SETTLE_DELAY);
     };
 

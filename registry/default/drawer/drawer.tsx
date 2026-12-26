@@ -47,7 +47,9 @@ import {
   findSnapPointIndex,
   getAxis,
   isInverted,
+  isMobileFirefox,
   snapPointToLength,
+  TYPING_SELECTOR,
   type DrawerDirection,
   type SnapPoint,
 } from "./lib/drawer-utils";
@@ -513,6 +515,49 @@ function useSlideStart(
   }, [popupRef, onSlideStart]);
 }
 
+/**
+ * Counts on <html> how many drawers need some of the rules at the end of `drawer.css`.
+ * An `html:has()` would re-check <html> on every DOM change. Returns how to undo it.
+ */
+function countOnPage(name: "sideDrawers" | "touchLocks"): () => void {
+  const { dataset } = document.documentElement;
+  dataset[name] = String(Number(dataset[name] ?? 0) + 1);
+  return () => {
+    const count = Number(dataset[name] ?? 1) - 1;
+    if (count > 0) dataset[name] = String(count);
+    else delete dataset[name];
+  };
+}
+
+const UNLOCK_DELAY = 100;
+
+/**
+ * Keeps Firefox on Android from bringing its URL bar back when a drawer opens (see
+ * `drawer.css`). Once a text field gets focus, the page is locked as usual: Firefox
+ * would scroll it to the field, and the bar comes back along with the keyboard anyway.
+ */
+function useTouchLock(enabled: boolean): void {
+  React.useLayoutEffect(() => {
+    if (!enabled || !isMobileFirefox()) return;
+    let release: (() => void) | null = countOnPage("touchLocks");
+    const handleFocusIn = (event: FocusEvent): void => {
+      const { target } = event;
+      if (!(target instanceof Element) || !target.matches(TYPING_SELECTOR)) {
+        return;
+      }
+      release?.();
+      release = null;
+    };
+    document.addEventListener("focusin", handleFocusIn);
+    return () => {
+      document.removeEventListener("focusin", handleFocusIn);
+      // Base UI only unlocks the page in a timeout of its own. The bar would come
+      // back in between, and the drawer stutter on its way out.
+      if (release) setTimeout(release, UNLOCK_DELAY);
+    };
+  }, [enabled]);
+}
+
 const drawerContentVariants = cva(
   [
     "text-popover-foreground pointer-events-auto relative flex flex-col outline-hidden",
@@ -721,18 +766,10 @@ function DrawerSurface({
   );
   useSlideStart(popupRef, handleSlideStart);
 
-  // Counts mounted side drawers on <html> for drawer.css. An `html:has()`
-  // would re-check <html> on every DOM change.
   React.useLayoutEffect(() => {
-    if (isVertical) return;
-    const { dataset } = document.documentElement;
-    dataset.sideDrawers = String(Number(dataset.sideDrawers ?? 0) + 1);
-    return () => {
-      const count = Number(dataset.sideDrawers ?? 1) - 1;
-      if (count > 0) dataset.sideDrawers = String(count);
-      else delete dataset.sideDrawers;
-    };
+    if (!isVertical) return countOnPage("sideDrawers");
   }, [isVertical]);
+  useTouchLock(open && modal === true);
 
   // The viewport is always left-to-right, so the popup restores the page's own
   // direction.

@@ -154,3 +154,7 @@ export function getKeyScrollDelta(event: KeyboardEvent, axis: Axis): number {
 export function isMobileSafari(): boolean {
   return CSS.supports("-webkit-touch-callout", "none");
 }
+
+export function isMobileFirefox(): boolean {
+  return /android.+firefox/i.test(navigator.userAgent);
+}

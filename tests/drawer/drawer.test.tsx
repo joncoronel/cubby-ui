@@ -766,6 +766,40 @@ describe("Drawer", () => {
       });
       expect(target).toBeUndefined();
     });
+
+    it("closes with one step of a mouse that scrolls by lines", () => {
+      const target = getWheelTarget({}, () =>
+        fireEvent.wheel(screen.getByRole("dialog"), {
+          deltaY: -3,
+          deltaMode: WheelEvent.DOM_DELTA_LINE,
+        }),
+      );
+      expect(target).toBe(0);
+    });
+
+    it("leaves a slightly slanted swipe to content that scrolls across", () => {
+      render(<TestDrawer defaultOpen />);
+      const table = document.createElement("div");
+      table.style.overflowX = "auto";
+      vi.spyOn(table, "clientWidth", "get").mockReturnValue(100);
+      vi.spyOn(table, "scrollWidth", "get").mockReturnValue(300);
+      screen.getByRole("dialog").append(table);
+
+      expect(fireEvent.wheel(table, { deltaX: 60, deltaY: 4 })).toBe(true);
+      expect(fireEvent.wheel(table, { deltaX: 4, deltaY: 60 })).toBe(false);
+      // Nothing left to scroll that way, so it would move the drawer.
+      expect(fireEvent.wheel(table, { deltaX: -60, deltaY: 4 })).toBe(false);
+    });
+
+    it("ignores a wheel that something in the drawer handled", () => {
+      const target = getWheelTarget({}, () => {
+        const map = document.createElement("div");
+        map.addEventListener("wheel", (event) => event.preventDefault());
+        screen.getByRole("dialog").append(map);
+        wheel(-100, map);
+      });
+      expect(target).toBeUndefined();
+    });
   });
 });
 
@@ -956,6 +990,30 @@ describe("DrawerIndent", () => {
       </DrawerIndent>,
     );
     expect(getSunk()).toBe("");
+  });
+
+  it("takes its size and corners from its own styles", () => {
+    const style = {
+      "--drawer-indent-shrink": 0.2,
+      "--drawer-indent-radius": "2rem",
+    } as React.CSSProperties;
+    render(
+      <DrawerIndent style={style}>
+        <TestDrawer defaultOpen />
+      </DrawerIndent>,
+    );
+    const indent = document.querySelector<HTMLElement>(
+      "[data-slot=drawer-indent]",
+    )!;
+    vi.spyOn(indent, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 400, 800),
+    );
+    fireEvent(window, new Event("resize"));
+
+    const get = (name: string): string =>
+      indent.style.getPropertyValue(`--drawer-indent-${name}`);
+    expect(Number(get("scale"))).toBeCloseTo(0.8);
+    expect(get("corner")).toBe("2rem");
   });
 });
 

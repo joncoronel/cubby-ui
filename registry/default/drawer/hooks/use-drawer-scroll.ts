@@ -1264,6 +1264,7 @@ export function useDrawerScroll(
           ? [event.deltaY, event.deltaX]
           : [event.deltaX, event.deltaY];
       if (delta === 0 || event.ctrlKey || !event.cancelable) return;
+      if (event.defaultPrevented) return;
 
       if (event.timeStamp - wheel.time > WHEEL_PAUSE) {
         wheel.closeTravel = 0;
@@ -1271,7 +1272,13 @@ export function useDrawerScroll(
       }
       wheel.time = event.timeStamp;
 
-      if (canScrollWithin(event.target, viewport, axis, delta)) {
+      // A trackpad swipe across the drawer is never perfectly straight.
+      const isAcross = Math.abs(across) > Math.abs(delta);
+      const crossAxis = axis === "y" ? "x" : "y";
+      if (
+        canScrollWithin(event.target, viewport, axis, delta) ||
+        (isAcross && canScrollWithin(event.target, viewport, crossAxis, across))
+      ) {
         // What's left of a swipe through the content must not close the drawer.
         wheel.canClose = false;
         settleMovingBodies();
@@ -1286,7 +1293,7 @@ export function useDrawerScroll(
         wheelSnap,
         onActiveIndexChange,
       } = optionsRef.current;
-      if (!wheelSnap || !geometry || Math.abs(across) > Math.abs(delta)) return;
+      if (!wheelSnap || !geometry || isAcross) return;
       if (gesture.goal !== null || gesture.held) return;
 
       const isOpening = inverted ? delta < 0 : delta > 0;
@@ -1298,7 +1305,11 @@ export function useDrawerScroll(
       } else if (index > 0) {
         onActiveIndexChange(index - 1);
       } else if (dismissible && wheel.canClose) {
-        wheel.closeTravel += Math.abs(delta);
+        // Some mice scroll by lines or pages, and then one step is enough.
+        const isInPixels = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL;
+        wheel.closeTravel += isInPixels
+          ? Math.abs(delta)
+          : WHEEL_CLOSE_DISTANCE;
         if (wheel.closeTravel < WHEEL_CLOSE_DISTANCE) return;
         // Only asks once per swipe, in case the owner refuses.
         wheel.canClose = false;

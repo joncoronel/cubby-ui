@@ -36,6 +36,7 @@ function DrawerIndent({
 }: Omit<React.ComponentProps<"div">, "ref">) {
   const rootRef = React.useRef<HTMLDivElement>(null);
   const sheetRef = React.useRef<HTMLDivElement>(null);
+  const pageRef = React.useRef<HTMLDivElement>(null);
   const statesRef = React.useRef(new Map<string, IndentState>());
   const followRef = React.useRef<{
     track: IndentState["track"];
@@ -47,7 +48,8 @@ function DrawerIndent({
   /** Keeps to the part of the page on screen, however far that is scrolled. */
   const measure = React.useCallback((): void => {
     const root = rootRef.current;
-    if (!root) return;
+    const page = pageRef.current;
+    if (!root || !page) return;
     const { top: y, bottom: end, width, height } = root.getBoundingClientRect();
     const top = Math.max(0, -y);
     const bottom = Math.max(0, end - window.innerHeight);
@@ -67,8 +69,10 @@ function DrawerIndent({
     // rounded on their own.
     const snap = (length: number): number =>
       Math.ceil(length * window.devicePixelRatio) / window.devicePixelRatio;
+    // From the page, which is where `className` and `style` end up.
+    const settings = getComputedStyle(page);
     const amount = parseFloat(
-      getComputedStyle(root).getPropertyValue("--drawer-indent-shrink"),
+      settings.getPropertyValue("--drawer-indent-shrink"),
     );
     const gap = snap(side * (Number.isNaN(amount) ? DEFAULT_SHRINK : amount));
     const shrink = side > 0 ? gap / side : 0;
@@ -77,6 +81,7 @@ function DrawerIndent({
       top: `${top}px`,
       bottom: `${bottom}px`,
       origin: `${top + above}px`,
+      corner: settings.getPropertyValue("--drawer-indent-radius"),
       // On a wide page, the edge pieces cover what is missing.
       "gap-side": `${gap}px`,
       "gap-top": `${Math.max(gap, snap(shrink * above))}px`,
@@ -180,6 +185,7 @@ function DrawerIndent({
         >
           <div
             {...props}
+            ref={pageRef}
             data-slot="drawer-indent-page"
             className={cn("bg-background relative", className)}
           >

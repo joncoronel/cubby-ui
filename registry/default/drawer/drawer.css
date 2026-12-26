@@ -450,7 +450,7 @@
 }
 
 [data-slot="drawer-indent-corner"] {
-  --size: var(--drawer-indent-radius, 1rem);
+  --size: var(--drawer-indent-corner, 1rem);
 
   position: absolute;
   width: var(--size);

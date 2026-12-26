@@ -17,15 +17,15 @@ function pressEscape(): void {
   target.dispatchEvent(event);
 }
 
-/** Base UI marks everything that is open, and stops as soon as it closes. */
+/** Base UI marks what is open until it starts to close. */
 function countOpen(): number {
   return document.querySelectorAll("[data-open]").length;
 }
 
 /**
  * Has Android's back button or gesture press Escape while `active`, instead of
- * leaving the page. So it closes whatever opened last, like a select in a dialog.
- * Does nothing in browsers without `CloseWatcher`.
+ * leaving the page. So it closes whatever opened last, like a select in a
+ * dialog.
  *
  * Only on Android: elsewhere a `CloseWatcher` stands for the Escape key itself.
  */
@@ -54,14 +54,13 @@ export function useCloseWatcher(active: boolean): void {
           rearm();
           return;
         }
-        // It refused to close. Until the next tap, back leaves the page, or there
-        // could be no way out.
+        // It refused to close. Back leaves the page until the next tap, or
+        // there could be no way out.
         window.addEventListener("pointerup", rearm, { capture: true, signal });
       });
     };
-    // Chrome passes an Escape on to the watcher too, unless that is prevented. Base
-    // UI doesn't when the owner refuses to close, and would be asked twice. It also
-    // stops the event, so this has to come first.
+    // Chrome also passes a real Escape on to the watcher, which would ask twice
+    // after a refused close. Base UI stops the event, so this comes first.
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key === "Escape" && event.isTrusted) event.preventDefault();
     };

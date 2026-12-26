@@ -45,9 +45,9 @@ function getPlaceBehind(
   const { front, leaving } = child;
   const distance = own.size - front;
   return {
-    // As the nested drawer leaves, the front edge travels back to this one. If this
-    // one is taller, that is up, against the finger, and can be a long way. So it
-    // starts out slowly, and a small swipe barely moves it.
+    // As the nested drawer leaves, the front edge travels back to this one. If
+    // this one is taller, that is up, against the finger, so it starts out
+    // slowly.
     front: front + distance * (distance > 0 ? leaving ** 2 : leaving),
     depth: child.depth + 1 - leaving,
     leaving: 0,
@@ -60,8 +60,8 @@ interface DrawerStackContextValue {
 }
 
 /**
- * Px that the front drawer is swiped away before the one behind shows itself. By
- * then, a floating one has closed its gap to the screen edge.
+ * Px the front drawer is swiped away before the one behind shows its content. A
+ * floating one has closed its gap to the screen edge by then.
  */
 const REVEAL_DISTANCE = 16;
 /** Steps that make up the slow start of `getPlaceBehind`. */
@@ -80,8 +80,7 @@ export const DrawerStackContext =
 
 /**
  * Lines a drawer up behind the ones nested in it. Runs on every scroll frame of
- * a nested drawer, so it writes to the popup directly instead of rendering. What
- * shows meanwhile are the animations from `followTrack`.
+ * a nested drawer, so it writes to the popup instead of rendering.
  */
 export function useDrawerStack(
   popupRef: React.RefObject<HTMLDivElement | null>,
@@ -94,11 +93,11 @@ export function useDrawerStack(
   publishStack: () => void;
 } {
   const context = React.useContext(DrawerStackContext);
-  // Drawers from different edges have no edge in common to line up.
+  // Drawers from different edges don't line up.
   const parent = context?.direction === direction ? context : null;
   const ownRef = React.useRef<DrawerScrollState | null>(null);
   const id = React.useId();
-  // The drawers nested in this one, oldest first. One can open before another is gone.
+  // Nested drawers, oldest first. One can open before another is gone.
   const childrenRef = React.useRef(new Map<string, DrawerStackState>());
   const isOpenRef = React.useRef(open);
   const followerRef = React.useRef<
@@ -127,7 +126,7 @@ export function useDrawerStack(
       const arrange = ({ front, depth }: DrawerStackPlace): void => {
         popup.style.setProperty("--drawer-ahead", `${front - own.size}px`);
         popup.style.setProperty("--drawer-depth", `${depth}`);
-        // Here too, since WebKit misses changes to a value that this inherits.
+        // WebKit misses changes to a value that this inherits.
         shade.style.setProperty("--drawer-depth", `${depth}`);
       };
 
@@ -227,13 +226,13 @@ export function useDrawerStack(
 }
 
 /**
- * Calls back when a drawer starts to slide in or out. It slides in a little after
- * it's open, and whatever makes way for it has to wait for that. If the page is busy
- * in between, it would be there long before the drawer, with a gap where that goes.
+ * Calls back when a drawer starts to slide in or out. It slides in a little
+ * after it opens. If the page is busy, whatever makes way for it would be there
+ * long before.
  */
 export function useSlideStart(
   popupRef: React.RefObject<HTMLDivElement | null>,
-  onSlideStart: (isEntering: boolean) => void,
+  onSlideStart: (isOpening: boolean) => void,
 ): void {
   React.useLayoutEffect(() => {
     const popup = popupRef.current;

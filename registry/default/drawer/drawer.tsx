@@ -185,10 +185,9 @@ function Drawer<Payload = unknown>({
   children,
   ...props
 }: DrawerProps<Payload>) {
-  // The uncontrolled value lives out here so that closing can reset it without
-  // reporting a change.
   const initialSnapPoint = defaultSnapPoint ?? snapPoints[0];
-  // Null until it moves, so that a drawer opens at what the props say by then.
+  // Uncontrolled value. Closing resets it without reporting a change. Null
+  // until it moves, so a drawer opens at what the props say by then.
   const [ownSnapPoint, setOwnSnapPoint] = React.useState<SnapPoint | null>(
     null,
   );
@@ -227,7 +226,7 @@ function Drawer<Payload = unknown>({
     eventDetails: DialogRootChangeEventDetails,
   ): void => {
     const details = eventDetails as DrawerChangeEventDetails;
-    // `dismiss` goes through `actionsRef`, which only knows "imperative-action".
+    // `actionsRef` only knows "imperative-action".
     if (isSwipeRef.current) details.reason = "swipe";
     onOpenChange?.(open, details);
   };
@@ -308,8 +307,8 @@ function DrawerPortal(props: BaseDialog.Portal.Props) {
 }
 
 /**
- * Counts on <html> how many drawers need some of the rules at the end of `drawer.css`.
- * An `html:has()` would re-check <html> on every DOM change. Returns how to undo it.
+ * Counts on <html> how many drawers need the rules at the end of `drawer.css`.
+ * An `html:has()` would be checked again on every DOM change.
  */
 function countOnPage(name: "sideDrawers" | "touchLocks"): () => void {
   const { dataset } = document.documentElement;
@@ -324,9 +323,9 @@ function countOnPage(name: "sideDrawers" | "touchLocks"): () => void {
 const UNLOCK_DELAY = 100;
 
 /**
- * Keeps Firefox on Android from bringing its URL bar back when a drawer opens (see
- * `drawer.css`). Once a text field gets focus, the page is locked as usual: Firefox
- * would scroll it to the field, and the bar comes back along with the keyboard anyway.
+ * Keeps Firefox on Android from bringing its URL bar back when a drawer opens
+ * (see `drawer.css`). Not once a text field has focus: Firefox would scroll the
+ * page to it, and the bar comes back with the keyboard anyway.
  */
 function useTouchLock(enabled: boolean): void {
   React.useLayoutEffect(() => {
@@ -340,8 +339,8 @@ function useTouchLock(enabled: boolean): void {
     document.addEventListener("focusin", handleFocusIn);
     return () => {
       document.removeEventListener("focusin", handleFocusIn);
-      // Base UI only unlocks the page in a timeout of its own. The bar would come
-      // back in between, and the drawer stutter on its way out.
+      // Base UI unlocks the page in a timeout. The bar would come back in
+      // between.
       if (release) setTimeout(release, UNLOCK_DELAY);
     };
   }, [enabled]);
@@ -350,11 +349,11 @@ function useTouchLock(enabled: boolean): void {
 const drawerContentVariants = cva(
   [
     "text-popover-foreground pointer-events-auto relative flex flex-col outline-hidden",
-    "transition-[translate,scale] duration-400 ease-[cubic-bezier(.32,.72,0,1)]",
-    // As long as the backdrop, which would be gone too soon otherwise.
-    "motion-reduce:transition-opacity motion-reduce:duration-300",
     // `drawer.css` sets both for entering, exiting and sitting behind a nested drawer.
+    "transition-[translate,scale] duration-400 ease-[cubic-bezier(.32,.72,0,1)]",
     "data-nested-dragging:transition-none",
+    // As long as the backdrop, or that would be unmounted during its fade.
+    "motion-reduce:transition-opacity motion-reduce:duration-300",
   ],
   {
     variants: {
@@ -425,9 +424,7 @@ interface DrawerContentProps extends BaseDialog.Popup.Props {
   footerVariant?: "default" | "inset";
   /** Adds a close button in the top corner. The header makes room for it. */
   showCloseButton?: boolean;
-  /**
-   * Names that button. Without it, this is for the one that only screen readers find.
-   */
+  /** Accessible name of the close button, or of the one only screen readers find. */
   closeLabel?: string;
   /** Surface elevation level for the drawer bg (1-8). Defaults to 5, the dialog/sheet/drawer tier. */
   level?: SurfaceLevel;
@@ -472,7 +469,7 @@ function DrawerSurface({
   },
 }: {
   viewportRef: React.RefObject<HTMLDivElement | null>;
-  /** What Base UI passes its viewport element, `viewportRef` included. */
+  /** From Base UI, `viewportRef` included. */
   viewportProps: React.ComponentPropsWithRef<"div">;
   open: boolean;
   contentProps: DrawerContentProps;
@@ -495,8 +492,8 @@ function DrawerSurface({
     dismiss,
   } = useDrawerContext();
 
-  // Known before anything is measured. The measured offset would arrive after
-  // the first style pass, and the popup would animate to it instead of from it.
+  // A measured offset would arrive after the first style pass, and the popup
+  // would animate to it instead of from it.
   const enterOffset = snapPointToLength(activeSnapPoint);
 
   const isVertical = getAxis(direction) === "y";
@@ -548,12 +545,12 @@ function DrawerSurface({
   });
 
   const handleSlideStart = React.useCallback(
-    (isEntering: boolean) => {
+    (isOpening: boolean) => {
       const overlay = scopeRef.current?.querySelector(
         ":scope > [data-slot=drawer-overlay]",
       );
       holdTransitions([popupRef.current, overlay].filter((el) => el != null));
-      if (!isEntering) return;
+      if (!isOpening) return;
       publishStack();
       if (scrollStateRef.current) reportIndent(scrollStateRef.current);
     },
@@ -564,7 +561,7 @@ function DrawerSurface({
   React.useLayoutEffect(() => {
     if (isVertical || modal !== true) return;
     const { documentElement: page } = document;
-    // Another one that is open has already hidden it.
+    // Another open one has already hidden it.
     if (!("sideDrawers" in page.dataset)) {
       const scrollbar = window.innerWidth - page.clientWidth;
       page.style.setProperty("--drawer-scrollbar", `${scrollbar}px`);
@@ -573,8 +570,7 @@ function DrawerSurface({
   }, [isVertical, modal]);
   useTouchLock(open && modal === true);
 
-  // The viewport is always left-to-right, so the popup restores the page's own
-  // direction.
+  // The viewport is always left-to-right, so the popup restores this.
   const [pageDirection] = React.useState(() =>
     typeof document === "undefined"
       ? undefined
@@ -599,7 +595,7 @@ function DrawerSurface({
         data-overscroll={Boolean(overscroll) || undefined}
         style={
           {
-            // In px, so that it holds while the page resizes under a closing drawer.
+            // In px, to hold while the page resizes under a closing drawer.
             "--drawer-room":
               keyboard.height > 0 ? `${keyboard.room}px` : "100dvh",
             "--drawer-lift": `${keyboard.inset}px`,
@@ -623,8 +619,8 @@ function DrawerSurface({
             data-slot="drawer-overlay"
             data-blur={!isIndented || undefined}
             className={cn(
-              // Only iOS shows the page behind its bars. Reaching behind Android's
-              // address bar blurs its black into the backdrop.
+              // Only iOS shows the page behind its bars. On Android, the
+              // address bar's black would blur into the backdrop.
               "fixed inset-0 min-h-dvh supports-[-webkit-touch-callout:none]:absolute",
               "touch-none",
               // A blur would hide the edges of a page that sinks back.
@@ -652,8 +648,8 @@ function DrawerSurface({
             // No z-index: like Dialog and Sheet, whichever opens last is on top.
             "fixed inset-x-0 outline-hidden",
             modal !== true && "pointer-events-none",
-            // Only the swipe axis pans. Dragging across it would pull the
-            // browser's toolbar in and resize the page.
+            // Panning across the swipe axis would pull in the browser's
+            // toolbar.
             "touch-pinch-zoom",
             isVertical
               ? "touch-pan-y overflow-x-hidden overflow-y-auto"
@@ -742,8 +738,7 @@ function DrawerSurface({
                       <DrawerClose
                         aria-label={closeLabel}
                         className={cn(
-                          // In line with the title, and its icon with the
-                          // content's edge.
+                          // In line with the title and the content's edge.
                           "absolute end-4 top-4",
                           "in-data-[direction=bottom]:in-[[data-slot=drawer-content]:has([data-slot=drawer-handle])]:top-6",
                         )}
@@ -753,7 +748,7 @@ function DrawerSurface({
                       </DrawerClose>
                     ) : (
                       // Screen readers on a phone have no Escape key, and can't
-                      // swipe the drawer away.
+                      // swipe.
                       dismissible && (
                         <DrawerClose
                           aria-label={closeLabel}
@@ -776,8 +771,8 @@ function DrawerSurface({
 }
 
 /**
- * Grab bar. With several snap points it's also a button, so that resizing takes
- * no dragging: a press moves to the next one, and from the last to the first.
+ * Grab bar. With several snap points it's also a button, to resize without
+ * dragging. A press moves to the next one, and from the last to the first.
  * Arrow keys move between them.
  */
 function DrawerHandle({
@@ -800,20 +795,20 @@ function DrawerHandle({
     "data-slot": "drawer-handle" as const,
     className: cn(
       "bg-muted-foreground/30 shrink-0 appearance-none rounded-full border-0 p-0 transition-colors",
-      // Safari starts selecting text when a finger rests on it before dragging.
+      // Safari selects text when a finger rests on it before dragging.
       "select-none [-webkit-touch-callout:none]",
       "forced-colors:bg-[ButtonText] forced-colors:forced-color-adjust-none",
       (isResizable || mouseDrag) && "hover:bg-muted-foreground/50",
       isResizable && "cursor-pointer",
       mouseDrag && "cursor-grab active:cursor-grabbing",
       "focus-visible:outline-ring outline-0 outline-offset-2 outline-transparent outline-solid focus-visible:outline-2",
-      // The bar is thin, so extend what can be pressed and dragged.
+      // Extend what can be pressed, since the bar is thin.
       "after:absolute",
       isVertical
         ? "relative mx-auto my-3 h-1 w-12 after:-inset-x-6"
         : // Above the body, which would cover it.
           "absolute inset-y-0 z-1 my-auto h-12 w-1 after:-inset-x-2.5 after:-inset-y-6",
-      // Up to the drawer's edge on one side, and further into it on the other.
+      // Up to the drawer's edge, and further into it.
       direction === "bottom" && "after:-top-3 after:-bottom-5",
       direction === "top" && "after:-top-5 after:-bottom-3",
       direction === "right" && "left-2.5",
@@ -877,9 +872,9 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
- * Lets a sticky footer leave with the drawer below its lowest snap point, instead
- * of staying on screen while the header slides down behind it. `drawer.css` keeps
- * it from sticking any higher than there, which takes its size.
+ * Lets a sticky footer leave with the drawer below its lowest snap point, or
+ * the header would slide down behind it. `drawer.css` does that, but needs its
+ * size.
  */
 function useStickyFooter(): React.RefObject<HTMLDivElement | null> {
   const spacerRef = React.useRef<HTMLDivElement>(null);
@@ -897,10 +892,10 @@ function useStickyFooter(): React.RefObject<HTMLDivElement | null> {
       const isSticky = position === "sticky";
       spacer.toggleAttribute("data-sticky", isSticky);
       if (!isSticky) return;
-      // It sticks within its parent, which can be a form below the header.
+      // It sticks within its parent, like a form below the header.
       const above =
         parent.getBoundingClientRect().top - popup.getBoundingClientRect().top;
-      // 1 for rounding, or a sliver of it could end up below the screen edge.
+      // 1 for rounding, or a sliver could end up below the screen edge.
       const size = above + footer.offsetHeight + (parseFloat(bottom) || 0) + 1;
       spacer.style.setProperty("--drawer-footer-size", `${size}px`);
       footer.style.setProperty("--drawer-footer-size", `${size}px`);
@@ -966,9 +961,9 @@ function DrawerDescription({
 }
 
 /**
- * Keeps a swipe to the content once that is scrolled to its end, so the browser
- * stretches it. Content at its top, or too short to scroll, still moves the
- * drawer, which a fixed `overscroll-behavior` would prevent.
+ * Keeps a swipe to the content once that is at its end, so the browser
+ * stretches it. At its top, or if it's too short to scroll, it still moves the
+ * drawer, unlike with a fixed `overscroll-behavior`.
  */
 function containAtEnd({ target }: React.UIEvent<HTMLElement>): void {
   if (!(target instanceof HTMLElement)) return;
@@ -992,13 +987,13 @@ function DrawerBody({
 }: React.ComponentProps<"div"> & {
   nativeScroll?: boolean;
   /**
-   * Only scroll the content at the last snap point. Before that, dragging the
-   * content moves the drawer.
+   * Only scroll the content at the last snap point. Before that, dragging it
+   * moves the drawer.
    */
   scrollLock?: boolean;
   /**
-   * Whether swiping up on content that is scrolled to its end, or scrolling on
-   * with the wheel, opens a bottom drawer further. Otherwise the drawer stays put.
+   * Whether swiping or scrolling past the content's end opens a bottom drawer
+   * further.
    */
   expandAtEnd?: boolean;
 } & Pick<
@@ -1040,8 +1035,7 @@ function DrawerBody({
         overscrollBehavior="auto"
         viewportClassName={cn(
           isLocked && "overflow-hidden!",
-          // Only sideways in a side drawer: past its top, the browser's toolbar
-          // would follow.
+          // Past the top of a side drawer, the browser's toolbar would follow.
           getAxis(direction) === "x" && "overscroll-y-contain",
         )}
       >

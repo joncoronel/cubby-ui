@@ -1,4 +1,4 @@
-/** What handles keys and presses by itself. Not all of it opens the keyboard. */
+/** What handles keys by itself. Not all of it opens the keyboard. */
 export const FIELD_SELECTOR = "input, textarea, select, [contenteditable]";
 
 /** Smaller differences are the browser's own bars, not a keyboard. */
@@ -34,15 +34,15 @@ export function getAxis(direction: DrawerDirection): Axis {
   return direction === "top" || direction === "bottom" ? "y" : "x";
 }
 
-/** Top and left drawers sit at the start of the scroll range and close toward its end. */
+/** Top and left drawers close toward the end of the scroll range. */
 export function isInverted(direction: DrawerDirection): boolean {
   return direction === "top" || direction === "left";
 }
 
 /**
- * Fractions count from the drawer's own size (`100%`). While the keyboard
- * squeezes it, `--drawer-full-size` holds the size it had before, so a partly
- * open drawer doesn't shrink along.
+ * Fractions count from the drawer's own size. While the keyboard squeezes it,
+ * `--drawer-full-size` holds the size from before, so that a partly open drawer
+ * doesn't shrink along.
  */
 export function snapPointToLength(snapPoint: SnapPoint): string {
   return typeof snapPoint === "number"
@@ -60,8 +60,8 @@ export function findSnapPointIndex(
 }
 
 /**
- * Snap points can end up in the same place, like `"400px"` and `1` in a small drawer.
- * Of those, it's `preferred` or else the last one.
+ * Of several in the same place, like `"400px"` and `1` in a small drawer, it's
+ * `preferred` or else the last one.
  */
 export function findNearestIndex(
   positions: number[],
@@ -89,7 +89,7 @@ export function findReleaseIndex({
   position: number;
   /** px per ms */
   velocity: number;
-  /** Keeps a flick from carrying past a stop. Dragging past one still can. */
+  /** Keeps a flick from going past a stop. Dragging still can. */
   sequential: boolean;
 }): number {
   let target = position + velocity * MOMENTUM_MS;
@@ -106,8 +106,8 @@ export function findReleaseIndex({
 const GLIDE_RATE = 0.015;
 
 /**
- * Carries a released drawer on to `to`, starting at the speed it was let go with
- * and never overshooting. Returns its position after a number of ms.
+ * Carries a released drawer on to `to` from the speed it was let go with,
+ * without overshooting. Returns its position after a number of ms.
  */
 export function createGlide(
   from: number,
@@ -117,8 +117,8 @@ export function createGlide(
 ): (elapsed: number) => number {
   const distance = from - to;
   if (distance === 0) return () => to;
-  // A critically damped spring. Faster than its usual rate, it would shoot past
-  // `to`, so a hard flick settles sooner instead.
+  // A critically damped spring. A hard flick would shoot past `to` at the usual
+  // rate, so it settles sooner.
   const rate = Math.max(GLIDE_RATE, -velocity / distance);
   const drift = velocity + rate * distance;
   return (elapsed) =>
@@ -126,8 +126,8 @@ export function createGlide(
 }
 
 /**
- * Whether an element between `target` and `boundary` (exclusive) can still
- * scroll by `delta`, meaning the scroll won't reach the drawer.
+ * Whether something between `target` and `boundary` can still scroll by
+ * `delta`, so that it won't reach the drawer.
  */
 export function canScrollWithin(
   target: EventTarget | null,

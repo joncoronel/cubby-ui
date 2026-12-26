@@ -22,7 +22,7 @@ const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
 /**
  * Wraps the page, and lets it sink back behind the drawers opened from inside
  * it. Runs on every scroll frame of a drawer, so it writes to the element
- * directly instead of rendering.
+ * instead of rendering.
  */
 function DrawerIndent({
   className,
@@ -36,7 +36,7 @@ function DrawerIndent({
 
   const directionRef = React.useRef<DrawerDirection>("bottom");
 
-  /** Keeps to the part of the page on screen, however far that is scrolled. */
+  /** Only goes by the part of the page on screen. */
   const measure = React.useCallback((): void => {
     const root = rootRef.current;
     const page = sheetRef.current?.firstElementChild;
@@ -46,8 +46,8 @@ function DrawerIndent({
     const bottom = Math.max(0, end - window.innerHeight);
     const visible = height - top - bottom;
 
-    // The page shrinks toward a point half its width away from an edge, which gives
-    // that edge the same gap as the sides. It's the edge across from the drawer.
+    // Shrinking toward a point half its width from the edge across from the
+    // drawer gives that edge the same gap as the sides.
     const side = width / 2;
     const near = Math.min(side, visible);
     const above = {
@@ -56,11 +56,11 @@ function DrawerIndent({
       left: Math.max(near, visible / 2),
       right: Math.max(near, visible / 2),
     }[directionRef.current];
-    // In whole pixels of the screen, or the pieces around the page would each get
-    // rounded on their own.
+    // In whole device pixels, or each piece around the page would be rounded on
+    // its own.
     const snap = (length: number): number =>
       Math.ceil(length * window.devicePixelRatio) / window.devicePixelRatio;
-    // From the page, which is where `className` and `style` end up.
+    // `className` and `style` end up on the page.
     const settings = getComputedStyle(page);
     const amount = parseFloat(
       settings.getPropertyValue("--drawer-indent-shrink"),
@@ -73,7 +73,7 @@ function DrawerIndent({
       bottom: `${bottom}px`,
       origin: `${top + above}px`,
       corner: settings.getPropertyValue("--drawer-indent-radius"),
-      // On a wide page, the edge pieces cover what is missing.
+      // On a wide page, the edge pieces cover the rest.
       "gap-side": `${gap}px`,
       "gap-top": `${Math.max(gap, snap(shrink * above))}px`,
       "gap-bottom": `${Math.max(gap, snap(shrink * (visible - above)))}px`,
@@ -96,20 +96,20 @@ function DrawerIndent({
       const sunk = Math.max(0, ...all.map(({ expansion }) => expansion));
       const moving = all.find((other) => other.track !== null);
       const isActive = root.hasAttribute("data-active");
-      // The page has no styles to follow with until it's active.
+      // The page has nothing to follow with until it's active.
       const track = sunk > 0 || isActive ? (moving?.track ?? null) : null;
 
       if (sunk > 0 && !isActive) {
         directionRef.current = state?.direction ?? directionRef.current;
         measure();
         root.setAttribute("data-active", "");
-        // So that the page starts out at its full size, and slides from there.
+        // So that the page slides from its full size.
         sheet.getBoundingClientRect();
       }
 
       // The page, and the pieces that cover its edges and corners.
       const [, ...scaled] = Array.from(root.children) as HTMLElement[];
-      // On each of them, since WebKit misses changes to a value they inherit.
+      // On each, since WebKit misses changes to a value they inherit.
       const sink = (value: number): void => {
         for (const element of scaled) {
           element.style.setProperty("--drawer-sunk", `${value}`);
@@ -135,8 +135,8 @@ function DrawerIndent({
       });
 
       if (sunk > 0 || !isActive) return;
-      // Anything `position: fixed` in the page follows the page while this is
-      // on, so it's only on for as long as it shows.
+      // This makes `position: fixed` in the page follow the page, so it ends
+      // with the animation.
       const animations = sheet.getAnimations?.() ?? [];
       void Promise.allSettled(animations.map(({ finished }) => finished)).then(
         () => {
@@ -151,7 +151,7 @@ function DrawerIndent({
   );
 
   React.useEffect(() => {
-    // Only while it shows: these styles reach everything in the page.
+    // Only while it shows, since the whole page inherits these.
     const handleResize = (): void => {
       if (rootRef.current?.hasAttribute("data-active")) measure();
     };

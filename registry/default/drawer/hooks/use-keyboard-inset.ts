@@ -11,14 +11,14 @@ import {
 /** How long a panning page has to hold still before the drawer follows it. */
 const SETTLE_DELAY = 80;
 
-export interface KeyboardInset {
+interface KeyboardInset {
   /** Height of the software keyboard in px, or 0 while it's closed. */
   height: number;
-  /** Height of the page left above the keyboard in px, or 0 while it's closed. */
+  /** Height of the page above the keyboard in px, or 0 while it's closed. */
   room: number;
   /**
    * How much of the layout viewport's bottom the keyboard covers. Less than
-   * `height` when the browser has panned the page to reveal the focused field.
+   * `height` once the browser has panned the page to the focused field.
    */
   inset: number;
 }
@@ -30,9 +30,8 @@ let overlayCount = 0;
 let restoreViewport: (() => void) | undefined;
 
 /**
- * Has the keyboard cover the page without resizing it or panning it to the
- * focused field. The viewport tag does what `navigator.virtualKeyboard` would,
- * but works without HTTPS too.
+ * Has the keyboard cover the page without resizing or panning it. Unlike
+ * `navigator.virtualKeyboard`, the viewport tag works without HTTPS.
  */
 function overlayKeyboard(): () => void {
   overlayCount++;
@@ -60,10 +59,7 @@ interface KeyboardProbe {
   getHeight: () => number;
 }
 
-/**
- * Measures the keyboard that overlays the page. Null in browsers that don't
- * share its height (anything but Chromium).
- */
+/** Measures the keyboard that overlays the page. Null outside of Chromium. */
 function createKeyboardProbe(): KeyboardProbe | null {
   const element = document.createElement("div");
   element.setAttribute("aria-hidden", "true");
@@ -76,8 +72,8 @@ function createKeyboardProbe(): KeyboardProbe | null {
     return null;
   }
 
-  // Chrome only updates the height while the keyboard overlays the page. After a
-  // drawer that closed along with its keyboard, it's left over until it changes.
+  // Chrome only updates the height while the keyboard overlays the page, so it
+  // can be left over from a drawer that closed along with it.
   let leftover = overlayCount > 0 ? 0 : element.offsetHeight;
   const getHeight = (): number => {
     const height = element.offsetHeight;
@@ -90,7 +86,7 @@ function createKeyboardProbe(): KeyboardProbe | null {
 
 /**
  * Tracks the software keyboard while the drawer is `open`, and keeps the last
- * values afterwards, so a closing drawer leaves from where it was.
+ * values for its exit.
  */
 export function useKeyboardInset(
   enabled: boolean,
@@ -99,9 +95,9 @@ export function useKeyboardInset(
   const [keyboard, setKeyboard] = React.useState(CLOSED);
   const probeRef = React.useRef<KeyboardProbe | null>(null);
 
-  // Otherwise the browser pans the page to the focused field while the drawer
-  // moves, and the two add up. Lasts until the drawer has unmounted: handing the
-  // keyboard back any sooner resizes the page while the drawer slides out.
+  // Otherwise the browser pans the page while the drawer moves, and the two add
+  // up. Lasts until the drawer has unmounted, or the page would resize during
+  // its exit.
   React.useEffect(() => {
     if (!enabled) return;
     const probe = createKeyboardProbe();
@@ -132,8 +128,8 @@ export function useKeyboardInset(
       const covered = Math.round(
         Math.max(pageHeight - visualViewport.height, probe?.getHeight() ?? 0),
       );
-      // When it closes, Safari moves the page back down right away, but reports the
-      // keyboard's height until it's gone. The drawer would go up once more.
+      // Safari moves the page back down as the keyboard starts to close, but
+      // reports its height until it's gone. The drawer would go up once more.
       const isClosing = !probe && !opensKeyboard(document.activeElement);
       const isOpen = covered > MIN_KEYBOARD_HEIGHT && !isClosing;
       if (!isOpen || window.innerWidth !== closedWidth) {
@@ -141,9 +137,9 @@ export function useKeyboardInset(
         closedWidth = window.innerWidth;
       }
 
-      // Android Chrome: opening the keyboard brings a hidden toolbar back, but
-      // every viewport size is still reported as if it were hidden. The page
-      // growing taller than it was is the only sign of it, and by how much.
+      // Android Chrome: the keyboard brings a hidden toolbar back, but every
+      // viewport size is still reported without it. The only sign is the page
+      // growing taller.
       const toolbar = Math.max(0, documentElement.clientHeight - closedHeight);
       const height = covered + toolbar;
       const next = isOpen
@@ -153,8 +149,7 @@ export function useKeyboardInset(
             inset: Math.max(0, height - Math.round(visualViewport.offsetTop)),
           }
         : CLOSED;
-      // In the same frame as the resize that caused it. A frame later, the drawer
-      // would show up in between.
+      // A frame after the resize, the drawer would show up in between.
       flushSync(() => {
         setKeyboard((previous) =>
           previous.height === next.height &&
@@ -166,9 +161,9 @@ export function useKeyboardInset(
       });
     };
 
-    // Everywhere else the browser can pan the page in small steps while the keyboard
-    // opens, and following each one would throw the drawer around. Firefox starts to
-    // pan a moment after the keyboard, so even without a pan it has to wait.
+    // Other browsers can pan the page in small steps while the keyboard opens,
+    // and following each would throw the drawer around. Firefox only starts a
+    // moment later, so it has to wait even without a pan.
     let timer: ReturnType<typeof setTimeout>;
     const handleChange = (): void => {
       clearTimeout(timer);
@@ -177,8 +172,8 @@ export function useKeyboardInset(
       else timer = setTimeout(update, SETTLE_DELAY);
     };
 
-    // Safari only reports a closing keyboard once it's gone. The drawer goes down
-    // along with it, as soon as no field has focus anymore.
+    // Safari only reports a closing keyboard once it's gone. The drawer goes
+    // down as soon as no field has focus.
     let frame = 0;
     const handleFocusChange = (): void => {
       cancelAnimationFrame(frame);

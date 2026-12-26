@@ -1,7 +1,7 @@
 import type { Axis } from "./drawer-utils";
 
 /** A stop on a drawer's way, `offset` (0-1) into its scroll range. */
-export type DrawerStop<T> = T & { offset: number };
+type DrawerStop<T> = T & { offset: number };
 
 /** The way of a moving drawer. What it holds changes evenly between stops. */
 export interface DrawerTrack<T> {
@@ -28,8 +28,8 @@ export function mapTrack<T, U>(
 }
 
 /**
- * Adds stops in between, `steps` for each stretch where something changes. For
- * mapping it to what doesn't change evenly.
+ * Adds stops in between where something changes, for mapping it to what doesn't
+ * change evenly.
  */
 export function splitTrack<T extends { [K in keyof T]: number }>(
   { stops, ...track }: DrawerTrack<T>,
@@ -53,10 +53,10 @@ export function splitTrack<T extends { [K in keyof T]: number }>(
 }
 
 /**
- * Ties styles of other elements to a drawer that moves. The browser then moves
- * them itself, in step with the drawer, where JavaScript would be a frame late or
- * skip some. `apply` styles the elements for a stop, and has to be called for the
- * current state afterwards. Their transitions have to be off.
+ * Ties styles of other elements to a moving drawer. The browser then moves them
+ * in step with it, where JavaScript would be a frame late. `apply` styles the
+ * elements for a stop, and has to be called for the current state afterwards.
+ * Their transitions have to be off.
  *
  * Returns nothing in browsers without scroll timelines.
  */
@@ -89,9 +89,8 @@ export function followTrack<T>(
 }
 
 /**
- * Ends what `followTrack` started. Call it before the styles change: Chrome only
- * starts transitions again from a style it has seen without the animation, and
- * the elements would jump to their new place otherwise.
+ * Ends what `followTrack` started. Call it before the styles change: Chrome
+ * only starts transitions from a style it has seen without the animation.
  */
 export function unfollowTrack(animations: Animation[]): void {
   animations.forEach((animation) => animation.cancel());
@@ -101,17 +100,16 @@ export function unfollowTrack(animations: Animation[]): void {
   }
 }
 
-export function getTransitions(elements: Element[]): Animation[] {
+function getTransitions(elements: Element[]): Animation[] {
   return elements
     .flatMap((element) => element.getAnimations?.() ?? [])
     .filter((animation) => "transitionProperty" in animation);
 }
 
 /**
- * Has the transitions of these elements start together in the next frame, apart from
- * those that ran `before`. Safari and Firefox would count from the last frame before
- * the styles changed. Whatever the page needs until the next one would be cut off,
- * which can be all of it.
+ * Has the transitions of these elements start together in the next frame, apart
+ * from those that ran `before`. Safari and Firefox count from the last frame
+ * before the change, so a busy page would cut off their start.
  */
 export function holdTransitions(
   elements: Element[],
@@ -139,8 +137,8 @@ export interface Follower {
 }
 
 /**
- * Restyles elements that follow a drawer. The order matters: Chrome and Safari would
- * otherwise jump, or leave out transitions that start or carry on here.
+ * Restyles elements that follow a drawer. The order matters: Chrome and Safari
+ * would otherwise jump, or skip transitions.
  */
 export function updateFollower(
   follower: Follower,

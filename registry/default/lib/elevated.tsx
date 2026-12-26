@@ -138,9 +138,9 @@ export function solidSurface(
 }
 
 /**
- * Where the rim's `::after` goes: only along its edge, and deep enough for rounded
- * corners. Covering the whole surface, it can become a layer that size, which phones
- * then have to blend on every frame while it moves.
+ * Keeps the rim's `::after` to a strip along its edge, deep enough for rounded
+ * corners. As large as the surface, phones would have to blend it on every
+ * frame.
  */
 const SURFACE_RIM_STRIP: Record<"top" | "bottom" | "left" | "right", string> = {
   top: "after:inset-x-0 after:top-0 after:h-8",

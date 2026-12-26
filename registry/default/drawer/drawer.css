@@ -1,13 +1,12 @@
-/* The drawer is a native scroller. Its track is laid out along the swipe axis
- * (top and left drawers reverse it):
+/* The drawer is a native scroller. Its track runs along the swipe axis
+ * (reversed for top and left drawers):
  *
  *   [ runway ] [ exit: one scrollport ] [ slot: the drawer ] [ overscroll ]
  *
- * Scrolling through the slot slides the drawer over the page edge, so the
- * scroll offset past the runway is the number of visible px. A swipe closes the
- * drawer at the far end of the runway: scrolling slows down as it nears its
- * target, and this way it does so once the drawer is out of sight. Everything that follows the
- * finger runs on the scroll timeline below, with no JavaScript per frame.
+ * The scroll offset past the runway is the number of visible px. A closing
+ * swipe heads for the far end of the runway, so it only slows down once the
+ * drawer is out of sight. Everything that follows the finger runs on the scroll
+ * timeline below, with no JavaScript per frame.
  *
  * Browsers scroll on their own thread, so anything that counters the scroll has
  * to run there too, or it lands a frame late and shakes. That takes transforms
@@ -15,25 +14,23 @@
  * where the drawer rests: Chrome takes a finished animation off the compositor
  * and is late to put it back.
  *
- * These animations stay off the popup itself: Base UI waits for the popup's
- * animations to finish before unmounting it, and scroll-driven ones never do.
+ * None of them are on the popup itself: Base UI waits for its animations to
+ * finish before unmounting it, and these never do.
  *
  * Unlayered on purpose. This is geometry, not style, and a utility class that
  * overrode it would break the drawer. */
 
-/* 0 at the first snap point, 1 at the last. Set on elements that ask for it
- * with `data-drawer-progress`. Inheriting it from the drawer instead would
- * restyle all of its contents on every frame. */
+/* 0 at the first snap point, 1 at the last. Not inherited, or all of the
+ * drawer's contents would restyle on every frame. */
 @property --drawer-snap-progress {
   syntax: "<number>";
   inherits: false;
   initial-value: 0;
 }
 
-/* How many drawers are in front of this one, with fractions while one is swiped
- * away, and how much further than this one the frontmost reaches. Written on
- * every scroll frame, so neither they nor what follows from them is inherited:
- * that would restyle the popup's contents each time. */
+/* How many drawers are in front, with fractions while one is swiped away, and
+ * how much further the frontmost reaches. Written on every scroll frame, so
+ * nothing here is inherited. */
 @property --drawer-depth {
   syntax: "<number>";
   inherits: false;
@@ -67,39 +64,38 @@
   inherits: false;
 }
 
-/* How far the content is scrolled past its own end, in the extra range that
- * `drawer-reach` adds. Not inherited, since it changes while scrolling. */
+/* How far the content is scrolled past its own end, into `drawer-reach`. */
 @property --drawer-excess {
   syntax: "<length>";
   inherits: false;
   initial-value: 0px;
 }
 
-/* When in the `drawer-hold` animation the content is done being held. */
+/* The share of `drawer-hold` in which the content is held. */
 @property --drawer-hold-stop {
   syntax: "*";
   inherits: false;
 }
 
-/* The part of that which the hook took out of the scroll position, because the
- * content is touched while the drawer still opens. */
+/* The part of the excess that the hook took out of the scroll position, for
+ * content touched while the drawer still opens. */
 @property --drawer-debt {
   syntax: "<length>";
   inherits: false;
   initial-value: 0px;
 }
 
-/* Wraps the backdrop and the scroller, so both read the scroller's timeline and
- * the px lengths that `useDrawerScroll` measures. */
+/* Wraps the backdrop and the scroller, so both can read the timeline and the
+ * lengths that `useDrawerScroll` measures. */
 [data-slot="drawer-scope"] {
   timeline-scope: --drawer;
   --drawer-overscroll: 0px;
   --drawer-runway: 0px;
 }
 
-/* The keyboard lifts a bottom drawer with padding, which shortens the scrollport
- * for everything in it. The track still runs to the screen's edge, so the
- * drawer's surface continues behind the keyboard. */
+/* The keyboard lifts a bottom drawer with padding, which shortens the
+ * scrollport. The track still runs to the screen's edge, so the surface
+ * continues behind the keyboard. */
 [data-direction="bottom"] {
   > [data-slot="drawer-viewport"] {
     padding-bottom: var(--drawer-lift);
@@ -116,8 +112,8 @@
   }
 }
 
-/* A sticky footer covers the content below it too, which shows while the drawer
- * slides down from above the keyboard. */
+/* Covers the content below a sticky footer, which shows while the drawer slides
+ * down from above the keyboard. */
 [data-direction="bottom"] [data-slot="drawer-footer"]::after {
   content: "";
   position: absolute;
@@ -127,10 +123,9 @@
   pointer-events: none;
 }
 
-/* A sticky footer only sticks down to the lowest snap point. Below that it leaves
- * with the drawer, or the header would slide down behind it. A margin limits how
- * far up an element can stick, and the spacer before it takes the same amount
- * back, so nothing moves in the layout. */
+/* A sticky footer only sticks down to the lowest snap point, or the header
+ * would slide down behind it. A margin limits how far up it can stick, and the
+ * spacer takes the same amount back. */
 [data-slot="drawer-footer-spacer"] {
   display: none;
 }
@@ -181,8 +176,7 @@
   user-select: none;
 }
 
-/* The clip keeps the overscroll transform from growing the scroll range that
- * drives it. */
+/* Keeps the overscroll transform from growing the scroll range that drives it. */
 [data-slot="drawer-track"] {
   display: flex;
   position: relative;
@@ -214,8 +208,8 @@
   height: calc(100cqh + var(--drawer-runway));
 }
 
-/* A marker, since the exit itself is larger than the scrollport and would let
- * scrolling stop anywhere on the runway. */
+/* A marker, since scrolling could stop anywhere on an exit larger than the
+ * scrollport. */
 [data-dismissible] [data-slot="drawer-exit"]::before {
   content: "";
   position: absolute;
@@ -225,9 +219,9 @@
   scroll-snap-align: start;
 }
 
-/* Top and left drawers end on the other side. It keeps to the scrollport's near
- * corner on the other axis, since browsers skip markers that are out of view
- * there. (Not nested above: `&` can't stand for a pseudo-element.) */
+/* Top and left drawers end on the other side. It keeps to the near corner on
+ * the other axis, since browsers skip markers that are out of view. (Not nested
+ * above: `&` can't stand for a pseudo-element.) */
 [data-direction="top"] [data-slot="drawer-exit"]::before {
   inset: auto auto 0 0;
   scroll-snap-align: end;
@@ -281,19 +275,19 @@
   }
 }
 
-/* Enter and exit slide by the visible size: `--drawer-enter` in CSS lengths, and
- * `--drawer-offset` measured, since a drag may be under way.
+/* Enter and exit slide by the visible size: `--drawer-enter` in CSS lengths,
+ * and `--drawer-offset` measured, since a drag may be under way.
  *
- * `translate` is set here and not with Tailwind's utilities: those go through a
- * registered `--tw-translate-*` property, and WebKit then skips the enter
- * transition while the panel around the popup has a scroll-driven animation. */
+ * Not with Tailwind's `translate` utilities: those go through a registered
+ * property, and WebKit then skips the enter transition inside a scroll-driven
+ * animation. */
 [data-slot="drawer-content"] {
   /* Toward the screen edge the drawer is attached to. */
   --drawer-shift: 0px;
 
   scale: 1;
-  /* A layer of its own at all times. Chrome redraws a drawer a fraction of a pixel
-   * off when that ends with the enter transition, which shows as a flicker. */
+  /* Always a layer of its own, or Chrome flickers when the enter transition
+   * ends. */
   will-change: transform;
 
   &[data-starting-style] {
@@ -303,9 +297,9 @@
     --drawer-shift: var(--drawer-offset);
   }
 
-  /* Swiped off screen, there is nothing left to animate. Unmounting at once also
-   * ends the swipe's momentum, which can't be stopped and would close the drawer
-   * again if it reopened. */
+  /* Swiped off screen, there is nothing left to animate. Unmounting at once
+   * also ends the swipe's momentum, which would close the drawer again if it
+   * reopened. */
   [data-swiped] & {
     transition: none;
   }
@@ -333,8 +327,7 @@
   );
   --drawer-lead: calc(var(--drawer-stack-peek, 1.5rem) * var(--drawer-depth));
   /* Away from the screen edge. The last part is how far scaling moves the
-   * drawer's own edge, since it goes by its full size and not by what is on
-   * screen. */
+   * drawer's own edge, since it goes by its full size. */
   --drawer-rise: calc(
     var(--drawer-ahead) + var(--drawer-lead) + (1 - var(--drawer-scale)) * 100%
   );
@@ -355,8 +348,8 @@
   }
 }
 
-/* The front drawer changes size in a slide of its own, or right away while something
- * in it is being animated. The one behind goes along, or the edges drift apart. */
+/* The front drawer slides to a new size, or jumps while something in it is
+ * animated. This one goes along, or the edges drift apart. */
 [data-slot="drawer-content"][data-stacked]:not([data-ending-style]) {
   &[data-nested-resize="slide"] {
     transition-duration: 300ms;
@@ -379,10 +372,8 @@
   opacity: 1;
 }
 
-/* Swiping the front drawer away scales this one and lifts the shade over it on
- * every frame. Without a layer for the shade too, Chrome would redraw all of it
- * each time. On phones it then falls behind, and the front drawer shows with
- * pieces missing. */
+/* Without a layer for the shade too, Chrome redraws this drawer on every frame
+ * of a swipe. Phones fall behind, and the front one shows with pieces missing. */
 [data-slot="drawer-content"][data-stacked] {
   > [data-slot="drawer-shade"] {
     opacity: min(1, var(--drawer-depth));
@@ -393,9 +384,9 @@
   }
 }
 
-/* Until it's swiped, only this one's edge peeks out, so the shade hides the
- * content too. That fades on its own time: in step with the finger, the text
- * would come and go. */
+/* Until the front one is swiped, only this one's edge peeks out, so the shade
+ * hides the content too. That fades on its own time, or the text would come and
+ * go with the finger. */
 [data-slot="drawer-content"][data-stacked]:not([data-revealed])
   > [data-slot="drawer-shade"] {
   background-color: color-mix(
@@ -405,10 +396,10 @@
   );
 }
 
-/* A floating drawer leaves a gap to the screen edge, where a larger one behind it
- * would show. This cuts that off a little above the front drawer's far edge, and
- * leaves room for the shadow everywhere else. Once swiping has closed the gap,
- * there's nothing to cut, and changing it on every frame would mean redrawing. */
+/* A floating drawer leaves a gap to the screen edge, where a larger one behind
+ * it would show. This cuts that off, with room for the shadow elsewhere. Not
+ * once swiping has closed the gap, since changing it on every frame would mean
+ * redrawing. */
 [data-slot="drawer-content"][data-variant="floating"] {
   --drawer-cut: -4rem;
 
@@ -438,11 +429,10 @@
   }
 }
 
-/* The page sinks back within the part of it that is on screen, and its corners get
- * rounder on the way. Changing a corner radius or a clip on every frame would mean
- * redrawing the page, so pieces in the color behind it cover the corners, and what
- * sticks out into the gaps above and below. They only scale, out of the corners and
- * edges of the screen. */
+/* The page sinks back within the part of it on screen, and its corners get
+ * rounder. Changing a radius or a clip on every frame would mean redrawing the
+ * page, so pieces in the color behind it cover the corners, and what sticks out
+ * above and below. */
 [data-slot="drawer-indent-background"],
 [data-slot="drawer-indent-edge"],
 [data-slot="drawer-indent-corner"] {
@@ -503,8 +493,8 @@
     --center-x: 2px;
   }
 
-  /* The round cut is centered on the inner corner. It's a border image so that it
-   * can reach 2px over the page's edge, which shows as a thin line otherwise. */
+  /* The round cut is centered on the inner corner. A border image can reach 2px
+   * over the page's edge, which shows as a thin line otherwise. */
   border-image: radial-gradient(
       circle at var(--center-x) var(--center-y),
       transparent calc(var(--size) - 0.25px),
@@ -532,9 +522,9 @@
   }
 }
 
-/* Continues the surface past the screen edge while the drawer is overscrolled.
- * In a layer of its own, a plain color shows at once. Otherwise the backdrop
- * flashes through where the keyboard cuts the drawer short. */
+/* Continues the surface past the screen edge during overscroll. In a layer of
+ * its own, or the backdrop flashes through where the keyboard cuts the drawer
+ * short. */
 [data-slot="drawer-bleed"] {
   position: absolute;
   will-change: transform;
@@ -555,11 +545,9 @@
   }
 }
 
-/* Extends the body's scroll range by the part of the drawer that is off screen
- * at the current snap point, so its last line can scroll into view. Out of flow,
- * so it never changes the drawer's own size. The hook fits it once to each snap
- * point the drawer heads for, not on every frame: that would lay the content out
- * again each time, and still lag behind the scroll. */
+/* Extends the body's scroll range by the part of the drawer that is off screen.
+ * Out of flow, so it never changes the drawer's size. The hook fits it once per
+ * snap point: on every frame, it would lay the content out again each time. */
 [data-slot="drawer-reach"] {
   position: absolute;
   top: 100%;
@@ -578,9 +566,9 @@
   [data-slot="drawer-overlay"] {
     --tw-backdrop-blur: blur(calc(var(--drawer-blur, 1) * var(--blur-sm, 8px)));
 
-    /* On iOS, the backdrop is as tall as the page. Safari only paints the part near
-     * the screen, so when the page jumps, the tint would be missing for a moment. In
-     * a layer of its own, a plain color needs no painting. */
+    /* On iOS, the backdrop is as tall as the page, but Safari only paints it
+     * near the screen, so the tint would be missing when the page jumps. A
+     * plain color in its own layer needs no painting. */
     &::before {
       opacity: var(--drawer-tint, 1);
       will-change: opacity;
@@ -593,15 +581,15 @@
     overscroll-behavior: none;
   }
 
-  /* Not while the hook has moved a drawer that was still gliding from a swipe. The
-   * browser carries on to where that was headed, which can be past the new end. */
+  /* Not while the hook has moved a drawer that was still gliding from a swipe.
+   * The browser carries on, possibly past the new end. */
   [data-slot="drawer-scope"][data-overscroll]:not([data-caught]) {
     --drawer-overscroll: var(--drawer-overscroll-size, 200px);
   }
 
-  /* Backdrop: the tint tracks how far the drawer is open. The blur only starts
-   * past the second-to-last snap point, so the page stays readable behind a
-   * partly open drawer. */
+  /* The tint tracks how far the drawer is open. The blur only starts past the
+   * second-to-last snap point, so the page stays readable behind a partly open
+   * drawer. */
   @supports not (-webkit-touch-callout: none) {
     [data-slot="drawer-overlay"],
     [data-slot="drawer-overlay"]::before {
@@ -720,20 +708,19 @@
     }
   }
 
-  /* When the drawer changes size (the keyboard), Chrome can paint a frame with the
-   * new range but the old scroll position, which stretches the drawer or fades
-   * the backdrop. At rest fully open, all of these look the same without their
-   * animation, so the hook turns them off until the drawer moves. Not on iPhones
-   * and iPads: turning them on again there stops the touch from scrolling the
-   * content, and the drawer moves instead. */
+  /* When the keyboard changes the drawer's size, Chrome can paint a frame with
+   * the new range but the old scroll position. At rest fully open, these look
+   * the same without their animation, so the hook turns them off. Not on
+   * iPhones and iPads, where turning them on again stops the content from
+   * scrolling. */
   @supports not (-webkit-touch-callout: none) {
     [data-slot="drawer-scope"][data-resting] {
       [data-slot="drawer-overlay"],
       [data-slot="drawer-overlay"]::before {
         animation-name: none;
       }
-      /* These keep theirs, but don't move. Without it, Chrome loses the footer for a
-       * frame whenever a button is pressed or another field gets focus. */
+      /* These keep theirs, but don't move. Without it, Chrome loses the footer
+       * for a frame with every tap or change of focus. */
       [data-slot="drawer-panel"],
       [data-slot="drawer-frame"] {
         --drawer-band-x: 0;
@@ -743,9 +730,8 @@
   }
 
   /* As the drawer opens, the extra range from `drawer-reach` runs out. Content
-   * scrolled into it holds still against the screen edge from that point on,
-   * instead of riding up with the drawer, until the footer comes in and pushes it
-   * up. */
+   * scrolled into it holds still against the screen edge, until the footer
+   * comes in and pushes it up. */
   [data-slot="drawer-body"][data-reach] [data-slot="drawer-body-content"] {
     translate: 0 calc(-1 * var(--drawer-debt));
     animation-name: drawer-hold;
@@ -818,8 +804,8 @@
   }
 }
 
-/* Side drawers: no page scrollbar, so the drawer meets the screen edge. Padding
- * keeps its space, or the page would get wider. DrawerContent sets both. */
+/* Side drawers: no page scrollbar, so the drawer meets the screen edge. The
+ * padding keeps its space, or the page would get wider. */
 html[data-side-drawers] {
   overscroll-behavior: none;
   scrollbar-width: none;
@@ -831,8 +817,8 @@ html[data-side-drawers]::-webkit-scrollbar {
 }
 
 /* Once the page can't scroll, Firefox on Android brings its URL bar back, and
- * leaves out the first half of the drawer's way while that slides in. So the page
- * stays scrollable there, just not by touch. Lists in a drawer still scroll. */
+ * skips the first half of the drawer's way. So the page stays scrollable there,
+ * just not by touch. */
 html[data-touch-locks],
 html[data-touch-locks] > body {
   overflow-y: visible !important;

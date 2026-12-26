@@ -19,9 +19,8 @@ function getCovered(visualViewport: VisualViewport): number {
 }
 
 /**
- * Keeps Safari from moving the page up to a field that gets focus, for a drawer
- * that makes room for the keyboard itself. The drawer would shoot up along with the
- * page, and then slide back down.
+ * Keeps Safari from moving the page to a focused field, for a drawer that makes
+ * room for the keyboard itself. It would shoot up and slide back down.
  */
 export function useStillFocus(
   popupRef: React.RefObject<HTMLElement | null>,
@@ -34,9 +33,8 @@ export function useStillFocus(
 
     let isFocusing = false;
 
-    // Gives a field focus before Safari does. `preventScroll` alone isn't enough:
-    // Safari also goes by where the field is at that moment, and only leaves the page
-    // alone if that is nowhere near the screen.
+    // Focuses a field before Safari does. `preventScroll` isn't enough: Safari
+    // only leaves the page alone if the field is nowhere near the screen then.
     const takeFocus = (field: EventTarget | null): boolean => {
       if (isFocusing || visualViewport.scale > 1.01) return false;
       if (!opensKeyboard(field) || !popup.contains(field)) return false;
@@ -51,8 +49,7 @@ export function useStillFocus(
       Object.assign(field.style, { transition, opacity, transform });
       isFocusing = false;
 
-      // If the keyboard still has to open, the drawer does this once it has made
-      // room.
+      // If the keyboard still has to open, the drawer does this later.
       if (getCovered(visualViewport) > 0) {
         field.scrollIntoView({ block: "nearest" });
       }
@@ -89,7 +86,7 @@ export function useStillFocus(
   }, [popupRef, enabled]);
 }
 
-export interface UseSafariKeyboardOptions {
+interface UseSafariKeyboardOptions {
   popupRef: React.RefObject<HTMLElement | null>;
   /** For an open drawer at the bottom of the screen. */
   enabled: boolean;
@@ -98,17 +95,16 @@ export interface UseSafariKeyboardOptions {
 }
 
 /**
- * Makes up for two things that Safari does on iPhones and iPads when the keyboard
- * opens.
+ * Makes up for two things that Safari does on iPhones and iPads when the
+ * keyboard opens.
  *
- * It cuts anything `position: fixed` off right above the keyboard. That has
- * see-through edges, where the page would show. Only something that belongs to the
- * page itself gets drawn that far down, so an element there continues the drawer.
- * It has to be `position: absolute`, and gets the ref that this returns. A drawer
- * that keeps clear of the screen edge has no use for one.
+ * It cuts anything `position: fixed` off right above the keyboard, which has
+ * see-through edges where the page would show. Only what belongs to the page is
+ * drawn that far down, so an absolute element there, with the ref this returns,
+ * continues the drawer. A floating drawer doesn't need one.
  *
- * And it scrolls the page to reveal the field, even while that is locked, and
- * leaves it there.
+ * It also scrolls the page to the field, even while that is locked, and leaves
+ * it there.
  */
 export function useSafariKeyboard({
   popupRef,
@@ -122,10 +118,10 @@ export function useSafariKeyboard({
     if (!enabled || !visualViewport || !isMobileSafari()) return;
 
     const popup = popupRef.current;
-    // Where it ends, in page coordinates. It can make a short page taller, and if
-    // that got shorter again, Safari would move the page back down.
+    // Where it ends, in page coordinates. If a short page it made taller got
+    // shorter again, Safari would move the page back down.
     let end = 0;
-    // Set as long as this drawer is the one with the keyboard.
+    // Set while this drawer is the one with the keyboard.
     let scrollBefore: number | null = null;
 
     const restoreScroll = (): void => {
@@ -138,15 +134,15 @@ export function useSafariKeyboard({
       if (!popup) return;
       const pageHeight = getPageHeight();
       const isKeyboardOpen = getCovered(visualViewport) > 0;
-      // Safari moves the page up along with the keyboard, before it tells. So this
-      // waits right below the screen as soon as a text field has focus.
+      // Safari moves the page up before it tells, so this waits right below the
+      // screen as soon as a text field has focus.
       const focused = document.activeElement;
       const isTyping = popup.contains(focused) && opensKeyboard(focused);
       if (isTyping) {
         scrollBefore ??= window.scrollY;
       } else {
-        // Safari moves the drawer back down as soon as the keyboard starts to close.
-        // The page has to go along, and not once the keyboard is gone.
+        // Safari moves the drawer down as soon as the keyboard starts to close,
+        // and the page has to go along.
         if (!isKeyboardOpen || visualViewport.offsetTop < 1) restoreScroll();
         if (!isKeyboardOpen) scrollBefore = null;
       }
@@ -166,8 +162,8 @@ export function useSafariKeyboard({
       const edge = isKeyboardOpen
         ? Math.floor(visualViewport.pageTop + visualViewport.height)
         : window.scrollY + pageHeight;
-      // It would stick out above a drawer whose top is further down, now or at the
-      // end of its slide. Safari can hold up this script until then.
+      // It would stick out above a drawer whose top is further down, now or at
+      // the end of its slide.
       const top = popup.getBoundingClientRect().top + window.scrollY;
       const frame = popup.closest("[data-slot=drawer-frame]");
       const slide = frame

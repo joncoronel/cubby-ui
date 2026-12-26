@@ -6,7 +6,6 @@ export const BODY_VIEWPORT_SELECTOR =
 /** A body with `expandAtEnd={false}`. */
 const CONTAINED_BODY_SELECTOR = "[data-slot=drawer-body][data-contain-end]";
 
-/** The part of the drawer's geometry that its bodies go by. */
 interface BodyGeometry {
   /** Size of the drawer along the swipe axis. */
   size: number;
@@ -42,14 +41,14 @@ function getBodyScrollers(root: HTMLElement): BodyScroller[] {
     .filter((scroller) => scroller !== null);
 }
 
-/** Px between the end of the content and the screen edge in a partly open drawer. */
+/** Px between the content's end and the screen edge in a partly open drawer. */
 const END_GAP = 16;
 
 /**
- * Px of the drawer that follow its body, for the footer. That is still below the
- * screen while the drawer is partly open, and would leave a blank space there. A
- * sticky one is on screen, and needs the space. Without anything there, padding is all
- * that's left, and the content keeps the same distance as in a fully open drawer.
+ * Px of the drawer below its body. A footer there is off screen while the
+ * drawer is partly open, and would leave a blank space. A sticky one is on
+ * screen, and needs it. With only padding there, the content stays as far from
+ * the edge as when fully open.
  */
 export function getSpaceAfterBody(slot: HTMLElement): number {
   const popup = slot.querySelector<HTMLElement>("[data-slot=drawer-content]");
@@ -83,9 +82,8 @@ export function isContainedAtEnd(target: EventTarget | null): boolean {
 }
 
 /**
- * Rounds a body's scroll range up to whole device pixels. It rests on those, so
- * with a fraction left, Chrome gives the next swipe at the end to the body, and
- * the drawer doesn't move.
+ * Rounds a body's scroll range up to whole device pixels. With a fraction left,
+ * Chrome gives the next swipe at the end to the body instead of the drawer.
  */
 function roundRange({ viewport, reach }: BodyScroller, hidden: number): void {
   const getHeight = (element: Element | null): number =>
@@ -100,9 +98,9 @@ function roundRange({ viewport, reach }: BodyScroller, hidden: number): void {
 }
 
 /**
- * Safari counts content that `drawer-hold` moves down as part of the scroll range,
- * also once it is back in place. That leaves a blank space to scroll into, until
- * something in there changes size.
+ * Safari keeps counting content that `drawer-hold` moved down as part of the
+ * scroll range, which leaves a blank space, until something in there changes
+ * size.
  */
 function refreshRange({ viewport, reach }: BodyScroller): void {
   const round = reach.style.getPropertyValue("--drawer-round");
@@ -115,7 +113,7 @@ function refreshRange({ viewport, reach }: BodyScroller): void {
 /** Where each body was scrolled to, from before a resize cut it short. */
 export const scrollPositions = new WeakMap<Element, number>();
 
-/** Where a body was scrolled to, if it only moved because its range got shorter. */
+/** Where a body was scrolled to before its range got shorter. */
 function getUncutScrollTop(viewport: Element): number {
   const { scrollTop, scrollHeight, clientHeight } = viewport;
   const isAtEnd = scrollTop >= scrollHeight - clientHeight - 1;
@@ -134,12 +132,12 @@ interface Hold {
 const holds = new WeakMap<HTMLElement, Hold>();
 
 /**
- * How far a body is scrolled past `max`. That is only known in whole px, so 1px
- * is no real excess. Holding the content by it would add to its scroll range,
- * and then the next swipe goes there instead of to the drawer.
+ * How far a body is scrolled past `max`. That is rounded, so 1px is no real
+ * excess, and holding the content by it would take the next swipe from the
+ * drawer.
  *
- * On iOS, content also bounces past the end of its range. That is not part of it:
- * holding the content would work against the bounce, a frame late.
+ * On iOS, content also bounces past its range. Holding it would work against
+ * that.
  */
 function getExcess(viewport: HTMLElement, max: number): number {
   const { scrollTop, scrollHeight, clientHeight } = viewport;
@@ -192,10 +190,10 @@ function getUsedReach(root: HTMLElement): number {
 
 interface UseDrawerBodiesReturn {
   /**
-   * Fits the bodies' scroll range to `next`, the visible px at the snap point that
-   * the drawer rests at or heads for. Content that `drawer-hold` kept in place is
-   * scrolled there for real, in the same frame, so nothing moves on screen. While
-   * the drawer moves, that leaves a debt to pay off on the way.
+   * Fits the bodies' scroll range to `next`, the visible px at the snap point
+   * the drawer rests at or heads for. Content that `drawer-hold` kept in place
+   * is scrolled there for real in the same frame, so nothing moves on screen.
+   * While the drawer moves, that leaves a debt to pay off.
    */
   fitBodies: (
     geometry: BodyGeometry,
@@ -217,14 +215,14 @@ interface UseDrawerBodiesReturn {
 }
 
 /**
- * Lets the content of a partly open drawer scroll to its end, which is below the
- * screen. The bodies' scroll range makes up for that, and has to shrink as the
- * drawer opens without the content jumping.
+ * Lets the content of a partly open drawer scroll to its end, which is below
+ * the screen. That takes extra scroll range, which has to shrink as the drawer
+ * opens without the content jumping.
  */
 export function useDrawerBodies(
   scopeRef: React.RefObject<HTMLElement | null>,
 ): UseDrawerBodiesReturn {
-  /** Px of the drawer off screen that the bodies' scroll range makes up for. */
+  /** The extra range, in px. */
   const reachRef = React.useRef(0);
 
   return React.useMemo(() => {
@@ -234,7 +232,7 @@ export function useDrawerBodies(
       scopeRef.current?.style.setProperty("--drawer-hidden", `${reach}px`);
     };
 
-    /** Scrollbars only measure on scroll or resize, and a new reach is neither. */
+    /** Scrollbars only measure on scroll or resize. */
     const updateScrollbars = (): void => {
       scopeRef.current
         ?.querySelectorAll(BODY_VIEWPORT_SELECTOR)
@@ -251,7 +249,7 @@ export function useDrawerBodies(
         const isNewReach = reach !== reachRef.current;
 
         const scrollers = getBodyScrollers(scope).map((scroller) => {
-          // The extra range is only fitted below, so the browser may have cut it.
+          // The browser may have cut it, since the range is only fitted below.
           const scrollTop = getUncutScrollTop(scroller.viewport);
           const hold = getHold(scroller, wasMoving);
           const held = Math.max(0, hold.excess - hidden);
@@ -266,8 +264,8 @@ export function useDrawerBodies(
           if (Math.abs(viewport.scrollTop - target) > 0.5) {
             viewport.scrollTop = target;
           }
-          // The excess has to stay: changing it restarts the animation, which
-          // then misses a frame.
+          // Changing the excess restarts the animation, which then misses a
+          // frame.
           publishHold(
             scroller,
             isAtRest

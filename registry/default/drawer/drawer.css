@@ -584,7 +584,7 @@
   /* Not while the hook has moved a drawer that was still gliding from a swipe.
    * The browser carries on, possibly past the new end. */
   [data-slot="drawer-scope"][data-overscroll]:not([data-caught]) {
-    --drawer-overscroll: var(--drawer-overscroll-size, 200px);
+    --drawer-overscroll: var(--drawer-overscroll-size, 100px);
   }
 
   /* The tint tracks how far the drawer is open. The blur only starts past the

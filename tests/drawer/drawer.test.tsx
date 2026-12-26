@@ -1313,7 +1313,9 @@ describe("DrawerBody", () => {
   ])("with a footer (%s), gives the body %s of extra range", (style, reach) => {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
       function (this: Element) {
-        const isBody = getSlot(this) === "scroll-area-viewport";
+        const isBody = /^(scroll-area-viewport|drawer-body)$/.test(
+          getSlot(this) ?? "",
+        );
         return { bottom: isBody ? 424 : 500, height: 0 } as DOMRect;
       },
     );
@@ -1329,6 +1331,24 @@ describe("DrawerBody", () => {
       </Drawer>,
     );
     expect(getReach()).toBe(reach);
+  });
+
+  it("keeps the padding below its content without a footer", () => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const isScroller = getSlot(this) === "scroll-area-viewport";
+        return { bottom: isScroller ? 480 : 500, height: 0 } as DOMRect;
+      },
+    );
+    render(
+      <Drawer defaultOpen snapPoints={[0.4, 1]}>
+        <DrawerContent>
+          <DrawerTitle>Title</DrawerTitle>
+          <DrawerBody>Content</DrawerBody>
+        </DrawerContent>
+      </Drawer>,
+    );
+    expect(getReach()).toBe("300px");
   });
 
   it.each([

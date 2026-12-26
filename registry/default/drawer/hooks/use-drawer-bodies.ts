@@ -48,7 +48,8 @@ const END_GAP = 16;
 /**
  * Px of the drawer that follow its body, for the footer. That is still below the
  * screen while the drawer is partly open, and would leave a blank space there. A
- * sticky one is on screen, and needs the space.
+ * sticky one is on screen, and needs the space. Without anything there, padding is all
+ * that's left, and the content keeps the same distance as in a fully open drawer.
  */
 export function getSpaceAfterBody(slot: HTMLElement): number {
   const popup = slot.querySelector<HTMLElement>("[data-slot=drawer-content]");
@@ -62,8 +63,13 @@ export function getSpaceAfterBody(slot: HTMLElement): number {
   const { bottom, height } = popup.getBoundingClientRect();
   // It's scaled down behind a nested drawer.
   const scale = height / popup.offsetHeight || 1;
-  const space = (bottom - body.getBoundingClientRect().bottom) / scale;
-  return Math.max(0, space - END_GAP);
+  const getSpaceAfter = (element: Element): number =>
+    (bottom - element.getBoundingClientRect().bottom) / scale;
+
+  const padding = parseFloat(getComputedStyle(popup).paddingBottom) || 0;
+  const wrapper = body.closest("[data-slot=drawer-body]") ?? body;
+  if (getSpaceAfter(wrapper) - padding < 1) return 0;
+  return Math.max(0, getSpaceAfter(body) - END_GAP);
 }
 
 /** Whether `target` is in a body that keeps the drawer from opening at its end. */

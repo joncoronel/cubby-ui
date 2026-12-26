@@ -1,266 +1,193 @@
-/* -------------------------------------------------------------------------------------------------
- * Types
- * -------------------------------------------------------------------------------------------------*/
+/** What handles keys by itself. Not all of it opens the keyboard. */
+export const FIELD_SELECTOR = "input, textarea, select, [contenteditable]";
+
+/** Smaller differences are the browser's own bars, not a keyboard. */
+export const MIN_KEYBOARD_HEIGHT = 100;
+
+const NO_KEYBOARD_TYPES =
+  /^(button|checkbox|color|date|datetime-local|file|image|month|radio|range|reset|submit|time|week)$/;
+
+/** Whether focus on `target` brings up the software keyboard. */
+export function opensKeyboard(
+  target: EventTarget | null,
+): target is HTMLElement {
+  if (target instanceof HTMLInputElement) {
+    return !target.disabled && !NO_KEYBOARD_TYPES.test(target.type);
+  }
+  if (target instanceof HTMLTextAreaElement) return !target.disabled;
+  return target instanceof HTMLElement && target.isContentEditable;
+}
+
+/** Safari on iPhones shrinks `innerHeight` along with the visual viewport. */
+export function getPageHeight(): number {
+  return Math.max(window.innerHeight, document.documentElement.clientHeight);
+}
 
 export type DrawerDirection = "top" | "right" | "bottom" | "left";
 
-/**
- * Snap point value:
- * - number (0-1): percentage of drawer visible (0 = closed, 1 = fully open)
- * - `${number}px`: fixed pixel height visible (e.g., "200px")
- */
+/** Visible amount of the drawer: a 0-1 fraction of its size, or pixels. */
 export type SnapPoint = number | `${number}px`;
 
-/**
- * Direction configuration for drawer behavior.
- * Eliminates repeated conditionals throughout the codebase.
- */
-export const DIRECTION_CONFIG = {
-  top: { isVertical: true, isInverted: true },
-  bottom: { isVertical: true, isInverted: false },
-  left: { isVertical: false, isInverted: true },
-  right: { isVertical: false, isInverted: false },
-} as const;
+export type Axis = "x" | "y";
 
-export type DirectionConfig = (typeof DIRECTION_CONFIG)[DrawerDirection];
-
-/**
- * Scroll geometry for drawer positioning calculations.
- */
-export interface ScrollGeometry {
-  /** Total track size (viewport + content + dismiss buffer) */
-  trackSize: number;
-  /** Buffer space for dismiss gesture */
-  dismissBuffer: number;
-  /** Maximum scroll position */
-  maxScroll: number;
-  /** Whether scroll direction is inverted (top/left) */
-  isInverted: boolean;
+export function getAxis(direction: DrawerDirection): Axis {
+  return direction === "top" || direction === "bottom" ? "y" : "x";
 }
 
-/* -------------------------------------------------------------------------------------------------
- * Browser Support Detection
- * -------------------------------------------------------------------------------------------------*/
-
-export const supportsScrollEnd =
-  typeof window !== "undefined" && "onscrollend" in window;
-
-/**
- * Feature detection for scroll-driven animations (animation-timeline: scroll())
- * Chrome 115+, Safari 26+ (future), Firefox flag-only
- */
-export const supportsScrollTimeline =
-  typeof CSS !== "undefined" &&
-  CSS.supports("animation-timeline", "scroll()") &&
-  CSS.supports("timeline-scope", "--test");
-
-/**
- * Feature detection for scroll snap events (scrollsnapchange, scrollsnapchanging)
- * Chrome 129+ only
- */
-export const supportsScrollSnapChange =
-  typeof window !== "undefined" && "onscrollsnapchange" in window;
-
-/**
- * Feature detection for CSS scroll-state() container queries
- * Chrome 133+ only
- */
-export const supportsScrollState =
-  typeof CSS !== "undefined" && CSS.supports("container-type", "scroll-state");
-
-/* -------------------------------------------------------------------------------------------------
- * Utility Functions
- * -------------------------------------------------------------------------------------------------*/
-
-/**
- * Parse a pixel value string (e.g., "200px") and return the number
- */
-export function parsePixelValue(value: string): number | null {
-  const match = value.match(/^(\d+(?:\.\d+)?)px$/);
-  return match ? parseFloat(match[1]) : null;
+/** Top and left drawers close toward the end of the scroll range. */
+export function isInverted(direction: DrawerDirection): boolean {
+  return direction === "top" || direction === "left";
 }
 
 /**
- * Convert a snap point to a ratio (0-1).
- * For percentage snap points, returns the value directly.
- * For pixel snap points, divides by contentSize.
+ * Fractions count from the drawer's own size. While the keyboard squeezes it,
+ * `--drawer-full-size` holds the size from before, so that a partly open drawer
+ * doesn't shrink along.
  */
-export function snapPointToRatio(
-  snapPoint: SnapPoint,
-  contentSize: number,
-): number {
-  if (typeof snapPoint === "number") {
-    return snapPoint;
-  }
-  const pixels = parsePixelValue(snapPoint);
-  return pixels != null ? pixels / contentSize : 1;
+export function snapPointToLength(snapPoint: SnapPoint): string {
+  return typeof snapPoint === "number"
+    ? `calc(${snapPoint} * var(--drawer-full-size, 100%))`
+    : snapPoint;
 }
 
-/**
- * Find the index of a snap point value in the array
- * Returns the last index if value is null or not found
- */
+/** Falls back to the last snap point when the value is null or unknown. */
 export function findSnapPointIndex(
   snapPoints: SnapPoint[],
   value: SnapPoint | null,
 ): number {
-  if (value === null) return snapPoints.length - 1;
-  const index = snapPoints.findIndex((sp) => sp === value);
+  const index = snapPoints.findIndex((snapPoint) => snapPoint === value);
   return index === -1 ? snapPoints.length - 1 : index;
 }
 
 /**
- * Get the snap point value at a given index (clamped to valid range)
+ * Of several in the same place, like `"400px"` and `1` in a small drawer, it's
+ * `preferred` or else the last one.
  */
-export function getSnapPointValue(
-  snapPoints: SnapPoint[],
-  index: number,
-): SnapPoint {
-  return snapPoints[Math.max(0, Math.min(index, snapPoints.length - 1))];
+export function findNearestIndex(
+  positions: number[],
+  value: number,
+  preferred = positions.length - 1,
+): number {
+  const distances = positions.map((position) => Math.abs(position - value));
+  const nearest = Math.min(...distances);
+  return distances[preferred] === nearest
+    ? preferred
+    : distances.lastIndexOf(nearest);
+}
+
+/** How far a release carries on, in ms of travel at the release velocity. */
+const MOMENTUM_MS = 200;
+
+/** The stop a mouse drag settles on. Touch gets this from native scroll snapping. */
+export function findReleaseIndex({
+  positions,
+  position,
+  velocity,
+  sequential,
+}: {
+  positions: number[];
+  position: number;
+  /** px per ms */
+  velocity: number;
+  /** Keeps a flick from going past a stop. Dragging still can. */
+  sequential: boolean;
+}): number {
+  let target = position + velocity * MOMENTUM_MS;
+  if (sequential) {
+    const passed = positions.filter(
+      (stop) => (stop - position) * (stop - target) < 0,
+    );
+    if (passed.length > 0) target = passed[findNearestIndex(passed, position)];
+  }
+  return findNearestIndex(positions, target);
+}
+
+/** How quickly a glide settles, per ms. About 0.4s for most distances. */
+const GLIDE_RATE = 0.015;
+
+/**
+ * Carries a released drawer on to `to` from the speed it was let go with,
+ * without overshooting. Returns its position after a number of ms.
+ */
+export function createGlide(
+  from: number,
+  to: number,
+  /** px per ms */
+  velocity: number,
+): (elapsed: number) => number {
+  const distance = from - to;
+  if (distance === 0) return () => to;
+  // A critically damped spring. A hard flick would shoot past `to` at the usual
+  // rate, so it settles sooner.
+  const rate = Math.max(GLIDE_RATE, -velocity / distance);
+  const drift = velocity + rate * distance;
+  return (elapsed) =>
+    to + (distance + drift * elapsed) * Math.exp(-rate * elapsed);
 }
 
 /**
- * Wait for scroll to end on an element
+ * Whether something between `target` and `boundary` can still scroll by
+ * `delta`, so that it won't reach the drawer.
  */
-export function waitForScrollEnd(element: HTMLElement): Promise<void> {
-  return new Promise((resolve) => {
-    if (supportsScrollEnd) {
-      element.addEventListener("scrollend", () => resolve(), { once: true });
-    } else {
-      // Fallback: debounced scroll detection
-      let timeout: ReturnType<typeof setTimeout>;
-      const handler = () => {
-        clearTimeout(timeout);
-        timeout = setTimeout(() => {
-          element.removeEventListener("scroll", handler);
-          resolve();
-        }, 0);
-      };
-      element.addEventListener("scroll", handler, { passive: true });
+export function canScrollWithin(
+  target: EventTarget | null,
+  boundary: Element,
+  axis: Axis,
+  delta: number,
+): boolean {
+  let element = target instanceof Element ? target : null;
+
+  while (element && element !== boundary) {
+    const style = getComputedStyle(element);
+    const overflow = axis === "y" ? style.overflowY : style.overflowX;
+
+    if (overflow === "auto" || overflow === "scroll") {
+      const max =
+        axis === "y"
+          ? element.scrollHeight - element.clientHeight
+          : element.scrollWidth - element.clientWidth;
+      // From right to left, `scrollLeft` counts down from 0.
+      const start = axis === "x" && style.direction === "rtl" ? max : 0;
+      const position =
+        start + (axis === "y" ? element.scrollTop : element.scrollLeft);
+      if (delta < 0 ? position > 0 : position < max - 1) return true;
     }
-  });
-}
-
-/**
- * Check if user prefers reduced motion
- */
-export function prefersReducedMotion(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-/* -------------------------------------------------------------------------------------------------
- * Scroll Geometry Calculations
- * -------------------------------------------------------------------------------------------------*/
-
-/**
- * Calculate scroll geometry for drawer positioning.
- * These values determine track size and scroll positions for snap points.
- */
-export function calculateScrollGeometry(
-  viewportSize: number,
-  contentSize: number,
-  dismissible: boolean,
-  isInverted: boolean,
-): ScrollGeometry {
-  // Caller is responsible for ensuring contentSize is valid (> 0)
-  const dismissBuffer = dismissible ? contentSize * 0.3 : 0;
-  const trackSize = viewportSize + contentSize + dismissBuffer;
-  const maxScroll = trackSize - viewportSize;
-
-  return {
-    trackSize,
-    dismissBuffer,
-    maxScroll,
-    isInverted,
-  };
-}
-
-/**
- * Calculate scroll positions for each snap point.
- * Returns an array where index 0 is dismiss position (if dismissible),
- * followed by positions for each snap point.
- */
-export function calculateSnapScrollPositions(
-  snapPoints: SnapPoint[],
-  geometry: ScrollGeometry,
-  dismissible: boolean,
-  contentSize: number,
-): number[] {
-  const { maxScroll, dismissBuffer, isInverted } = geometry;
-  const positions: number[] = [];
-
-  // Add dismiss position first if dismissible
-  if (dismissible) {
-    positions.push(isInverted ? maxScroll : 0);
+    element = element.parentElement;
   }
-
-  // Calculate positions for each snap point
-  // Note: contentSize here is effectiveSize (with fallback applied)
-  for (const snapPoint of snapPoints) {
-    const visibleRatio =
-      typeof snapPoint === "string"
-        ? (parsePixelValue(snapPoint) ?? contentSize) / contentSize
-        : snapPoint;
-
-    // Calculate scroll position based on direction
-    // Formula: dismissBuffer + visibleRatio * contentSize (non-inverted)
-    // Or: maxScroll - dismissBuffer - visibleRatio * contentSize (inverted)
-    const scrollPos = isInverted
-      ? maxScroll - dismissBuffer - visibleRatio * contentSize
-      : dismissBuffer + visibleRatio * contentSize;
-
-    positions.push(Math.min(maxScroll, Math.max(0, scrollPos)));
-  }
-
-  return positions;
+  return false;
 }
 
-/**
- * Calculate progress from scroll position (0 = fully open, 1 = fully closed).
- * Used for backdrop opacity animation.
- */
-export function calculateScrollProgress(
-  scrollPos: number,
-  geometry: ScrollGeometry,
-  contentSize: number,
-): number {
-  const { dismissBuffer, isInverted } = geometry;
+/** The direction a key scrolls along `axis`, or 0 when it doesn't. */
+export function getKeyScrollDelta(event: KeyboardEvent, axis: Axis): number {
+  if (event.ctrlKey || event.metaKey || event.altKey) return 0;
+  // Selects text, except for Space.
+  if (event.shiftKey && event.key !== " ") return 0;
 
-  let progress: number;
-  if (isInverted) {
-    // Top/Left: scroll 0 = open (0), maxScroll = closed (1)
-    // openScrollPos simplifies to 0 (maxScroll - dismissBuffer - contentSize = 0)
-    progress = scrollPos / contentSize;
-  } else {
-    // Bottom/Right: 0 = closed (1), maxScroll = open (0)
-    progress = 1 - (scrollPos - dismissBuffer) / contentSize;
+  if (axis === "x") {
+    if (event.key === "ArrowLeft") return -1;
+    return event.key === "ArrowRight" ? 1 : 0;
   }
-
-  return Math.min(1, Math.max(0, progress));
+  switch (event.key) {
+    case "ArrowUp":
+    case "PageUp":
+    case "Home":
+      return -1;
+    case "ArrowDown":
+    case "PageDown":
+    case "End":
+      return 1;
+    case " ":
+      return event.shiftKey ? -1 : 1;
+    default:
+      return 0;
+  }
 }
 
-/**
- * Calculate snap progress from scroll position (0 = first snap, 1 = last snap).
- * Used for crossfade effects between snap points.
- */
-export function calculateSnapProgress(
-  scrollPos: number,
-  snapScrollPositions: number[],
-  dismissible: boolean,
-): number {
-  const firstSnapIndex = dismissible ? 1 : 0;
-  const lastSnapIndex = snapScrollPositions.length - 1;
+/** Every browser on iPhones and iPads. */
+export function isMobileSafari(): boolean {
+  return CSS.supports("-webkit-touch-callout", "none");
+}
 
-  // Handle edge cases
-  if (firstSnapIndex >= lastSnapIndex) return 0;
-
-  const firstSnapPos = snapScrollPositions[firstSnapIndex];
-  const lastSnapPos = snapScrollPositions[lastSnapIndex];
-
-  if (firstSnapPos === lastSnapPos) return 0;
-
-  const progress =
-    (scrollPos - firstSnapPos) / (lastSnapPos - firstSnapPos);
-  return Math.min(1, Math.max(0, progress));
+export function isMobileFirefox(): boolean {
+  return /android.+firefox/i.test(navigator.userAgent);
 }

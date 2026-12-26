@@ -4,6 +4,7 @@ import * as React from "react";
 import { AlertDialog as BaseAlertDialog } from "@base-ui/react/alert-dialog";
 import { cn } from "@/lib/utils";
 import { Button } from "@/registry/default/button/button";
+import { withCloseWatcher } from "@/registry/default/hooks/use-close-watcher";
 import {
   elevatedSurface,
   type SurfaceLevel,
@@ -51,11 +52,13 @@ function AlertDialogBackdrop({
 
 function AlertDialogViewport({
   className,
+  render,
   ...props
 }: BaseAlertDialog.Viewport.Props) {
   return (
     <BaseAlertDialog.Viewport
       data-slot="alert-dialog-viewport"
+      render={withCloseWatcher(render)}
       className={cn(
         "fixed inset-0 flex items-center justify-center overflow-hidden px-4 py-6",
         className,

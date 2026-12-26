@@ -5,6 +5,7 @@ import { Dialog as BaseSheet } from "@base-ui/react/dialog";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Button } from "@/registry/default/button/button";
+import { withCloseWatcher } from "@/registry/default/hooks/use-close-watcher";
 import {
   INNER_EDGE_FROM_ATTACH_SIDE,
   elevatedSurface,
@@ -156,10 +157,15 @@ function SheetBackdrop({ className, ...props }: BaseSheet.Backdrop.Props) {
   );
 }
 
-function SheetViewport({ className, ...props }: BaseSheet.Viewport.Props) {
+function SheetViewport({
+  className,
+  render,
+  ...props
+}: BaseSheet.Viewport.Props) {
   return (
     <BaseSheet.Viewport
       data-slot="sheet-viewport"
+      render={withCloseWatcher(render)}
       className={cn("fixed inset-0 overflow-hidden", className)}
       {...props}
     />

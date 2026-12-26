@@ -16,7 +16,7 @@ import { Label } from "@/registry/default/label/label";
 
 export default function DrawerWithForm() {
   return (
-    <Drawer>
+    <Drawer repositionInputs>
       <DrawerTrigger render={<Button />}>Edit Profile</DrawerTrigger>
       <DrawerContent>
         <DrawerHandle />

@@ -78,21 +78,31 @@ Multi-file components (with internal hooks/lib directories) use **relative impor
 # Source structure
 registry/default/drawer/
 ├── drawer.tsx
+├── drawer-indent.tsx
+├── drawer-stack.tsx
 ├── drawer.css
 ├── hooks/
-│   ├── use-scroll-snap.ts
-│   └── use-virtual-keyboard.ts
+│   ├── use-drawer-bodies.ts
+│   ├── use-drawer-scroll.ts
+│   ├── use-keyboard-inset.ts
+│   └── use-safari-keyboard.ts
 └── lib/
+    ├── drawer-track.ts
     └── drawer-utils.ts
 
 # Installed structure (via shadcn CLI)
 components/ui/cubby-ui/drawer/
 ├── drawer.tsx
+├── drawer-indent.tsx
+├── drawer-stack.tsx
 ├── drawer.css
 ├── hooks/
-│   ├── use-scroll-snap.ts
-│   └── use-virtual-keyboard.ts
+│   ├── use-drawer-bodies.ts
+│   ├── use-drawer-scroll.ts
+│   ├── use-keyboard-inset.ts
+│   └── use-safari-keyboard.ts
 └── lib/
+    ├── drawer-track.ts
     └── drawer-utils.ts
 ```
 
@@ -101,10 +111,10 @@ components/ui/cubby-ui/drawer/
 ```tsx
 // ✅ Internal files use relative imports (no transformation needed)
 // In drawer.tsx:
-import { useScrollSnap } from "./hooks/use-scroll-snap";
-import { DIRECTION_CONFIG } from "./lib/drawer-utils";
+import { useDrawerScroll } from "./hooks/use-drawer-scroll";
+import { snapPointToLength } from "./lib/drawer-utils";
 
-// In hooks/use-scroll-snap.ts:
+// In hooks/use-drawer-scroll.ts:
 import type { DrawerDirection } from "../lib/drawer-utils";
 
 // ✅ External dependencies use absolute paths (transformed by CLI)

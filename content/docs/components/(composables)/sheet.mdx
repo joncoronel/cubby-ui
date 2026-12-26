@@ -92,6 +92,8 @@ Pass `modal={false}` to keep the page interactive: the backdrop is hidden, point
 
 Include a `SheetTitle` inside every `SheetContent` so the dialog is named for assistive technology; add a `SheetDescription` when extra context helps. When a modal sheet opens, focus moves into it and is trapped until it closes, and the built-in close button is labeled for screen readers. With `modal={false}`, the page stays interactive and focus is not trapped, so make sure the sheet can still be closed from the keyboard.
 
+On Android, the back button or gesture closes the sheet instead of leaving the page, where the browser supports it. It does the same as Escape: whatever opened last closes first, like a select inside, and `onOpenChange` gets the reason `escape-key`. If you keep the sheet open with `eventDetails.cancel()`, pressing back again leaves the page, unless something was tapped in between.
+
 ## API Reference
 
 The Sheet component is built on top of [Base UI's Dialog](https://base-ui.com/react/components/dialog). All Base UI props are supported. The documentation below only covers custom props specific to our implementation.

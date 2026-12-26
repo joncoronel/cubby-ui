@@ -72,7 +72,7 @@ Use `direction` to choose which edge the drawer slides in from.
 
 ### Snap Points
 
-Use `snapPoints` to let the drawer rest at multiple heights.
+Use `snapPoints` to let the drawer rest at multiple heights. The content scrolls at every one of them: drag the content to scroll it, or the header to resize the drawer.
 
 <ComponentPreview component="drawer" example="drawer-snap-points" />
 
@@ -96,7 +96,7 @@ Use `variant="floating"` for an inset, modal-like panel with rounded corners and
 
 ### Music Player
 
-Combine snap points with `--drawer-snap-progress` for progressive disclosure: mini player, expanded controls, and full queue.
+Combine snap points with [`--drawer-snap-progress`](#animating-content-based-on-snap-position) for progressive disclosure: mini player, expanded controls, and full queue.
 
 <ComponentPreview component="drawer" example="drawer-music-player" />
 
@@ -120,15 +120,44 @@ Set `footerVariant="inset"` on `DrawerContent` for a separated footer with a mut
 
 ### Sticky Footer
 
-Add `className="sticky bottom-0"` to `DrawerFooter` to pin it as the drawer is dragged down.
+Add `className="sticky bottom-0"` to `DrawerFooter` to keep it on screen at every snap point. It leaves with the drawer when that is swiped away.
 
 <ComponentPreview component="drawer" example="drawer-sticky-footer" />
 
+### Close Button
+
+Set `showCloseButton` on `DrawerContent` to add a close button. It lines up with the title, and the header makes room for it.
+
+<ComponentPreview component="drawer" example="drawer-close-button" />
+
 ### Nested
 
-Open a drawer from inside another; the parent scales down and dims behind the nested drawer.
+Open a drawer from inside another; the parent scales down, dims, and lines up behind the nested drawer, whichever of the two is taller. Its content is hidden until you start swiping the front drawer away. Drawers from different edges don't stack: the parent only dims.
 
 <ComponentPreview component="drawer" example="drawer-nested" />
+
+Set these CSS variables on `DrawerContent` to change how a drawer looks behind others:
+
+| Variable                | Default  | Description                                          |
+| ----------------------- | -------- | ---------------------------------------------------- |
+| `--drawer-stack-peek`   | `1.5rem` | How far it peeks out, for each drawer in front.      |
+| `--drawer-stack-shrink` | `0.05`   | How much it shrinks, for each drawer in front (0-1). |
+
+### Indent Effect
+
+Wrap your page in `DrawerIndent` to let it sink back as a drawer opens. It follows your finger, and a drawer with snap points only does this on the way to its last one. The backdrop doesn't blur the page here, so that its edges stay sharp.
+
+<ComponentPreview component="drawer" example="drawer-indent" />
+
+It usually goes in the root layout, around everything that isn't a drawer or another overlay:
+
+```tsx
+<body>
+  <DrawerIndent className="min-h-svh">{children}</DrawerIndent>
+</body>
+```
+
+Drawers opened from inside it take part, unless they're [non-modal](#non-modal). While the page is sunk back, elements in it with `position: fixed` move along with the page instead of the screen. Use `position: sticky` for headers, or place fixed elements outside of `DrawerIndent`.
 
 ### Non-Modal
 
@@ -136,15 +165,23 @@ Use `modal` to control focus trapping and page interaction.
 
 <ComponentPreview component="drawer" example="drawer-non-modal" />
 
-| Value          | Description                                                          |
-| -------------- | ------------------------------------------------------------------- |
-| `true`         | Focus trapped, backdrop shown, body scroll locked (default).        |
-| `"trap-focus"` | Focus trapped, but the page stays interactive.                      |
-| `false`        | No focus trap, no backdrop; the page is fully interactive.          |
+| Value          | Description                                                  |
+| -------------- | ------------------------------------------------------------ |
+| `true`         | Focus trapped, backdrop shown, body scroll locked (default). |
+| `"trap-focus"` | Focus trapped, but the page stays interactive.               |
+| `false`        | No focus trap, no backdrop; the page is fully interactive.   |
 
 ## Accessibility
 
-Include a `DrawerTitle` (and ideally a `DrawerDescription`) inside every `DrawerContent` so the dialog is named for assistive technology. When the modal drawer opens, focus moves into it and is trapped until it closes; `modal="trap-focus"` keeps the trap while leaving the page interactive, and `modal={false}` removes the trap entirely. `DrawerHandle` is a real button labeled "Close drawer" by default; set `preventClose` to relabel it "Drawer handle" when it should not dismiss.
+Include a `DrawerTitle` (and ideally a `DrawerDescription`) inside every `DrawerContent` so the dialog is named for assistive technology. When the modal drawer opens, focus moves into it and is trapped until it closes; `modal="trap-focus"` keeps the trap while leaving the page interactive, and `modal={false}` removes the trap entirely.
+
+### Without swiping
+
+With several snap points, `DrawerHandle` is a real button, so resizing doesn't need a gesture. Pressing it moves to the next snap point ("Expand drawer"), and from the last one back to the first ("Collapse drawer"). While it has focus, the arrow keys move between snap points. With a single snap point it's only something to drag, and hidden from screen readers.
+
+Screen reader users on a phone can't press Escape or swipe the drawer away, so without `showCloseButton` the drawer includes a close button that only they can reach. A drawer with `dismissible={false}` leaves it out. If people should still be able to close that drawer, include a `DrawerClose`.
+
+On Android, the back button or gesture closes the drawer instead of leaving the page, where the browser supports it. It does the same as Escape: whatever opened last closes first, like a nested drawer or a select inside, and `onOpenChange` gets the reason `escape-key`. `dismissible={false}` doesn't prevent it. If you keep the drawer open with `eventDetails.cancel()`, pressing back again leaves the page, unless something was tapped in between.
 
 ## API Reference
 
@@ -185,10 +222,10 @@ Root component that manages drawer state and provides context to child component
   simpleType="array"
   defaultValue="[1]"
 >
-  Array of snap points where the drawer can rest. Accepts percentages (0-1) or
-  pixel values (`"200px"`). For example, `[0.5, 1]` creates snap points at
-  half-open and fully open. Use `["200px", "400px", 1]` for fixed pixel heights.
-  Dismissing is handled separately via the `dismissible` prop.
+  Array of snap points where the drawer can rest, smallest first. Accepts
+  percentages (0-1) or pixel values (`"200px"`). For example, `[0.5, 1]` creates
+  snap points at half-open and fully open. Use `["200px", "400px", 1]` for fixed
+  pixel heights. Dismissing is handled separately via the `dismissible` prop.
 </ApiProp>
 
 <ApiProp
@@ -207,7 +244,8 @@ Root component that manages drawer state and provides context to child component
   simpleType="SnapPoint"
 >
   Controlled snap point value. Use with `onActiveSnapPointChange` for controlled
-  mode. Pass the actual value from your `snapPoints` array.
+  mode. Pass the actual value from your `snapPoints` array. With `null`, or a
+  value that isn't in there, the drawer opens fully.
 </ApiProp>
 
 <ApiProp
@@ -225,8 +263,22 @@ Root component that manages drawer state and provides context to child component
   simpleType="boolean"
   defaultValue="true"
 >
-  Whether the drawer can be dismissed by swiping past the lowest snap point.
-  When `true`, swiping down past the lowest snap point will close the drawer.
+  Whether swiping past the lowest snap point closes the drawer. When `false`,
+  the drawer resists the swipe and springs back. Escape and outside presses
+  still close it; cancel those in `onOpenChange`.
+</ApiProp>
+
+<ApiProp
+  name="overscroll"
+  fullType="boolean | number"
+  simpleType="boolean | number"
+  defaultValue="true"
+>
+  Whether the drawer stretches when dragged past its last snap point, then
+  springs back. Pass a number to set how far it can be dragged, in px. The
+  drawer resists, so it moves by about 40% of that. `true` is the same as `200`.
+  Browsers without scroll-driven animations use their own overscroll effect, if
+  they have one.
 </ApiProp>
 
 <ApiProp
@@ -241,14 +293,37 @@ Root component that manages drawer state and provides context to child component
 </ApiProp>
 
 <ApiProp
+  name="mouseDrag"
+  fullType="boolean"
+  simpleType="boolean"
+  defaultValue="true"
+>
+  Whether a mouse can drag the drawer by its handle, header, or footer. Touch
+  swipes always work.
+</ApiProp>
+
+<ApiProp
+  name="wheelSnap"
+  fullType="boolean"
+  simpleType="boolean"
+  defaultValue="true"
+>
+  Whether a mouse wheel or trackpad moves the drawer between snap points, and
+  closes it from the lowest one, once the content can't scroll any further. The
+  content scrolls either way.
+</ApiProp>
+
+<ApiProp
   name="repositionInputs"
   fullType="boolean"
   simpleType="boolean"
   defaultValue="false"
 >
-  When enabled, automatically repositions bottom drawers when a virtual keyboard
-  appears on mobile devices, keeping form inputs visible. Only applies to
-  `direction="bottom"`.
+  Lifts a bottom drawer above the software keyboard, so its inputs and footer
+  stay visible. The drawer keeps its size unless the space above the keyboard is
+  too small for it. While it's open, the page's viewport tag tells Chrome on
+  Android not to move the page for the keyboard
+  (`interactive-widget=overlays-content`).
 </ApiProp>
 
 <ApiProp
@@ -263,20 +338,40 @@ Root component that manages drawer state and provides context to child component
 </ApiProp>
 
 <ApiProp
+  name="onOpenChange"
+  fullType="(open: boolean, eventDetails: DrawerChangeEventDetails) => void"
+  simpleType="function"
+>
+  Called when the drawer opens or closes. `eventDetails.reason` is Base UI's,
+  plus `"swipe"` for a drawer dragged off screen. Call `eventDetails.cancel()`
+  to keep the drawer open; it springs back if it was swiped away.
+</ApiProp>
+
+<ApiProp
   name="children"
   fullType="ReactNode | ((props: DrawerRenderProps) => ReactNode)"
   simpleType="ReactNode | function"
 >
-  Children can be a render function to access animation state: `snapProgress`,
-  `dragProgress`, `isDragging`, and `activeSnapPoint`. See "Animating Content"
-  section below.
+  Children can be a function that receives the active trigger's `payload` and
+  the current `activeSnapPoint`.
 </ApiProp>
 
 </ApiPropsList>
 
+#### DrawerIndent
+
+Wraps the page and lets it sink back behind the drawers opened from inside it. Accepts all `div` props, and is as large as its content. With reduced motion turned on, the page stays in place.
+
+| CSS Variable             | Default | Description                              |
+| ------------------------ | ------- | ---------------------------------------- |
+| `--drawer-indent-shrink` | `0.05`  | How much the page shrinks (0-1).         |
+| `--drawer-indent-radius` | `1rem`  | Corner radius of the page while it does. |
+
 #### DrawerContent
 
 Main drawer container with swipe gesture handling and positioning. Composes `Dialog.Portal`, `Dialog.Backdrop`, `Dialog.Viewport`, and `Dialog.Popup`. Props are forwarded to `Dialog.Popup`.
+
+Top and bottom drawers are at most `max-w-2xl` wide, and side drawers `sm:max-w-md`. Override either with a `max-w-*` class.
 
 <ApiPropsList>
 
@@ -290,11 +385,27 @@ Main drawer container with swipe gesture handling and positioning. Composes `Dia
   muted background and top border.
 </ApiProp>
 
-<ApiProp name="level" fullType="1 | 2 | 3 | 4 | 5 | 6 | 7 | 8" defaultValue="5">
-  Surface elevation level. See the [Surfaces](/docs/getting-started/surfaces) docs. The default (viewport-flush) variant uses a single-edge rim on the inner-facing side.
+<ApiProp name="showCloseButton" fullType="boolean" defaultValue="false">
+  Adds a close button in the top corner, in line with the title. `DrawerHeader`
+  makes room for it.
 </ApiProp>
 
-<ApiProp name="shadowLevel" fullType="1 | 2 | 3 | 4 | 5 | 6 | 7 | 8" defaultValue="5">
+<ApiProp name="closeLabel" fullType="string" defaultValue='"Close"'>
+  Accessible name of the close button, for internationalization. Without
+  `showCloseButton`, it names the close button that only screen readers find.
+</ApiProp>
+
+<ApiProp name="level" fullType="1 | 2 | 3 | 4 | 5 | 6 | 7 | 8" defaultValue="5">
+  Surface elevation level. See the [Surfaces](/docs/getting-started/surfaces)
+  docs. The default (viewport-flush) variant uses a single-edge rim on the
+  inner-facing side.
+</ApiProp>
+
+<ApiProp
+  name="shadowLevel"
+  fullType="1 | 2 | 3 | 4 | 5 | 6 | 7 | 8"
+  defaultValue="5"
+>
   Shadow weight.
 </ApiProp>
 
@@ -335,29 +446,32 @@ Scrollable content area with adaptive padding based on surrounding elements. Wra
 </ApiProp>
 
 <ApiProp name="scrollLock" fullType="boolean" defaultValue="false">
-  Disables scrolling when the drawer is not at its last snap point. Useful for
-  drawers with multiple snap points where content should only be scrollable at
-  full height.
+  Only scrolls the content at the last snap point. Before that, dragging the
+  content resizes the drawer instead.
+</ApiProp>
+
+<ApiProp name="expandAtEnd" fullType="boolean" defaultValue="true">
+  Whether swiping up on content that is already scrolled to its end, or
+  scrolling past its end with a mouse wheel or trackpad, opens a bottom drawer
+  further. When `false`, the drawer stays at its snap point, and the content
+  stretches under a finger. Going the other way, from the top of the content,
+  still moves the drawer.
 </ApiProp>
 
 </ApiPropsList>
 
 #### DrawerHandle
 
-Visual drag indicator that doubles as a close button. Automatically adjusts orientation based on drawer direction.
+Grab bar for dragging the drawer. With several snap points it's also a button: pressing it moves to the next one, and from the last one back to the first. It never closes the drawer. It sits along the inner edge of side drawers.
 
 <ApiPropsList>
 
-<ApiProp name="hidden" fullType="boolean">
-  When true, the handle is not rendered.
-</ApiProp>
-
-<ApiProp name="preventClose" fullType="boolean" defaultValue="false">
-  When true, clicking the handle will not close the drawer. The default `aria-label` changes from "Close drawer" to "Drawer handle" accordingly.
-</ApiProp>
-
-<ApiProp name="aria-label" fullType="string" defaultValue='"Close drawer"'>
-  Override for internationalization. Passed via props and merged with defaults using `mergeProps`.
+<ApiProp
+  name="aria-label"
+  fullType="string"
+  defaultValue='"Expand drawer" | "Collapse drawer"'
+>
+  Defaults to what a press will do. Override it for internationalization.
 </ApiProp>
 
 </ApiPropsList>
@@ -370,6 +484,7 @@ Visual drag indicator that doubles as a close button. Automatically adjusts orie
 | `DrawerTrigger`     | Button that opens the drawer                                       |
 | `DrawerPortal`      | Renders drawer content into a portal                               |
 | `DrawerContent`     | Main content container with swipe gesture handling                 |
+| `DrawerIndent`      | Wraps the page, so it sinks back as a drawer opens                 |
 | `DrawerHandle`      | Visual drag indicator (automatically adjusts for direction)        |
 | `DrawerHeader`      | Container for title and description with adaptive padding          |
 | `DrawerTitle`       | Accessible title element                                           |
@@ -377,7 +492,7 @@ Visual drag indicator that doubles as a close button. Automatically adjusts orie
 | `DrawerBody`        | Scrollable content area with adaptive padding                      |
 | `DrawerFooter`      | Container for action buttons, supports `inset` variant via content |
 | `DrawerClose`       | Button that closes the drawer                                      |
-| `useDrawer`         | Hook to access drawer context (direction, snap state, etc.)        |
+| `useDrawer`         | Hook to read and change the snap point from inside the drawer      |
 
 ### Nested Scrollable Content
 
@@ -396,62 +511,77 @@ Use `DrawerBody` for scrollable content inside the drawer. The component handles
 </DrawerContent>
 ```
 
-### Animating Content Based on Snap Position
+### useDrawer
 
-The drawer exposes a `--drawer-snap-progress` CSS custom property that animates from 0 (first snap) to 1 (last snap) as the drawer moves between snap points. This works in all browsers:
-
-- **Chrome 115+**: GPU-accelerated CSS scroll-driven animation (no React re-renders)
-- **Other browsers**: JavaScript fallback sets the variable automatically
-
-#### Using the CSS Variable
-
-Use `--drawer-snap-progress` directly in your styles for crossfade effects:
+Reads the drawer's state from any component inside `Drawer`.
 
 ```tsx
-<Drawer snapPoints={["92px", 1]}>
-  <DrawerTrigger>Open</DrawerTrigger>
-  <DrawerContent>
-    {/* Mini player fades out as drawer expands */}
-    <div style={{ opacity: "calc(1 - var(--drawer-snap-progress, 0))" }}>
-      Mini Player
-    </div>
-    {/* Full player fades in as drawer expands */}
-    <div style={{ opacity: "var(--drawer-snap-progress, 0)" }}>
-      Full Player
-    </div>
-  </DrawerContent>
+const { activeSnapPoint, setActiveSnapPoint, isExpanded } = useDrawer();
+```
+
+| Value                | Description                                     |
+| -------------------- | ----------------------------------------------- |
+| `activeSnapPoint`    | Snap point the drawer rests at                  |
+| `setActiveSnapPoint` | Moves the drawer to another of its `snapPoints` |
+| `isExpanded`         | Whether the drawer rests fully open             |
+| `snapPoints`         | The snap points passed to `Drawer`              |
+| `direction`          | The edge the drawer slides in from              |
+
+These change when the drawer settles, not while it moves. To follow the finger, use the CSS variable below.
+
+### createDrawerHandle
+
+Creates a handle that connects a drawer to `DrawerTrigger` components outside of it. Pass it to both as `handle`. A trigger can also pass a `payload`, which the drawer's `children` function receives.
+
+```tsx
+const handle = createDrawerHandle<{ name: string }>();
+
+<DrawerTrigger handle={handle} payload={{ name: "Ada" }}>
+  Open
+</DrawerTrigger>
+<Drawer handle={handle}>
+  {({ payload }) => (
+    <DrawerContent>
+      <DrawerTitle>{payload?.name}</DrawerTitle>
+    </DrawerContent>
+  )}
 </Drawer>
 ```
 
-Or with Tailwind's arbitrary value syntax:
+### Mouse and Trackpad
+
+Touch swipes anywhere on the drawer move it. With a mouse or trackpad there are two ways, and you can turn off either one:
+
+- **Dragging** by the handle, header, or footer, so text in `DrawerBody` stays selectable. Add `data-drawer-no-drag` to any other element that shouldn't start a drag, or set `mouseDrag={false}` to turn it off.
+- **Scrolling** past either end of the content moves the drawer to its next snap point, or closes it from the lowest one. A scroll that started in the content never closes the drawer. Set `wheelSnap={false}` to turn it off.
 
 ```tsx
-<div className="opacity-(calc(1-var(--drawer-snap-progress,0)))">Mini Player</div>
-<div className="opacity-(--drawer-snap-progress,0)">Full Player</div>
+<Drawer snapPoints={[0.5, 1]} wheelSnap={false}>
+  {/* Only dragging moves the drawer. The wheel only scrolls its content. */}
+</Drawer>
 ```
 
-#### Conditional Logic with Render Props
+### Animating Content Based on Snap Position
 
-CSS variables work great for visual properties like `opacity`, but some properties like `pointer-events` need conditional logic. Use the render prop pattern for these:
+Add `data-drawer-progress` to an element inside `DrawerContent`, and its `--drawer-snap-progress` variable runs from 0 (first snap point) to 1 (last) as the drawer moves. It follows the finger without re-rendering.
 
 ```tsx
 <Drawer snapPoints={["92px", 1]}>
-  {({ snapProgress }) => (
+  {({ activeSnapPoint }) => (
     <DrawerContent>
-      {/* Opacity via CSS variable, pointer-events via JS */}
+      {/* Fades out as the drawer expands */}
       <div
-        style={{
-          opacity: "calc(1 - var(--drawer-snap-progress, 0))",
-          pointerEvents: snapProgress > 0.7 ? "none" : "auto",
-        }}
+        data-drawer-progress
+        className="opacity-[calc(1-var(--drawer-snap-progress))]"
+        inert={activeSnapPoint === 1}
       >
         Mini Player
       </div>
+      {/* Fades in as the drawer expands */}
       <div
-        style={{
-          opacity: "var(--drawer-snap-progress, 0)",
-          pointerEvents: snapProgress < 0.3 ? "none" : "auto",
-        }}
+        data-drawer-progress
+        className="opacity-(--drawer-snap-progress)"
+        inert={activeSnapPoint !== 1}
       >
         Full Player
       </div>
@@ -460,11 +590,4 @@ CSS variables work great for visual properties like `opacity`, but some properti
 </Drawer>
 ```
 
-#### Render Prop Values
-
-| Value             | Description                                                  |
-| ----------------- | ------------------------------------------------------------ |
-| `snapProgress`    | Progress between snap points (0 = first snap, 1 = last snap) |
-| `dragProgress`    | Progress toward closed (0 = open, 1 = closed)                |
-| `isDragging`      | Whether currently being dragged/scrolled                     |
-| `activeSnapPoint` | Current active snap point value                              |
+The variable isn't inherited, so each element that reads it needs the attribute. The attribute sets the element's CSS `animation`, so put any animation of your own on a different element. Mark whatever is faded out as `inert`, so it can't be pressed or focused.

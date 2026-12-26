@@ -4,6 +4,8 @@ import path from "path";
 
 export default defineConfig({
   plugins: [react()],
+  // Vite can't load Next's PostCSS config, and tests don't need its output.
+  css: { postcss: { plugins: [] } },
   test: {
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],

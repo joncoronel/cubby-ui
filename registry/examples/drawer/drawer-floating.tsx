@@ -61,6 +61,7 @@ export default function DrawerFloating() {
           Left
         </DrawerTrigger>
         <DrawerContent>
+          <DrawerHandle />
           <DrawerHeader>
             <DrawerTitle>Floating Left</DrawerTitle>
             <DrawerDescription>
@@ -82,6 +83,7 @@ export default function DrawerFloating() {
           Right
         </DrawerTrigger>
         <DrawerContent>
+          <DrawerHandle />
           <DrawerHeader>
             <DrawerTitle>Floating Right</DrawerTitle>
             <DrawerDescription>

@@ -53,6 +53,7 @@
       "registryDependencies": [
         "@cubby-ui/button",
         "@cubby-ui/scroll-area",
+        "@cubby-ui/use-close-watcher",
         "@cubby-ui/elevated"
       ],
       "dependencies": [
@@ -746,6 +747,7 @@
       "registryDependencies": [
         "@cubby-ui/button",
         "@cubby-ui/scroll-area",
+        "@cubby-ui/use-close-watcher",
         "@cubby-ui/elevated"
       ],
       "dependencies": [
@@ -766,24 +768,44 @@
           "target": "components/ui/cubby-ui/drawer/drawer.tsx"
         },
         {
+          "path": "registry/default/drawer/lib/drawer-track.ts",
+          "type": "registry:lib",
+          "target": "components/ui/cubby-ui/drawer/lib/drawer-track.ts"
+        },
+        {
           "path": "registry/default/drawer/lib/drawer-utils.ts",
           "type": "registry:lib",
           "target": "components/ui/cubby-ui/drawer/lib/drawer-utils.ts"
         },
         {
-          "path": "registry/default/drawer/hooks/use-scroll-snap.ts",
+          "path": "registry/default/drawer/hooks/use-drawer-bodies.ts",
           "type": "registry:hook",
-          "target": "components/ui/cubby-ui/drawer/hooks/use-scroll-snap.ts"
+          "target": "components/ui/cubby-ui/drawer/hooks/use-drawer-bodies.ts"
         },
         {
-          "path": "registry/default/drawer/hooks/use-virtual-keyboard.ts",
+          "path": "registry/default/drawer/hooks/use-drawer-scroll.ts",
           "type": "registry:hook",
-          "target": "components/ui/cubby-ui/drawer/hooks/use-virtual-keyboard.ts"
+          "target": "components/ui/cubby-ui/drawer/hooks/use-drawer-scroll.ts"
         },
         {
-          "path": "registry/default/drawer/hooks/use-visual-viewport-height.ts",
+          "path": "registry/default/drawer/hooks/use-keyboard-inset.ts",
           "type": "registry:hook",
-          "target": "components/ui/cubby-ui/drawer/hooks/use-visual-viewport-height.ts"
+          "target": "components/ui/cubby-ui/drawer/hooks/use-keyboard-inset.ts"
+        },
+        {
+          "path": "registry/default/drawer/hooks/use-safari-keyboard.ts",
+          "type": "registry:hook",
+          "target": "components/ui/cubby-ui/drawer/hooks/use-safari-keyboard.ts"
+        },
+        {
+          "path": "registry/default/drawer/drawer-indent.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cubby-ui/drawer/drawer-indent.tsx"
+        },
+        {
+          "path": "registry/default/drawer/drawer-stack.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cubby-ui/drawer/drawer-stack.tsx"
         },
         {
           "path": "registry/default/drawer/drawer.css",
@@ -794,13 +816,16 @@
       "registryDependencies": [
         "@cubby-ui/button",
         "@cubby-ui/scroll-area",
+        "@cubby-ui/use-close-watcher",
+        "@cubby-ui/use-controllable-state",
         "@cubby-ui/elevated"
       ],
       "dependencies": [
         "@base-ui/react@^1.10.0",
         "class-variance-authority",
         "@hugeicons/react",
-        "@hugeicons/core-free-icons"
+        "@hugeicons/core-free-icons",
+        "react-dom"
       ]
     },
     {
@@ -1580,6 +1605,7 @@
       "registryDependencies": [
         "@cubby-ui/button",
         "@cubby-ui/scroll-area",
+        "@cubby-ui/use-close-watcher",
         "@cubby-ui/elevated"
       ],
       "dependencies": [
@@ -2331,6 +2357,22 @@
           "type": "registry:hook",
           "target": "hooks/cubby-ui/use-animated-height.ts"
         }
+      ]
+    },
+    {
+      "name": "use-close-watcher",
+      "type": "registry:hook",
+      "title": "useCloseWatcher",
+      "description": "A custom React hook for close watcher.",
+      "files": [
+        {
+          "path": "registry/default/hooks/use-close-watcher.tsx",
+          "type": "registry:hook",
+          "target": "hooks/cubby-ui/use-close-watcher.tsx"
+        }
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.10.0"
       ]
     },
     {

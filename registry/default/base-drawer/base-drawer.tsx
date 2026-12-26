@@ -163,7 +163,7 @@ function BaseDrawerBackdrop({
   return (
     <DrawerPrimitive.Backdrop
       className={cn(
-        "fixed inset-0 z-50 min-h-dvh bg-black/40 opacity-[calc(1-var(--drawer-swipe-progress))] backdrop-blur-sm transition-opacity duration-300 data-ending-style:opacity-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength)*300ms)] data-starting-style:opacity-0 data-swiping:duration-0 supports-[-webkit-touch-callout:none]:absolute",
+        "fixed inset-0 min-h-dvh bg-black/40 opacity-[calc(1-var(--drawer-swipe-progress))] backdrop-blur-sm transition-opacity duration-300 data-ending-style:opacity-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength)*300ms)] data-starting-style:opacity-0 data-swiping:duration-0 supports-[-webkit-touch-callout:none]:absolute",
         className,
       )}
       data-slot="base-drawer-backdrop"
@@ -184,7 +184,8 @@ function BaseDrawerViewport({
   return (
     <DrawerPrimitive.Viewport
       className={cn(
-        "fixed inset-0 z-50 [--bleed:3rem] [--inset:0px]",
+        // No z-index: like Dialog and Sheet, whichever opens last is on top.
+        "fixed inset-0 [--bleed:3rem] [--inset:0px]",
         // Android Chrome: env(safe-area-inset-bottom) on a fixed element brings
         // back its gesture-bar chin, and removing it leaves the layout viewport
         // stuck at the URL-bar-shown height. Only read the inset on iOS.

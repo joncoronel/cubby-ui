@@ -4,6 +4,7 @@ import * as React from "react";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { cn } from "@/lib/utils";
 import { Button } from "@/registry/default/button/button";
+import { withCloseWatcher } from "@/registry/default/hooks/use-close-watcher";
 import {
   elevatedSurface,
   type SurfaceLevel,
@@ -80,12 +81,14 @@ function DialogViewport({
   className,
   scroll = "inside",
   children,
+  render,
   ...props
 }: BaseDialog.Viewport.Props & { scroll?: DialogScroll }) {
   const { modal } = React.useContext(DialogConfigContext);
   return (
     <BaseDialog.Viewport
       data-slot="dialog-viewport"
+      render={withCloseWatcher(render)}
       className={cn(
         "fixed inset-0",
         // Inside scroll: the viewport is the centering frame the popup is

@@ -100,7 +100,7 @@ export function unfollowTrack(animations: Animation[]): void {
   }
 }
 
-function getTransitions(elements: Element[]): Animation[] {
+export function getTransitions(elements: Element[]): Animation[] {
   return elements
     .flatMap((element) => element.getAnimations?.() ?? [])
     .filter((animation) => "transitionProperty" in animation);

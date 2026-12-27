@@ -47,6 +47,29 @@
   inherits: false;
   initial-value: 0;
 }
+/* Its corners, and what `DrawerIndent` measures. Not inherited, or the whole page
+ * would be restyled along. */
+@property --drawer-indent-round {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --drawer-indent-scale {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-indent-origin {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-indent-inset {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-indent-spill {
+  syntax: "*";
+  inherits: false;
+}
 @property --drawer-scale {
   syntax: "*";
   inherits: false;
@@ -437,41 +460,26 @@
     overflow: clip;
 
     > [data-slot="drawer-indent-page"] {
-      --round: 0px;
-
       scale: calc(1 - (1 - var(--drawer-indent-scale)) * var(--drawer-sunk));
-      translate: calc(var(--drawer-indent-x) * var(--drawer-sunk))
-        calc(var(--drawer-indent-y) * var(--drawer-sunk));
       transform-origin: var(--drawer-indent-origin);
       box-shadow: var(--drawer-indent-spill);
-      clip-path: inset(var(--drawer-indent-inset) round var(--corners));
+      clip-path: inset(
+        var(--drawer-indent-inset) round var(--drawer-indent-round)
+      );
       /* Changing the corners means redrawing the page, so they don't follow the
        * drawer. */
       transition:
         scale 400ms cubic-bezier(0.32, 0.72, 0, 1),
-        translate 400ms cubic-bezier(0.32, 0.72, 0, 1),
-        clip-path 200ms cubic-bezier(0.32, 0.72, 0, 1);
+        --drawer-indent-round 200ms cubic-bezier(0.32, 0.72, 0, 1);
       will-change: transform;
       /* Safari would scroll to make up for the shift. */
       overflow-anchor: none;
     }
     &[data-round] > [data-slot="drawer-indent-page"] {
-      --round: var(--drawer-indent-radius, 1rem);
+      --drawer-indent-round: var(--drawer-indent-radius, 1rem);
     }
     &[data-moving] > [data-slot="drawer-indent-page"] {
-      transition: clip-path 200ms cubic-bezier(0.32, 0.72, 0, 1);
-    }
-    &[data-from="top"] > [data-slot="drawer-indent-page"] {
-      --corners: var(--round) var(--round) 0 0;
-    }
-    &[data-from="bottom"] > [data-slot="drawer-indent-page"] {
-      --corners: 0 0 var(--round) var(--round);
-    }
-    &[data-from="left"] > [data-slot="drawer-indent-page"] {
-      --corners: var(--round) 0 0 var(--round);
-    }
-    &[data-from="right"] > [data-slot="drawer-indent-page"] {
-      --corners: 0 var(--round) var(--round) 0;
+      transition: --drawer-indent-round 200ms cubic-bezier(0.32, 0.72, 0, 1);
     }
   }
 }

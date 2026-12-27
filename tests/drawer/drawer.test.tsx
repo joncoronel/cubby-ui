@@ -1224,11 +1224,22 @@ describe("DrawerIndent", () => {
     );
     fireEvent(window, new Event("resize"));
 
+    const page = indent.querySelector<HTMLElement>(
+      "[data-slot=drawer-indent-page]",
+    )!;
     const get = (name: string): string =>
-      indent.style.getPropertyValue(`--drawer-indent-${name}`);
+      page.style.getPropertyValue(`--drawer-indent-${name}`);
     expect(Number(get("scale"))).toBeCloseTo(0.8);
-    // As much as the gaps at the sides.
-    expect(get("y")).toBe("40px");
+    // Half its width from the top, for the same gap there as at the sides.
+    expect(get("origin")).toBe("200px 200px");
+
+    // The page can scroll while the drawer is still closing.
+    vi.spyOn(indent, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, -100, 400, 600),
+    );
+    fireEvent.scroll(window);
+    expect(get("origin")).toBe("200px 300px");
+    expect(get("inset")).toMatch(/^100px 0px /);
   });
 });
 

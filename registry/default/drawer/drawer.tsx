@@ -938,7 +938,7 @@ function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
           "in-[[data-slot=drawer-content]:not(:has([data-slot=drawer-header])):not(:has([data-slot=drawer-body]))]:pt-6",
           "not-in-data-[footer-variant=inset]:in-[[data-slot=drawer-content]:has([data-slot=drawer-body])]:pt-3",
           // Or its background would square off the corners of a top drawer.
-          "not-has-[+[data-slot=drawer-handle]]:rounded-b-[inherit]",
+          "in-data-[direction=top]:in-[[data-slot=drawer-content]:not(:has([data-slot=drawer-handle]))]:rounded-b-2xl",
           "in-data-[footer-variant=inset]:bg-muted in-data-[footer-variant=inset]:border-t in-data-[footer-variant=inset]:border-transparent in-data-[footer-variant=inset]:pt-4 in-data-[footer-variant=inset]:pb-4",
           className,
         )}

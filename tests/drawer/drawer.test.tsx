@@ -1135,7 +1135,7 @@ describe("overscroll", () => {
 describe("DrawerIndent", () => {
   function getSunk(): string {
     return document
-      .querySelector<HTMLElement>("[data-slot=drawer-indent-sheet]")!
+      .querySelector<HTMLElement>("[data-slot=drawer-indent-page]")!
       .style.getPropertyValue("--drawer-sunk");
   }
 
@@ -1195,11 +1195,22 @@ describe("DrawerIndent", () => {
     expect(getSunk()).toBe("");
   });
 
-  it("takes its size and corners from its own styles", () => {
-    const style = {
-      "--drawer-indent-shrink": 0.2,
-      "--drawer-indent-radius": "2rem",
-    } as React.CSSProperties;
+  it("flattens its corners before the drawer is gone", () => {
+    render(
+      <DrawerIndent>
+        <TestDrawer defaultOpen />
+      </DrawerIndent>,
+    );
+    const indent = document.querySelector("[data-slot=drawer-indent]");
+    expect(indent).toHaveAttribute("data-round");
+    dragTo(DRAWER / 2);
+    expect(indent).toHaveAttribute("data-round");
+    dragTo(DRAWER / 5);
+    expect(indent).not.toHaveAttribute("data-round");
+  });
+
+  it("shrinks and moves by its own styles", () => {
+    const style = { "--drawer-indent-shrink": 0.2 } as React.CSSProperties;
     render(
       <DrawerIndent style={style}>
         <TestDrawer defaultOpen />
@@ -1209,14 +1220,15 @@ describe("DrawerIndent", () => {
       "[data-slot=drawer-indent]",
     )!;
     vi.spyOn(indent, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 0, 400, 800),
+      new DOMRect(0, 0, 400, 600),
     );
     fireEvent(window, new Event("resize"));
 
     const get = (name: string): string =>
       indent.style.getPropertyValue(`--drawer-indent-${name}`);
     expect(Number(get("scale"))).toBeCloseTo(0.8);
-    expect(get("corner")).toBe("2rem");
+    // As much as the gaps at the sides.
+    expect(get("y")).toBe("40px");
   });
 });
 

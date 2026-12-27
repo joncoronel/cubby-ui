@@ -16,8 +16,18 @@ const DrawerIndentContext = React.createContext<
 
 /** How much the page shrinks without `--drawer-indent-shrink`. */
 const DEFAULT_SHRINK = 0.05;
-const EDGES = ["top", "bottom"];
-const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
+/**
+ * How far the page has to have sunk (0-1) for round corners. They'd show at the
+ * corners of the screen once a drawer is almost swiped away.
+ */
+const ROUND_FROM = 0.35;
+/** The edge that the page moves away from, by the side of the drawer. */
+const OPPOSITE = {
+  bottom: "top",
+  top: "bottom",
+  right: "left",
+  left: "right",
+} as const;
 
 /**
  * Wraps the page, and lets it sink back behind the drawers opened from inside
@@ -30,54 +40,59 @@ function DrawerIndent({
   ...props
 }: React.ComponentProps<"div">) {
   const rootRef = React.useRef<HTMLDivElement>(null);
-  const sheetRef = React.useRef<HTMLDivElement>(null);
   const statesRef = React.useRef(new Map<string, IndentState>());
   const followerRef = React.useRef<Follower>({ track: null, animations: [] });
-
   const directionRef = React.useRef<DrawerDirection>("bottom");
 
-  /** Only goes by the part of the page on screen. */
   const measure = React.useCallback((): void => {
     const root = rootRef.current;
-    const page = sheetRef.current?.firstElementChild;
+    const page = root?.firstElementChild;
     if (!root || !page) return;
+    // Only goes by the part of the page on screen.
     const { top: y, bottom: end, width, height } = root.getBoundingClientRect();
     const top = Math.max(0, -y);
     const bottom = Math.max(0, end - window.innerHeight);
     const visible = height - top - bottom;
 
-    // Shrinking toward a point half its width from the edge across from the
-    // drawer gives that edge the same gap as the sides.
-    const side = width / 2;
-    const near = Math.min(side, visible);
-    const above = {
-      bottom: near,
-      top: visible - near,
-      left: Math.max(near, visible / 2),
-      right: Math.max(near, visible / 2),
-    }[directionRef.current];
-    // In whole device pixels, or each piece around the page would be rounded on
-    // its own.
-    const snap = (length: number): number =>
-      Math.ceil(length * window.devicePixelRatio) / window.devicePixelRatio;
+    const from = OPPOSITE[directionRef.current];
+    const isSide = from === "left" || from === "right";
+    const isStart = from === "top" || from === "left";
+    const [length, breadth] = isSide ? [width, visible] : [visible, width];
+
     // `className` and `style` end up on the page.
     const settings = getComputedStyle(page);
     const amount = parseFloat(
       settings.getPropertyValue("--drawer-indent-shrink"),
     );
-    const gap = snap(side * (Number.isNaN(amount) ? DEFAULT_SHRINK : amount));
-    const shrink = side > 0 ? gap / side : 0;
+    const half = breadth / 2;
+    const ratio = window.devicePixelRatio;
+    // In whole device pixels, for sharp edges.
+    const gap =
+      Math.round(
+        half * (Number.isNaN(amount) ? DEFAULT_SHRINK : amount) * ratio,
+      ) / ratio;
+    const shrink = half > 0 ? gap / half : 0;
+    // The smaller page may not reach the edge of the screen behind the drawer,
+    // so its color continues there.
+    const spill = Math.ceil(
+      Math.max(0, length * shrink - gap) / (1 - shrink) + 1,
+    );
+
+    const shift = isStart ? gap : -gap;
+    const reach = isStart ? spill : -spill;
+    const inset = { top, right: 0, bottom, left: 0 };
+    inset[directionRef.current] = -spill;
     const values = {
       scale: 1 - shrink,
-      top: `${top}px`,
-      bottom: `${bottom}px`,
-      origin: `${top + above}px`,
-      corner: settings.getPropertyValue("--drawer-indent-radius"),
-      // On a wide page, the edge pieces cover the rest.
-      "gap-side": `${gap}px`,
-      "gap-top": `${Math.max(gap, snap(shrink * above))}px`,
-      "gap-bottom": `${Math.max(gap, snap(shrink * (visible - above)))}px`,
+      x: `${isSide ? shift : 0}px`,
+      y: `${isSide ? 0 : shift}px`,
+      origin: isSide
+        ? `${from} ${top + visible / 2}px`
+        : `50% ${isStart ? top : height - bottom}px`,
+      inset: `${inset.top}px ${inset.right}px ${inset.bottom}px ${inset.left}px`,
+      spill: `${isSide ? reach : 0}px ${isSide ? 0 : reach}px ${settings.backgroundColor}`,
     };
+    root.setAttribute("data-from", from);
     for (const [name, value] of Object.entries(values)) {
       root.style.setProperty(`--drawer-indent-${name}`, `${value}`);
     }
@@ -86,8 +101,8 @@ function DrawerIndent({
   const update = React.useCallback(
     (id: string, state: IndentState | null): void => {
       const root = rootRef.current;
-      const sheet = sheetRef.current;
-      if (!root || !sheet) return;
+      const page = root?.firstElementChild as HTMLElement | null | undefined;
+      if (!root || !page) return;
       const states = statesRef.current;
       if (state) states.set(id, state);
       else states.delete(id);
@@ -104,21 +119,16 @@ function DrawerIndent({
         measure();
         root.setAttribute("data-active", "");
         // So that the page slides from its full size.
-        sheet.getBoundingClientRect();
+        page.getBoundingClientRect();
       }
 
-      // The page, and the pieces that cover its edges and corners.
-      const [, ...scaled] = Array.from(root.children) as HTMLElement[];
-      // On each, since WebKit misses changes to a value they inherit.
-      const sink = (value: number): void => {
-        for (const element of scaled) {
-          element.style.setProperty("--drawer-sunk", `${value}`);
-        }
-      };
-      updateFollower(followerRef.current, scaled, {
+      const sink = (value: number): void =>
+        page.style.setProperty("--drawer-sunk", `${value}`);
+      updateFollower(followerRef.current, [page], {
         track,
         prepare: () => {
           root.toggleAttribute("data-moving", moving !== undefined);
+          root.toggleAttribute("data-round", sunk > ROUND_FROM);
         },
         follow: () => {
           if (!track) return [];
@@ -127,7 +137,7 @@ function DrawerIndent({
             .map(({ expansion }) => expansion);
           return followTrack(
             track,
-            scaled.map((element) => [element, ["scale"]]),
+            [[page, ["scale", "translate"]]],
             ({ expansion }) => sink(Math.max(expansion, ...others)),
           );
         },
@@ -137,7 +147,7 @@ function DrawerIndent({
       if (sunk > 0 || !isActive) return;
       // This makes `position: fixed` in the page follow the page, so it ends
       // with the animation.
-      const animations = sheet.getAnimations?.() ?? [];
+      const animations = page.getAnimations?.() ?? [];
       void Promise.allSettled(animations.map(({ finished }) => finished)).then(
         () => {
           const isStillUp = Array.from(states.values()).every(
@@ -163,39 +173,12 @@ function DrawerIndent({
     <DrawerIndentContext.Provider value={update}>
       <div ref={rootRef} data-slot="drawer-indent" className="relative">
         <div
-          aria-hidden
-          data-slot="drawer-indent-background"
-          className="absolute inset-0 bg-black"
-        />
-        <div
-          ref={sheetRef}
-          data-slot="drawer-indent-sheet"
-          className="relative"
+          {...props}
+          data-slot="drawer-indent-page"
+          className={cn("bg-background relative", className)}
         >
-          <div
-            {...props}
-            data-slot="drawer-indent-page"
-            className={cn("bg-background relative", className)}
-          >
-            {children}
-          </div>
+          {children}
         </div>
-        {EDGES.map((edge) => (
-          <div
-            key={edge}
-            aria-hidden
-            data-slot="drawer-indent-edge"
-            data-edge={edge}
-          />
-        ))}
-        {CORNERS.map((corner) => (
-          <div
-            key={corner}
-            aria-hidden
-            data-slot="drawer-indent-corner"
-            data-corner={corner}
-          />
-        ))}
       </div>
     </DrawerIndentContext.Provider>
   );

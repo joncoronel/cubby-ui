@@ -298,8 +298,8 @@ Root component that manages drawer state and provides context to child component
   simpleType="boolean"
   defaultValue="true"
 >
-  Whether a mouse can drag the drawer by its handle, header, or footer. Touch
-  swipes always work.
+  Whether a mouse can drag the drawer by its handle, header, footer, or the
+  empty space below the content in `DrawerBody`. Touch swipes always work.
 </ApiProp>
 
 <ApiProp
@@ -552,7 +552,7 @@ const handle = createDrawerHandle<{ name: string }>();
 
 Touch swipes anywhere on the drawer move it. With a mouse or trackpad there are two ways, and you can turn off either one:
 
-- **Dragging** by the handle, header, or footer, so text in `DrawerBody` stays selectable. Add `data-drawer-no-drag` to any other element that shouldn't start a drag, or set `mouseDrag={false}` to turn it off.
+- **Dragging** by the handle, header, footer, or the empty space below the content in `DrawerBody`. The content itself doesn't drag, so its text stays selectable. Add `data-drawer-no-drag` to anything else that shouldn't start a drag, or to `DrawerBody` for its empty space, or set `mouseDrag={false}` to turn it off.
 - **Scrolling** past either end of the content moves the drawer to its next snap point, or closes it from the lowest one. A scroll that started in the content never closes the drawer. Set `wheelSnap={false}` to turn it off.
 
 ```tsx

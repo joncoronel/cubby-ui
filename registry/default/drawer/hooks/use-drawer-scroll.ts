@@ -71,9 +71,31 @@ const NO_DRAG_SELECTOR = [
   "[role=checkbox]",
   "[role=radio]",
   "[data-slot=slider]",
-  "[data-slot=drawer-body]",
+  // Keeps its text selectable. The empty space below it still drags.
+  "[data-slot=drawer-body-content]",
+  "[data-slot=scroll-area-scrollbar]",
+  "[data-slot=scroll-area-corner]",
   "[data-drawer-no-drag]",
+  // `DrawerBody` passes its props on to its content.
+  "[data-slot=drawer-body]:has([data-slot=drawer-body-content][data-drawer-no-drag])",
 ].join(",");
+
+/**
+ * Room for a scrollbar along the bottom of a body. One that lies over the
+ * content doesn't make `clientHeight` smaller.
+ */
+const SCROLLBAR_SIZE = 16;
+
+/** Whether a press is on a body's native scrollbar, or right next to ours. */
+function isOnScrollbar(target: Element, offsetY: number): boolean {
+  if (!target.matches(BODY_VIEWPORT_SELECTOR)) return false;
+  // Content that is too tall covers the rest of the scroller.
+  if (target.scrollHeight > target.clientHeight) return true;
+  return (
+    target.scrollWidth > target.clientWidth &&
+    offsetY >= target.clientHeight - SCROLLBAR_SIZE
+  );
+}
 
 interface Geometry {
   /** Scroll position of each snap point, in `snapPoints` order. */
@@ -1224,6 +1246,7 @@ export function useDrawerScroll(
       if (!(target instanceof Element) || target.closest(NO_DRAG_SELECTOR)) {
         return;
       }
+      if (isOnScrollbar(target, event.offsetY)) return;
       const popup = target.closest<HTMLElement>("[data-slot=drawer-content]");
       if (!popup || !viewport.contains(popup)) return;
       // Catches a drawer that is still moving.

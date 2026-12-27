@@ -228,7 +228,7 @@ function ScrollArea({
         <>
           <ScrollBar orientation="vertical" persist={persistScrollbar} />
           <ScrollBar orientation="horizontal" persist={persistScrollbar} />
-          <BaseScrollArea.Corner />
+          <BaseScrollArea.Corner data-slot="scroll-area-corner" />
         </>
       )}
     </BaseScrollArea.Root>

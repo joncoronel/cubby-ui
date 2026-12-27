@@ -1275,6 +1275,90 @@ describe("DrawerBody", () => {
     );
   }
 
+  describe("pressed with a mouse", () => {
+    const EMPTY = "[data-slot=scroll-area-viewport], [data-native-scroll]";
+    const TALL = { scrollHeight: 500 };
+    const WIDE = { scrollWidth: 500 };
+
+    /** Whether a drag from `y` in a body of 200 by 200px moves the drawer. */
+    async function dragFrom(
+      selector: string,
+      y: number,
+      content: { scrollWidth?: number; scrollHeight?: number } = {},
+      props?: React.ComponentProps<typeof DrawerBody>,
+    ): Promise<boolean> {
+      const sizes = {
+        clientWidth: 200,
+        clientHeight: 200,
+        scrollWidth: 200,
+        scrollHeight: 200,
+        ...content,
+      };
+      // Before it renders, or it would leave out its scrollbars.
+      for (const name of Object.keys(sizes) as (keyof typeof sizes)[]) {
+        vi.spyOn(HTMLElement.prototype, name, "get").mockImplementation(
+          function (this: HTMLElement) {
+            if (this.matches(EMPTY)) return sizes[name];
+            return getSlot(this) === "drawer-viewport" ? VIEWPORT : 0;
+          },
+        );
+      }
+      Element.prototype.setPointerCapture = vi.fn();
+      render(
+        <Drawer defaultOpen>
+          <DrawerContent>
+            <DrawerTitle>Title</DrawerTitle>
+            <DrawerBody {...props}>Content</DrawerBody>
+          </DrawerContent>
+        </Drawer>,
+      );
+      await act(async () => {});
+
+      const mouse = { button: 0, pointerId: 1, pointerType: "mouse" };
+      const target = document.querySelector(selector)!;
+      fireEvent.pointerDown(target, { ...mouse, clientY: y });
+      fireEvent.pointerMove(window, { ...mouse, clientY: y - 50 });
+      const isDragging = "dragging" in getViewport().dataset;
+      fireEvent.pointerUp(window, mouse);
+      // A release ignores the click that follows it, until the next task.
+      await new Promise((resolve) => setTimeout(resolve));
+      return isDragging;
+    }
+
+    it.each([false, true])(
+      "drags the drawer by its empty space, with `nativeScroll={%s}`",
+      async (nativeScroll) => {
+        expect(await dragFrom(EMPTY, 100, {}, { nativeScroll })).toBe(true);
+      },
+    );
+
+    it("doesn't by its content", async () => {
+      expect(await dragFrom("[data-slot=drawer-body-content]", 100)).toBe(
+        false,
+      );
+    });
+
+    it("doesn't by its empty space with `data-drawer-no-drag`", async () => {
+      const props = { nativeScroll: false, "data-drawer-no-drag": "" };
+      expect(await dragFrom(EMPTY, 100, {}, props)).toBe(false);
+    });
+
+    it("doesn't by a native scrollbar", async () => {
+      const props = { nativeScroll: true };
+      expect(await dragFrom(EMPTY, 100, TALL, props)).toBe(false);
+      cleanup();
+      expect(await dragFrom(EMPTY, 195, WIDE, props)).toBe(false);
+      cleanup();
+      // Above the one at the bottom.
+      expect(await dragFrom(EMPTY, 100, WIDE, props)).toBe(true);
+    });
+
+    it.each(["scrollbar", "corner"])("doesn't by its own %s", async (part) => {
+      const selector = `[data-slot=scroll-area-${part}]`;
+      expect(await dragFrom(selector, 100, { ...TALL, ...WIDE })).toBe(false);
+    });
+  });
+
   it("hands a swipe past its end to the drawer", () => {
     renderBody();
     expect(scrollBody(600)).toBe("");

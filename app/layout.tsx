@@ -86,6 +86,13 @@ export default function RootLayout({
             __html: `try{const p=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.userAgent;document.documentElement.dataset.platform=/mac|iphone|ipad/i.test(p)?"mac":"windows"}catch(e){}`,
           }}
         />
+        {/* Our own analytics, next to OpenPanel. Only on the live site: it refuses
+            visits from other addresses, so previews have no use for it. A plain
+            script, because it finds its site through its own tag. What answers
+            /hi_/ is in next.config.mjs and app/hi_/e/route.ts. */}
+        {process.env.VERCEL_ENV === "production" && (
+          <script defer src="/hi_/a.js" data-site="1bf0ddc7f3d4" />
+        )}
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${rubik.variable} ${display.variable} font-sans antialiased`}

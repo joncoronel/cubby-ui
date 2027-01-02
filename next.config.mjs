@@ -28,14 +28,6 @@ const config = {
   async rewrites() {
     return [
       {
-        source: "/op/analytics/:path*",
-        destination: "https://api.openpanel.dev/:path*",
-      },
-      {
-        source: "/op1.js",
-        destination: "https://openpanel.dev/op1.js",
-      },
-      {
         // Our own analytics. Its messages go to app/hi_/e/route.ts.
         source: "/hi_/a.js",
         destination: "https://stats.joncoronel.com/s.js",

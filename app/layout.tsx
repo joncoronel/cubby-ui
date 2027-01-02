@@ -9,7 +9,6 @@ import "./globals.css";
 
 import { RootProvider } from "fumadocs-ui/provider/next";
 import { Providers } from "@/components/providers/providers";
-import { OpenPanelComponent } from "@openpanel/nextjs";
 import CustomSearchDialog from "@/components/search";
 
 const geistSans = Geist({
@@ -86,7 +85,7 @@ export default function RootLayout({
             __html: `try{const p=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.userAgent;document.documentElement.dataset.platform=/mac|iphone|ipad/i.test(p)?"mac":"windows"}catch(e){}`,
           }}
         />
-        {/* Our own analytics, next to OpenPanel. Only on the live site: it refuses
+        {/* Our own analytics. Only on the live site: it refuses
             visits from other addresses, so previews have no use for it. A plain
             script, because it finds its site through its own tag. What answers
             /hi_/ is in next.config.mjs and app/hi_/e/route.ts. */}
@@ -102,14 +101,6 @@ export default function RootLayout({
             <div className="root bg-background">{children}</div>
           </RootProvider>
         </Providers>
-        {process.env.NODE_ENV === "production" && (
-          <OpenPanelComponent
-            clientId={process.env.NEXT_PUBLIC_OPENPANEL_CLIENT_ID!}
-            trackScreenViews={true}
-            apiUrl="/op/analytics"
-            cdnUrl="/op1.js"
-          />
-        )}
       </body>
     </html>
   );
